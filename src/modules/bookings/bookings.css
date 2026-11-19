@@ -1,0 +1,299 @@
+/* bookings.css  (Module 2 – Bookings)
+   Styles used only by this module. Colors come from the variables in styles/global.css.
+   Every class starts with "bk-" so it can't clash with other modules. */
+
+/* ---------- Tabs (React-Bootstrap) in our colors ----------
+   Scoped with "bk-tabs": a plain ".nav-tabs" rule would change the tabs of every module,
+   because an imported CSS file applies to the whole app. */
+.bk-tabs.nav-tabs {
+  --bs-nav-tabs-border-color: var(--color-border);
+  --bs-nav-tabs-link-active-bg: var(--color-surface);
+  --bs-nav-tabs-link-active-color: var(--color-accent);
+  --bs-nav-tabs-link-active-border-color: var(--color-border) var(--color-border) var(--color-surface);
+  --bs-nav-link-color: var(--color-muted);
+  --bs-nav-link-hover-color: var(--color-text);
+  flex-wrap: nowrap; /* keep all tabs on one line */
+}
+
+@media (max-width: 575.98px) {
+  .bk-tabs .nav-link {
+    padding: 0.5rem 0.25rem;
+    font-size: 0.85rem;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Toolbars (search + filters) ---------- */
+.bk-toolbar,
+.bk-toolbar__row {
+  display: flex;
+  flex-wrap: wrap; /* wrap on small screens */
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.bk-toolbar {
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.bk-toolbar__grow {
+  flex: 1 1 220px;
+  width: auto;
+}
+
+.bk-date {
+  flex: 0 1 180px;
+  width: auto;
+}
+
+/* Small info line under the toolbar (e.g. "Today's booking hours are over...") */
+.bk-note {
+  display: flex;
+  align-items: center;
+  margin: -0.25rem 0 1rem;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+}
+
+.bk-section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  margin: 1.25rem 0 0.75rem;
+}
+
+/* ---------- Professor card (button) ---------- */
+.bk-prof {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.bk-prof:hover,
+.bk-prof:focus-visible {
+  border-color: var(--color-accent);
+}
+
+.bk-prof__avatar {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.bk-prof__courses {
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  color: var(--color-accent);
+}
+
+/* ---------- Free slots grouped by day ---------- */
+.bk-day {
+  margin-bottom: 0.75rem;
+  padding: 1rem;
+}
+
+.bk-day__title {
+  font-weight: 600;
+  margin-bottom: 0.6rem;
+}
+
+.bk-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.bk-slots .btn {
+  min-width: 64px;
+}
+
+/* Summary at the top of a booking modal */
+.bk-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-accent-soft);
+}
+
+/* ---------- One booking / meeting / reservation ---------- */
+.bk-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.bk-row__main {
+  flex: 1 1 240px;
+  min-width: 0; /* lets long text wrap instead of overflowing */
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.bk-row__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.bk-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ---------- Professor: weekly hours + days off ---------- */
+.bk-office {
+  max-width: 240px;
+}
+
+.bk-hours-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.bk-hours-row .form-select {
+  flex: 1 1 140px;
+  width: auto;
+}
+
+.bk-hours-row .form-control {
+  flex: 1 1 90px;
+  min-width: 0;
+  width: auto;
+}
+
+/* Phones: line 1 = day + delete button, line 2 = start "to" end.
+   "order" changes the display order without changing the JSX. */
+@media (max-width: 575.98px) {
+  .bk-hours-row {
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .bk-hours-row .form-select {
+    flex-basis: calc(100% - 3.5rem); /* leave room for the delete button */
+  }
+
+  .bk-hours-row .btn {
+    order: 1;
+  }
+
+  .bk-hours-row .form-control,
+  .bk-hours-row span {
+    order: 2;
+  }
+}
+
+.bk-exception {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+/* ---------- Rooms ---------- */
+.bk-room {
+  height: 100%;
+}
+
+.bk-room__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+/* 10 hours (08:00–18:00) in a grid: 5 per line on phones, 10 on large screens */
+.bk-hours {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.4rem;
+}
+
+@media (min-width: 576px) {
+  .bk-hours {
+    grid-template-columns: repeat(10, 1fr);
+  }
+}
+
+@media (min-width: 1200px) {
+  .bk-hours {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+.bk-hour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.35rem 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: none;
+  color: var(--color-text);
+}
+
+.bk-hour small {
+  font-size: 0.65rem;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.bk-hour--free {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+  cursor: pointer;
+}
+
+.bk-hour--free:hover:not(:disabled) {
+  background-color: var(--color-accent-soft);
+}
+
+.bk-hour--free:disabled {
+  border-color: var(--color-border);
+  color: var(--color-muted);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.bk-hour--taken {
+  background-color: var(--color-bg);
+  color: var(--color-muted);
+}
+
+.bk-hour--mine {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
