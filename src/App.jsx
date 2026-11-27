@@ -9,6 +9,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import NotFoundPage from './pages/NotFoundPage';
+import SchedulePage from './pages/SchedulePage';
 
 import LostFoundPage from './modules/lostfound/pages/LostFoundPage';
 import AdminDashboardPage from './modules/lostfound/pages/AdminDashboardPage';
@@ -19,10 +20,13 @@ import AbsencesPage from './modules/requests/pages/AbsencesPage';
 import FinalCalculatorPage from './modules/progress/pages/FinalCalculatorPage';
 import DegreeProgressPage from './modules/progress/pages/DegreeProgressPage';
 import ExamsPage from './modules/progress/pages/ExamsPage';
+import NewsPage from './modules/news/pages/NewsPage';
 
 // path -> page component. The roles for each path are in navigation.js.
 const PROTECTED_PAGES = [
   { path: '/', element: <DashboardPage /> },
+  { path: '/schedule', element: <SchedulePage /> },
+  { path: '/news', element: <NewsPage /> },
   { path: '/lost-found', element: <LostFoundPage /> },
   { path: '/admin', element: <AdminDashboardPage /> },
   { path: '/office-hours', element: <OfficeHoursPage /> },

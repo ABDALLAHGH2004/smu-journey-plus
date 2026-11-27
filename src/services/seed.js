@@ -16,8 +16,10 @@ import {
 import { requestsSeed, justificationsSeed } from '../modules/requests/services/requestSeed';
 // Module 4 – Academic Progress
 import { examsSeed, programCoursesSeed, completedCoursesSeed } from '../modules/progress/services/progressSeed';
+// Campus news
+import { newsSeed } from '../modules/news/services/newsSeed';
 
-const SEED_VERSION = 6; // 2: Lost & Found items, 3: Bookings + 2 professors, 4: item photos + professor name, 5: Requests & Absences, 6: exams + degree progress
+const SEED_VERSION = 7; // 2: Lost & Found items, 3: Bookings + 2 professors, 4: item photos + professor name, 5: Requests & Absences, 6: exams + degree progress, 7: campus news
 
 // ---------- Users (password is "1234" for everyone) ----------
 // Note: storing plain passwords is only OK because this is fake data.
@@ -257,6 +259,7 @@ function writeSeedData() {
   writeCollection('exams', examsSeed); // Module 4 – Academic Progress
   writeCollection('programCourses', programCoursesSeed);
   writeCollection('completedCourses', completedCoursesSeed);
+  writeCollection('news', newsSeed); // Campus news
   writeValue('seedVersion', SEED_VERSION);
 }
 

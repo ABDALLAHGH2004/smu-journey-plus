@@ -39,3 +39,18 @@ export async function deleteUser(id) {
   const users = readCollection('users');
   writeCollection('users', users.filter((u) => u.id !== id));
 }
+
+// ---------- Pure helpers (not async) ----------
+
+// "Student · Year 3", "Professor · Computer Science", "Administrator"
+export function getRoleText(user) {
+  if (user.role === 'student') return `Student · Year ${user.year}`;
+  if (user.role === 'professor') return `Professor · ${user.department}`;
+  return 'Administrator';
+}
+
+// "Abdallah Ghalleb" -> "AG", "Dr. Sami Ben Ali" -> "SB" (the "Dr." title is skipped)
+export function getInitials(user) {
+  const first = user.firstName.replace('Dr. ', '');
+  return `${first.charAt(0)}${user.lastName.charAt(0)}`.toUpperCase();
+}

@@ -89,24 +89,15 @@ export function NotificationProvider({ children }) {
         {toasts.map((toast) => (
           <Toast
             key={toast.id}
-            bg={toast.variant}
+            className={`app-toast app-toast--${toast.variant}`}
             autohide
             delay={3500}
             onClose={() => removeToast(toast.id)}
           >
-            {/* dark text on the yellow "warning" toast, white text on the others */}
-            <Toast.Body
-              className={`d-flex justify-content-between align-items-center gap-3 ${
-                toast.variant === 'warning' ? 'text-dark' : 'text-white'
-              }`}
-            >
+            {/* white card, dark text: the color is only the stripe on the left (see global.css) */}
+            <Toast.Body className="d-flex justify-content-between align-items-center gap-3">
               {toast.message}
-              <button
-                type="button"
-                className={`btn-close ${toast.variant === 'warning' ? '' : 'btn-close-white'}`}
-                aria-label="Close"
-                onClick={() => removeToast(toast.id)}
-              />
+              <button type="button" className="btn-close" aria-label="Close" onClick={() => removeToast(toast.id)} />
             </Toast.Body>
           </Toast>
         ))}

@@ -70,7 +70,7 @@ function LoginPage() {
     <div className="login-page">
       <div className="login-card card-surface">
         <div className="text-center mb-4">
-          <div className="login-card__logo">SMU</div>
+          <div className="login-card__logo app-logo">SMU</div>
           <h1 className="h3 mb-1">
             SMU Journey<span className="text-accent">+</span>
           </h1>
