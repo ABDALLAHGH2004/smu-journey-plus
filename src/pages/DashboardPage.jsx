@@ -1,7 +1,6 @@
 // DashboardPage.jsx
 // Home page. Shows "Hello {first name}" and different stat cards depending on the role.
 // Every number comes from a module's service.
-// (The professor's "Upcoming exams" is still fake: TODO for the Progress module.)
 
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
@@ -30,6 +29,10 @@ import { getAllJustifications } from '../modules/requests/services/absenceServic
 import PageHeader from '../components/PageHeader';
 import StatCard from '../components/StatCard';
 import LoadingSpinner from '../components/LoadingSpinner';
+// Module 4 – Academic Progress
+import { getProfessorExams, isUpcomingExam } from '../modules/progress/services/progressService';
+import NextExamCard from '../modules/progress/components/dashboard/NextExamCard';
+import AtRiskCourseCard from '../modules/progress/components/dashboard/AtRiskCourseCard';
 
 // ---------- Student ----------
 function StudentDashboard({ user }) {
@@ -67,7 +70,7 @@ function StudentDashboard({ user }) {
               ? 'Limit reached: you are eliminated from this course.'
               : `1 more absence in ${course.code} and you're eliminated.`}
           </span>
-          <Button as={Link} to="/absences" variant="outline-dark" size="sm">
+          <Button as={Link} to="/absences" variant="outline-warning" size="sm">
             Justify an absence
           </Button>
         </Alert>
@@ -92,6 +95,16 @@ function StudentDashboard({ user }) {
           />
         </Col>
       </Row>
+
+      {/* Module 4 – Academic Progress: next exam (live countdown) + most at-risk course */}
+      <Row xs={1} md={2} className="g-3 mt-0">
+        <Col>
+          <NextExamCard studentId={user.id} />
+        </Col>
+        <Col>
+          <AtRiskCourseCard studentId={user.id} />
+        </Col>
+      </Row>
     </>
   );
 }
@@ -100,6 +113,7 @@ function StudentDashboard({ user }) {
 function ProfessorDashboard({ user }) {
   const [meetingsToday, setMeetingsToday] = useState('…');
   const [roomsBooked, setRoomsBooked] = useState('…');
+  const [upcomingExams, setUpcomingExams] = useState('…'); // Module 4
 
   useEffect(() => {
     getProfessorBookings(user.id).then((meetings) => {
@@ -108,16 +122,17 @@ function ProfessorDashboard({ user }) {
     getMyReservations(user.id).then((reservations) => {
       setRoomsBooked(reservations.filter(isUpcomingReservation).length);
     });
+    // Module 4: exams of the courses this professor teaches that haven't ended yet.
+    getProfessorExams(user.id).then((exams) => setUpcomingExams(exams.filter(isUpcomingExam).length));
   }, [user.id]);
 
-  // TODO (Progress module): replace the fake number of exams with a service call.
   return (
     <Row xs={1} sm={2} lg={3} className="g-3">
       <Col>
         <StatCard label="Meetings today" value={meetingsToday} icon={PersonVideo3} />
       </Col>
       <Col>
-        <StatCard label="Upcoming exams" value={3} icon={CalendarEvent} variant="warning" />
+        <StatCard label="Upcoming exams" value={upcomingExams} icon={CalendarEvent} variant="warning" />
       </Col>
       <Col>
         <StatCard label="Upcoming room bookings" value={roomsBooked} icon={DoorOpen} variant="success" />

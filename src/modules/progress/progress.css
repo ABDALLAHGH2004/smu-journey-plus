@@ -1,0 +1,443 @@
+/* progress.css  (Module 4 – Academic Progress)
+   Styles used only by this module. Colors come from the variables in styles/global.css.
+   Every class starts with "pg-" so it can't clash with other modules. */
+
+/* ---------- Common ---------- */
+.pg-panel {
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+}
+
+.pg-section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  margin: 1.25rem 0 0.75rem;
+}
+
+.pg-panel .pg-section-title:first-child {
+  margin-top: 0;
+}
+
+.pg-small {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+/* Text colors for the 4 risk levels (same names as StatCard variants) */
+.pg-text--accent { color: var(--color-accent); }
+.pg-text--success { color: var(--color-success); }
+.pg-text--warning { color: var(--color-warning); }
+.pg-text--danger { color: var(--color-danger); }
+
+/* ---------- Calculator: course picker ---------- */
+.pg-course-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.pg-course-head .form-select {
+  flex: 1 1 260px;
+  width: auto;
+  min-width: 0; /* a select is as wide as its longest option by default: let it shrink on phones */
+}
+
+/* ---------- Calculator: grade components table ---------- */
+.pg-table {
+  width: 100%;
+  font-size: 0.9rem;
+  border-collapse: collapse;
+}
+
+.pg-table th,
+.pg-table td {
+  padding: 0.5rem 0.4rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.pg-table th {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.pg-table .pg-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pg-table tfoot td {
+  border-bottom: none;
+  font-weight: 600;
+}
+
+/* ---------- Calculator: the big result ---------- */
+.pg-result {
+  padding: 1.25rem;
+  margin: 1rem 0;
+  border-radius: var(--radius-sm);
+  border-left: 5px solid var(--color-accent);
+  background-color: var(--color-accent-soft);
+}
+
+.pg-result--success { border-left-color: var(--color-success); }
+.pg-result--warning { border-left-color: var(--color-warning); }
+.pg-result--danger { border-left-color: var(--color-danger); }
+
+.pg-result__big {
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.pg-result__number {
+  font-size: 2rem;
+}
+
+/* ---------- Calculator: "aim higher" list ---------- */
+.pg-aim {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.pg-aim li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.9rem;
+}
+
+.pg-aim__letter {
+  display: inline-block;
+  min-width: 2.2rem;
+  font-weight: 700;
+}
+
+/* ---------- Calculator: overview cards (buttons) ---------- */
+.pg-risk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  height: 100%;
+  padding: 1rem;
+  text-align: left;
+  color: var(--color-text);
+  cursor: pointer;
+  border-left: 4px solid var(--color-accent);
+}
+
+.pg-risk-card--success { border-left-color: var(--color-success); }
+.pg-risk-card--warning { border-left-color: var(--color-warning); }
+.pg-risk-card--danger { border-left-color: var(--color-danger); }
+
+.pg-risk-card:hover,
+.pg-risk-card:focus-visible,
+.pg-risk-card--selected {
+  background-color: var(--color-surface-hover);
+}
+
+.pg-risk-card__title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Degree progress: the big stacked bar ---------- */
+.pg-bar {
+  height: 1.75rem;
+  margin: 0.75rem 0;
+  background-color: var(--color-surface-hover);
+}
+
+.pg-bar .progress-bar {
+  font-weight: 600;
+}
+
+.pg-bar .pg-bar__done { background-color: var(--color-success); }
+.pg-bar .pg-bar__now { background-color: var(--color-accent); color: var(--color-bg); }
+
+.pg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.pg-dot {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+
+.pg-dot--done { background-color: var(--color-success); }
+.pg-dot--now { background-color: var(--color-accent); }
+.pg-dot--left { background-color: var(--color-surface-hover); border: 1px solid var(--color-border); }
+
+.pg-big-percent {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* One course in a list (completed / current / remaining) */
+.pg-course-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: 0.9rem;
+}
+
+.pg-course-row > div:first-child {
+  min-width: 0; /* lets long names wrap instead of overflowing */
+}
+
+.pg-course-row__side {
+  flex-shrink: 0;
+  text-align: right;
+}
+
+/* ---------- Exams: one exam ---------- */
+.pg-exam {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+/* Past exams are greyed out */
+.pg-exam--past {
+  opacity: 0.55;
+}
+
+.pg-exam__date {
+  flex-shrink: 0;
+  width: 3.5rem;
+  padding: 0.35rem 0;
+  text-align: center;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent);
+  line-height: 1.1;
+}
+
+.pg-exam__day {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.pg-exam__month {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.pg-exam__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.pg-exam__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.pg-exam__details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  font-size: 0.85rem;
+  color: var(--color-muted);
+}
+
+.pg-exam__details span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+/* ---------- Exams: the next exam (highlighted) ---------- */
+.pg-next {
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--color-accent);
+  background-color: var(--color-accent-soft);
+}
+
+.pg-next__label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--color-accent);
+}
+
+.pg-next__title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0.25rem 0;
+}
+
+/* ---------- Countdown ---------- */
+.pg-countdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.pg-countdown__box {
+  min-width: 4rem;
+  padding: 0.5rem;
+  text-align: center;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+}
+
+.pg-countdown__value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums; /* digits keep the same width while ticking */
+}
+
+.pg-countdown__unit {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+/* Small version, on one line (dashboard card) */
+.pg-countdown--compact {
+  font-weight: 600;
+  color: var(--color-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Exams: month calendar (CSS grid) ---------- */
+.pg-cal__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.pg-cal__month {
+  font-weight: 600;
+}
+
+/* 7 columns = 7 days of the week. minmax(0, 1fr): columns can shrink on small phones. */
+.pg-cal__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.3rem;
+}
+
+.pg-cal__weekday {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+  padding-bottom: 0.25rem;
+}
+
+.pg-cal__day {
+  position: relative;
+  aspect-ratio: 1 / 1; /* square cells */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font-size: 0.9rem;
+}
+
+.pg-cal__day:hover {
+  background-color: var(--color-surface-hover);
+}
+
+.pg-cal__day--past {
+  color: var(--color-muted);
+}
+
+.pg-cal__day--today {
+  border-color: var(--color-muted);
+}
+
+.pg-cal__day--exam {
+  background-color: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-weight: 700;
+}
+
+.pg-cal__day--selected {
+  border-color: var(--color-accent);
+}
+
+/* The small dot under a day that has an exam */
+.pg-cal__dot {
+  width: 6px;
+  height: 6px;
+  margin-top: 2px;
+  border-radius: 50%;
+  background-color: var(--color-accent);
+}
+
+.pg-cal__day--past .pg-cal__dot {
+  background-color: var(--color-muted);
+}
+
+/* ---------- Dashboard cards (they look like StatCard) ---------- */
+.pg-dash-card {
+  height: 100%;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.pg-dash-card:hover {
+  border-color: var(--color-accent);
+  color: var(--color-text);
+}
+
+.pg-dash-card__value {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+@media (max-width: 575.98px) {
+  .pg-result__big {
+    font-size: 1.15rem;
+  }
+
+  .pg-result__number {
+    font-size: 1.6rem;
+  }
+
+  .pg-countdown__box {
+    min-width: 3.3rem;
+  }
+
+  .pg-cal__day {
+    font-size: 0.8rem;
+  }
+}

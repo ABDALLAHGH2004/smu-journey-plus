@@ -14,8 +14,10 @@ import {
   roomReservationsSeed,
 } from '../modules/bookings/services/bookingSeed';
 import { requestsSeed, justificationsSeed } from '../modules/requests/services/requestSeed';
+// Module 4 – Academic Progress
+import { examsSeed, programCoursesSeed, completedCoursesSeed } from '../modules/progress/services/progressSeed';
 
-const SEED_VERSION = 5; // 2: Lost & Found items, 3: Bookings + 2 professors, 4: item photos + professor name, 5: Requests & Absences
+const SEED_VERSION = 6; // 2: Lost & Found items, 3: Bookings + 2 professors, 4: item photos + professor name, 5: Requests & Absences, 6: exams + degree progress
 
 // ---------- Users (password is "1234" for everyone) ----------
 // Note: storing plain passwords is only OK because this is fake data.
@@ -207,14 +209,14 @@ function pastDate(hoursAgo) {
 const courses = [
   // Abdallah (u1)
   makeCourse('c1', 'u1', CS210, 2, [78, 71, 85, null], { date: futureDate(12, 9), room: 'Amphi A', seat: 'A-14' }),
-  makeCourse('c2', 'u1', CS324, 1, [92, 84, null, null], { date: futureDate(14, 13), room: 'Lab 2', seat: '07' }),
+  makeCourse('c2', 'u1', CS324, 1, [92, 84, 90, null], { date: futureDate(14, 13), room: 'Lab 2', seat: '07' }),
   makeCourse('c3', 'u1', CS331, 3, [65, 58, 80, null], { date: futureDate(16, 9), room: 'Amphi B', seat: 'B-22' }),
   makeCourse('c4', 'u1', GOV101, 0, [90, 82, null], { date: futureDate(18, 11), room: 'Room 105', seat: '31' }),
-  makeCourse('c5', 'u1', MATH348, 1, [74, 62, null], { date: futureDate(20, 9), room: 'Amphi A', seat: 'A-03' }),
+  makeCourse('c5', 'u1', MATH348, 1, [30, 22, null], { date: futureDate(20, 9), room: 'Amphi A', seat: 'A-03' }),
   makeCourse('c6', 'u1', MGMT101, 2, [88, 79, null], { date: futureDate(22, 14), room: 'Room 204', seat: '12' }),
   // Souha (u2)
   makeCourse('c7', 'u2', CS210, 0, [88, 80, 90, null], { date: futureDate(12, 9), room: 'Amphi A', seat: 'A-15' }),
-  makeCourse('c8', 'u2', CS324, 2, [85, 91, null, null], { date: futureDate(14, 13), room: 'Lab 2', seat: '08' }),
+  makeCourse('c8', 'u2', CS324, 2, [85, 91, 88, null], { date: futureDate(14, 13), room: 'Lab 2', seat: '08' }),
   makeCourse('c9', 'u2', CS331, 1, [79, 73, 88, null], { date: futureDate(16, 9), room: 'Amphi B', seat: 'B-23' }),
   makeCourse('c10', 'u2', GOV101, 2, [95, 87, null], { date: futureDate(18, 11), room: 'Room 105', seat: '32' }),
   makeCourse('c11', 'u2', MATH348, 3, [81, 69, null], { date: futureDate(20, 9), room: 'Amphi A', seat: 'A-04' }),
@@ -252,6 +254,9 @@ function writeSeedData() {
   writeCollection('roomReservations', roomReservationsSeed);
   writeCollection('requests', requestsSeed); // Module 3 – Requests & Absences
   writeCollection('absenceJustifications', justificationsSeed);
+  writeCollection('exams', examsSeed); // Module 4 – Academic Progress
+  writeCollection('programCourses', programCoursesSeed);
+  writeCollection('completedCourses', completedCoursesSeed);
   writeValue('seedVersion', SEED_VERSION);
 }
 

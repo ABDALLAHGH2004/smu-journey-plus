@@ -1,21 +1,173 @@
 // DegreeProgressPage.jsx  (Module 4 – Academic Progress)
-// PLACEHOLDER: replace the EmptyState with the real page.
+// Credits completed / in progress / remaining with a big progress bar,
+// the estimated graduation semester, and the lists of courses.
 
-import { Mortarboard } from 'react-bootstrap-icons';
+import { useState, useEffect, useMemo } from 'react';
+import { Row, Col, ProgressBar } from 'react-bootstrap';
+import { CheckCircle, HourglassSplit, ListTask, Mortarboard, InfoCircle } from 'react-bootstrap-icons';
+import { useAuth } from '../../../context/AuthContext';
 import PageHeader from '../../../components/PageHeader';
-import EmptyState from '../../../components/EmptyState';
+import StatCard from '../../../components/StatCard';
+import LoadingSpinner from '../../../components/LoadingSpinner';
+import { getDegreeProgress } from '../services/progressService';
+import CourseList from '../components/degree/CourseList';
+import '../progress.css';
 
 function DegreeProgressPage() {
+  const { user } = useAuth();
+  const [progress, setProgress] = useState(null); // null = still loading
+
+  useEffect(() => {
+    getDegreeProgress(user).then(setProgress);
+  }, [user]);
+
+  // Completed courses grouped by semester: { 'Fall 2024': [...], 'Spring 2025': [...] }
+  const bySemester = useMemo(() => {
+    const groups = {};
+    if (!progress) return groups;
+    progress.completed.forEach((course) => {
+      if (!groups[course.semester]) groups[course.semester] = [];
+      groups[course.semester].push(course);
+    });
+    return groups;
+  }, [progress]);
+
+  const header = <PageHeader title="Degree progress" subtitle={`${user.program} · Year ${user.year}`} />;
+
+  if (!progress) {
+    return (
+      <>
+        {header}
+        <LoadingSpinner />
+      </>
+    );
+  }
+
+  const { estimate } = progress;
+  // Width of each part of the bar, in % of the required credits.
+  const donePercent = (progress.creditsCompleted / progress.creditsRequired) * 100;
+  const nowPercent = (progress.creditsInProgress / progress.creditsRequired) * 100;
+
   return (
     <>
-      <PageHeader title="Degree progress" subtitle="Follow the credits you completed and what's left." />
-      <EmptyState icon={Mortarboard} title="Coming soon" message="What this module will do:">
-        <ul className="placeholder-list">
-          <li>Credits completed and remaining, with a progress bar</li>
-          <li>Courses of the current semester and their credits</li>
-          <li>List of completed and remaining courses</li>
-        </ul>
-      </EmptyState>
+      {header}
+
+      <Row xs={1} sm={2} lg={4} className="g-3 mb-3">
+        <Col>
+          <StatCard label="Credits completed" value={progress.creditsCompleted} icon={CheckCircle} variant="success" />
+        </Col>
+        <Col>
+          <StatCard label="In progress this semester" value={progress.creditsInProgress} icon={HourglassSplit} />
+        </Col>
+        <Col>
+          <StatCard label="Remaining after this semester" value={progress.creditsRemaining} icon={ListTask} variant="warning" />
+        </Col>
+        <Col>
+          <StatCard label="Estimated graduation" value={estimate.graduation} icon={Mortarboard} />
+        </Col>
+      </Row>
+
+      {/* ---------- Big progress bar ---------- */}
+      <div className="pg-panel card-surface">
+        <div className="d-flex flex-wrap justify-content-between align-items-end gap-2">
+          <div>
+            <div className="pg-big-percent">{progress.percentDone}%</div>
+            <div className="pg-small">
+              {progress.creditsCompleted} of {progress.creditsRequired} credits completed
+            </div>
+          </div>
+          <div className="pg-small text-end">
+            <strong className="text-body">{progress.creditsLeft} credits left</strong>
+            <br />
+            ({progress.creditsInProgress} in progress + {progress.creditsRemaining} after)
+          </div>
+        </div>
+
+        {/* Stacked bar: React-Bootstrap puts the parts side by side */}
+        <ProgressBar className="pg-bar" aria-label="Degree progress">
+          <ProgressBar className="pg-bar__done" now={donePercent} label={`${progress.creditsCompleted}`} key="done" />
+          <ProgressBar className="pg-bar__now" now={nowPercent} label={`${progress.creditsInProgress}`} key="now" />
+        </ProgressBar>
+
+        <div className="pg-legend">
+          <span>
+            <span className="pg-dot pg-dot--done" />
+            Completed ({progress.creditsCompleted})
+          </span>
+          <span>
+            <span className="pg-dot pg-dot--now" />
+            In progress ({progress.creditsInProgress})
+          </span>
+          <span>
+            <span className="pg-dot pg-dot--left" />
+            Remaining ({progress.creditsRemaining})
+          </span>
+        </div>
+
+        {/* How the graduation semester is estimated */}
+        <p className="pg-small mt-3 mb-0 d-flex gap-2">
+          <InfoCircle className="flex-shrink-0 mt-1" />
+          <span>
+            <strong className="text-body">Estimated graduation: {estimate.graduation}.</strong> So far you completed{' '}
+            {progress.creditsCompleted} credits in {estimate.semestersDone} semesters, about{' '}
+            {estimate.averagePerSemester} credits per semester. After this semester ({estimate.currentSemester}),{' '}
+            {progress.creditsRemaining} credits are left: at that pace you need {estimate.semestersLeft} more{' '}
+            {estimate.semestersLeft === 1 ? 'semester' : 'semesters'}. This is only an estimate.
+          </span>
+        </p>
+      </div>
+
+      {/* ---------- Lists of courses ---------- */}
+      <Row xs={1} lg={2} className="g-3">
+        <Col>
+          <div className="pg-panel card-surface h-100">
+            <h3 className="pg-section-title">
+              Completed courses ({progress.completed.length} · {progress.creditsCompleted} credits)
+            </h3>
+            {/* Object.entries: [['Fall 2024', [...]], ['Spring 2025', [...]], ...] */}
+            {Object.entries(bySemester).map(([semester, courses]) => (
+              <div key={semester} className="mb-3">
+                <div className="fw-semibold text-accent mt-2">{semester}</div>
+                <CourseList
+                  courses={courses}
+                  renderSide={(c) => (
+                    <>
+                      <strong>{c.letter}</strong>
+                      <div className="pg-small">{c.grade}/100</div>
+                    </>
+                  )}
+                />
+              </div>
+            ))}
+            {progress.completed.length === 0 && <p className="pg-small">No completed courses yet.</p>}
+          </div>
+        </Col>
+
+        <Col>
+          <div className="pg-panel card-surface">
+            <h3 className="pg-section-title">
+              This semester ({progress.current.length} · {progress.creditsInProgress} credits)
+            </h3>
+            <CourseList
+              courses={progress.current}
+              emptyText="No courses this semester."
+              renderSide={(c) => (
+                <>
+                  <strong>{c.letter}</strong>
+                  <div className="pg-small">{c.average === null ? 'not graded' : `avg ${c.average}`}</div>
+                </>
+              )}
+            />
+          </div>
+
+          <div className="pg-panel card-surface">
+            <h3 className="pg-section-title">
+              Remaining required courses ({progress.remaining.length} · {progress.creditsRemaining} credits)
+            </h3>
+            <CourseList courses={progress.remaining} emptyText="Nothing left: congratulations!" />
+          </div>
+        </Col>
+      </Row>
     </>
   );
 }

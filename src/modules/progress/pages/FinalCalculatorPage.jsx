@@ -1,21 +1,116 @@
 // FinalCalculatorPage.jsx  (Module 4 – Academic Progress)
-// PLACEHOLDER: replace the EmptyState with the real page.
+// Pick a course -> its grade components, my scores, current average,
+// then "You need at least X/100 on the final to pass", "Aim higher" and "What if".
+// Below: one card per course, sorted from the most at risk.
+// The math is in services/calculator.js (see the formula and examples there).
 
+import { useState, useEffect, useRef } from 'react';
+import { Row, Col, Form } from 'react-bootstrap';
 import { Calculator } from 'react-bootstrap-icons';
+import { useAuth } from '../../../context/AuthContext';
 import PageHeader from '../../../components/PageHeader';
+import LoadingSpinner from '../../../components/LoadingSpinner';
 import EmptyState from '../../../components/EmptyState';
+import { PASSING_GRADE } from '../../../services/courseService';
+import { getCalculatorData } from '../services/progressService';
+import GradeBreakdown from '../components/calculator/GradeBreakdown';
+import RequiredResult from '../components/calculator/RequiredResult';
+import AimHigher from '../components/calculator/AimHigher';
+import WhatIf from '../components/calculator/WhatIf';
+import CourseRiskCard from '../components/calculator/CourseRiskCard';
+import '../progress.css';
 
 function FinalCalculatorPage() {
+  const { user } = useAuth();
+  const [courses, setCourses] = useState(null); // null = still loading
+  const [selectedId, setSelectedId] = useState('');
+  // useRef: points to the details panel, so we can scroll to it (no re-render needed).
+  const detailsRef = useRef(null);
+
+  useEffect(() => {
+    getCalculatorData(user.id).then((list) => {
+      setCourses(list);
+      // Start with the most at-risk course (the list is sorted, so it's the first one).
+      if (list.length > 0) setSelectedId(list[0].id);
+    });
+  }, [user.id]);
+
+  // Clicking a card in the overview: select the course and scroll up to its details.
+  const handleSelectFromOverview = (courseId) => {
+    setSelectedId(courseId);
+    detailsRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const header = (
+    <PageHeader
+      title="Final exam calculator"
+      subtitle={`Find the score you need on the final exam. Passing grade: ${PASSING_GRADE}/100.`}
+    />
+  );
+
+  if (!courses) {
+    return (
+      <>
+        {header}
+        <LoadingSpinner />
+      </>
+    );
+  }
+  if (courses.length === 0) {
+    return (
+      <>
+        {header}
+        <EmptyState icon={Calculator} title="No courses this semester" />
+      </>
+    );
+  }
+
+  const course = courses.find((c) => c.id === selectedId) || courses[0];
+
   return (
     <>
-      <PageHeader title="Final exam calculator" subtitle="Find the score you need on the final exam." />
-      <EmptyState icon={Calculator} title="Coming soon" message="What this module will do:">
-        <ul className="placeholder-list">
-          <li>Pick a course and see your current scores (from courseService)</li>
-          <li>&quot;You need at least X/100 on the final to pass&quot;</li>
-          <li>Option to aim for a higher letter grade (B+, A…)</li>
-        </ul>
-      </EmptyState>
+      {header}
+
+      {/* ---------- Selected course ---------- */}
+      <div ref={detailsRef} className="pg-panel card-surface">
+        <div className="pg-course-head">
+          <Form.Select value={course.id} onChange={(e) => setSelectedId(e.target.value)} aria-label="Course">
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.code} – {c.name}
+              </option>
+            ))}
+          </Form.Select>
+          <span className="pg-small">
+            {course.professor} · {course.credits} credits
+          </span>
+        </div>
+
+        <GradeBreakdown course={course} />
+        <RequiredResult course={course} />
+
+        <Row xs={1} md={2} className="g-4">
+          <Col>
+            <h3 className="pg-section-title mt-0">Aim higher</h3>
+            <AimHigher course={course} />
+          </Col>
+          <Col>
+            <h3 className="pg-section-title mt-0">What if</h3>
+            {/* key: a new course = a new, empty WhatIf */}
+            <WhatIf key={course.id} course={course} />
+          </Col>
+        </Row>
+      </div>
+
+      {/* ---------- Overview of all courses ---------- */}
+      <h3 className="pg-section-title">All my courses (most at risk first)</h3>
+      <Row xs={1} sm={2} xl={3} className="g-3">
+        {courses.map((c) => (
+          <Col key={c.id}>
+            <CourseRiskCard course={c} selected={c.id === course.id} onSelect={handleSelectFromOverview} />
+          </Col>
+        ))}
+      </Row>
     </>
   );
 }

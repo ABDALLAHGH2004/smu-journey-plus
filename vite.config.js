@@ -5,6 +5,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   build: {
+    // Module 4: raise Vite's 500 kB warning limit a little as a safety margin for a school project.
+    chunkSizeWarningLimit: 800,
     rolldownOptions: {
       output: {
         // Put the libraries (React, React-Bootstrap, icons...) in their own "vendor" file.
