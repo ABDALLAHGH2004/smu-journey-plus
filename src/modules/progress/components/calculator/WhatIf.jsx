@@ -1,5 +1,6 @@
 // WhatIf.jsx  (Module 4 – Academic Progress)
-// "If I get __ on the final" -> my final total and letter grade.
+// "If I get __ on the final" -> my final total, letter grade and MedTech outcome:
+// "Fail" (< 45), "Passed, no full credit" (45 to 49.9) or "Full credit" (50+).
 // Props:
 //   course - the selected course
 // The parent gives it key={course.id}, so the input is emptied when the course changes
@@ -7,7 +8,11 @@
 
 import { useState } from 'react';
 import { Form, InputGroup, Badge } from 'react-bootstrap';
+import { GRADE_STATUS_LABELS } from '../../../../services/courseService';
 import { getWhatIf } from '../../services/progressService';
+
+// Badge color of each outcome.
+const STATUS_COLORS = { fail: 'danger', passed: 'warning', full: 'success' };
 
 function WhatIf({ course }) {
   const [value, setValue] = useState(''); // what the user typed (text)
@@ -41,8 +46,8 @@ function WhatIf({ course }) {
           <span>
             Final total: <strong>{result.total}/100</strong> → <strong>{result.letter}</strong>
           </span>
-          <Badge bg={result.passed ? 'success' : 'danger'} className="status-badge">
-            {result.passed ? 'Pass' : 'Fail'}
+          <Badge bg={STATUS_COLORS[result.status]} className="status-badge">
+            {GRADE_STATUS_LABELS[result.status]}
           </Badge>
         </div>
       )}

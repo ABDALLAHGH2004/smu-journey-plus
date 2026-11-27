@@ -97,7 +97,7 @@ const pastGrades = [
   ['ENG102', 'Spring 2025', 82, 89],
   ['CS110', 'Spring 2025', 79, 86],
   ['CS201', 'Fall 2025', 84, 90],
-  ['MATH201', 'Fall 2025', 63, 78],
+  ['MATH201', 'Fall 2025', 47, 78], // Abdallah 47: passed (D-) but no full credit
   ['EE201', 'Fall 2025', 70, 74],
   ['COM201', 'Fall 2025', 87, 93],
   ['CS202', 'Spring 2026', 81, 87],

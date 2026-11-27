@@ -10,7 +10,14 @@
 //   completedCourses - { studentId, code, semester, grade }: courses passed in past semesters
 
 import { readCollection, fakeDelay } from '../../../services/storage';
-import { getCoursesByStudent, getCurrentAverage, getLetterGrade, PASSING_GRADE } from '../../../services/courseService';
+import {
+  getCoursesByStudent,
+  getCurrentAverage,
+  getLetterGrade,
+  getGradeStatus,
+  PASS_GRADE,
+  FULL_CREDIT_GRADE,
+} from '../../../services/courseService';
 import { getRequiredFinalScore, getFinalTotal } from './calculator';
 import { toDateTime, getSemesterOf, nextSemester, semesterLabel } from '../utils/dates';
 
@@ -19,31 +26,50 @@ export { getRequiredFinalScore, getFinalTotal };
 
 // ======================= A) Final exam calculator =======================
 
-// Color of a course in the calculator, from the result of getRequiredFinalScore().
-// 'danger' = can't pass any more, 'warning' = needs a high score, 'success' = already passed.
-export function riskVariant(result) {
-  if (result.status === 'impossible') return 'danger';
-  if (result.status === 'reached') return 'success';
-  return result.needed >= 70 ? 'warning' : 'accent';
+// The TWO goals of the MedTech rule for one course:
+//   pass: score needed on the final to reach PASS_GRADE (45)
+//   full: score needed on the final to reach FULL_CREDIT_GRADE (50)
+// Each one has its own status: 'possible' | 'reached' | 'impossible'.
+// The calculator, the overview cards AND the dashboard's "most at risk" line all use this,
+// so they can never disagree.
+export function getFinalGoals(course) {
+  return {
+    pass: getRequiredFinalScore(course, PASS_GRADE),
+    full: getRequiredFinalScore(course, FULL_CREDIT_GRADE),
+  };
+}
+
+// Color of a course in the calculator, from getFinalGoals():
+//   'danger'  = can't pass any more
+//   'warning' = needs 70 or more on the final to pass
+//   'accent'  = passing is possible, or passed but no full credit yet
+//   'success' = full credit already reached
+export function riskVariant(goals) {
+  if (goals.pass.status === 'impossible') return 'danger';
+  if (goals.full.status === 'reached') return 'success';
+  if (goals.pass.status === 'possible' && goals.pass.needed >= 70) return 'warning';
+  return 'accent';
+}
+
+// Sort from MOST at risk to least: highest score needed to pass first, and if two
+// courses are equal (e.g. both already passed), highest score needed for full credit.
+// ('impossible' has needed > 100, so it comes first; 'reached' has needed = 0, so last.)
+export function byRisk(a, b) {
+  return b.goals.pass.needed - a.goals.pass.needed || b.goals.full.needed - a.goals.full.needed;
 }
 
 // The student's courses, each with:
-//   average:  current average of the graded components (getCurrentAverage)
-//   toPass:   result of getRequiredFinalScore(course, PASSING_GRADE)
-// Sorted from MOST at risk to least: the higher the score needed, the higher the risk
-// ('impossible' has needed > 100, so it comes first; 'reached' has needed = 0, so last).
+//   average: current average of the graded components (getCurrentAverage)
+//   goals:   { pass, full } from getFinalGoals()
+// Sorted from the most at risk (byRisk).
 export async function getCalculatorData(studentId) {
   const courses = await getCoursesByStudent(studentId);
   return courses
-    .map((course) => ({
-      ...course,
-      average: getCurrentAverage(course),
-      toPass: getRequiredFinalScore(course, PASSING_GRADE),
-    }))
-    .sort((a, b) => b.toPass.needed - a.toPass.needed);
+    .map((course) => ({ ...course, average: getCurrentAverage(course), goals: getFinalGoals(course) }))
+    .sort(byRisk);
 }
 
-// The course where the student needs the highest score on the final (null if no course).
+// The course where the student is the most at risk (null if no course).
 export async function getMostAtRiskCourse(studentId) {
   const courses = await getCalculatorData(studentId);
   return courses[0] || null;
@@ -58,10 +84,11 @@ export function getAimHigherTable(course, gradeScale) {
     .map((line) => ({ ...line, result: getRequiredFinalScore(course, line.min) }));
 }
 
-// "What if I get finalScore on the final?" -> { total, letter, passed }
+// "What if I get finalScore on the final?" -> { total, letter, status }
+//   status: 'fail' | 'passed' (no full credit) | 'full' (see getGradeStatus in courseService)
 export function getWhatIf(course, finalScore) {
   const total = getFinalTotal(course, finalScore);
-  return { total, letter: getLetterGrade(total), passed: total >= PASSING_GRADE };
+  return { total, letter: getLetterGrade(total), status: getGradeStatus(total) };
 }
 
 // =========================== B) Degree progress ===========================
@@ -82,6 +109,7 @@ export async function getDegreeProgress(user) {
     semester: record.semester,
     grade: record.grade,
     letter: getLetterGrade(record.grade),
+    status: getGradeStatus(record.grade), // 'fail' | 'passed' | 'full'
   }));
 
   // This semester's courses with their current average (null if nothing is graded yet).
@@ -93,6 +121,7 @@ export async function getDegreeProgress(user) {
       credits: course.credits,
       average,
       letter: average === null ? '—' : getLetterGrade(average),
+      status: average === null ? null : getGradeStatus(average), // so far, not final
     };
   });
 

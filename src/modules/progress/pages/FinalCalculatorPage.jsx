@@ -1,6 +1,6 @@
 // FinalCalculatorPage.jsx  (Module 4 – Academic Progress)
 // Pick a course -> its grade components, my scores, current average,
-// then "You need at least X/100 on the final to pass", "Aim higher" and "What if".
+// then the score needed on the final to pass (45) AND for full credit (50), "Aim higher" and "What if".
 // Below: one card per course, sorted from the most at risk.
 // The math is in services/calculator.js (see the formula and examples there).
 
@@ -11,7 +11,7 @@ import { useAuth } from '../../../context/AuthContext';
 import PageHeader from '../../../components/PageHeader';
 import LoadingSpinner from '../../../components/LoadingSpinner';
 import EmptyState from '../../../components/EmptyState';
-import { PASSING_GRADE } from '../../../services/courseService';
+import { PASS_GRADE, FULL_CREDIT_GRADE } from '../../../services/courseService';
 import { getCalculatorData } from '../services/progressService';
 import GradeBreakdown from '../components/calculator/GradeBreakdown';
 import RequiredResult from '../components/calculator/RequiredResult';
@@ -44,7 +44,7 @@ function FinalCalculatorPage() {
   const header = (
     <PageHeader
       title="Final exam calculator"
-      subtitle={`Find the score you need on the final exam. Passing grade: ${PASSING_GRADE}/100.`}
+      subtitle={`Find the score you need on the final exam. Pass: ${PASS_GRADE}/100 · Full credit: ${FULL_CREDIT_GRADE}/100.`}
     />
   );
 

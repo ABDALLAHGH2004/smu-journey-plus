@@ -97,6 +97,26 @@
   font-size: 2rem;
 }
 
+/* The two goals (pass 45 / full credit 50): side by side, stacked on phones */
+.pg-goals {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1rem;
+}
+
+@media (min-width: 576px) {
+  .pg-goals {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.pg-goal__title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  margin-bottom: 0.15rem;
+}
+
 /* ---------- Calculator: "aim higher" list ---------- */
 .pg-aim {
   list-style: none;

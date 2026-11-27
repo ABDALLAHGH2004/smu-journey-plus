@@ -13,6 +13,14 @@ import { getDegreeProgress } from '../services/progressService';
 import CourseList from '../components/degree/CourseList';
 import '../progress.css';
 
+// A short note under a grade when it is NOT full credit (MedTech rule: pass 45, full credit 50).
+// status comes from getGradeStatus(): 'fail' | 'passed' | 'full' (null = not graded yet).
+function StatusNote({ status }) {
+  if (status === 'passed') return <div className="pg-small pg-text--warning">no full credit</div>;
+  if (status === 'fail') return <div className="pg-small pg-text--danger">below pass</div>;
+  return null;
+}
+
 function DegreeProgressPage() {
   const { user } = useAuth();
   const [progress, setProgress] = useState(null); // null = still loading
@@ -134,6 +142,7 @@ function DegreeProgressPage() {
                     <>
                       <strong>{c.letter}</strong>
                       <div className="pg-small">{c.grade}/100</div>
+                      <StatusNote status={c.status} />
                     </>
                   )}
                 />
@@ -155,6 +164,7 @@ function DegreeProgressPage() {
                 <>
                   <strong>{c.letter}</strong>
                   <div className="pg-small">{c.average === null ? 'not graded' : `avg ${c.average}`}</div>
+                  <StatusNote status={c.status} />
                 </>
               )}
             />

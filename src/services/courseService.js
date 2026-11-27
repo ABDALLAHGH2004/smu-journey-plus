@@ -2,9 +2,20 @@
 // Courses, grades and absences of a student.
 // Shared by module 3 (Requests & Absences) and module 4 (Academic Progress).
 
-import { readCollection, writeCollection, fakeDelay } from './storage';
+// '.js' at the end so checkCalculator.js can also load this file with plain node.
+import { readCollection, writeCollection, fakeDelay } from './storage.js';
 
-// Grade scale (out of 100). Check the official MedTech scale and adjust if needed.
+// ======================= MedTech grading rule =======================
+// A course grade (out of 100) has 3 possible outcomes:
+//   below 45        -> FAIL: the course is not passed.
+//   45 to 49.9      -> PASSED, but WITHOUT full credit.
+//   50 and above    -> PASSED WITH FULL CREDIT.
+// Every page uses these two constants (never a hard-coded number), so they always agree.
+export const PASS_GRADE = 45;
+export const FULL_CREDIT_GRADE = 50;
+
+// Letter scale (out of 100). TEMPORARY until we get MedTech's official table:
+// A to D+ are the usual US scale, then D = full credit (50), D- = passed (45), F = fail.
 // Ordered from highest to lowest: the first line where score >= min is the letter.
 export const GRADE_SCALE = [
   { letter: 'A', min: 93 },
@@ -16,18 +27,31 @@ export const GRADE_SCALE = [
   { letter: 'C', min: 73 },
   { letter: 'C-', min: 70 },
   { letter: 'D+', min: 67 },
-  { letter: 'D', min: 60 },
+  { letter: 'D', min: FULL_CREDIT_GRADE }, // 50: passed with full credit
+  { letter: 'D-', min: PASS_GRADE }, // 45: passed, no full credit
   { letter: 'F', min: 0 },
 ];
-
-// Minimum final course grade to pass (D).
-export const PASSING_GRADE = 60;
 
 // Pure helper (not async): 85 -> 'B'
 export function getLetterGrade(score) {
   const line = GRADE_SCALE.find((g) => score >= g.min);
   return line ? line.letter : 'F';
 }
+
+// Pure helper: the outcome of a course grade under the MedTech rule.
+//   44.9 -> 'fail'    45 -> 'passed' (no full credit)    50 -> 'full' (full credit)
+export function getGradeStatus(score) {
+  if (score >= FULL_CREDIT_GRADE) return 'full';
+  if (score >= PASS_GRADE) return 'passed';
+  return 'fail';
+}
+
+// Text for each outcome (What-if, degree progress...).
+export const GRADE_STATUS_LABELS = {
+  fail: 'Fail',
+  passed: 'Passed, no full credit',
+  full: 'Full credit',
+};
 
 // Pure helper: weighted average of the components that already have a score.
 // Example: quizzes 80 (20%) + midterm 70 (30%) -> (80*20 + 70*30) / 50 = 74

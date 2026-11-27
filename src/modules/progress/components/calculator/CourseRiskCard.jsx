@@ -1,16 +1,33 @@
 // CourseRiskCard.jsx  (Module 4 – Academic Progress)
-// One course in the calculator overview: the score needed on the final to pass.
+// One course in the calculator overview: the score needed on the final to pass (45)
+// and to get full credit (50). Same getFinalGoals() result as the big answer above.
 // The whole card is a button: clicking it selects the course.
 // Props:
-//   course   - a course from getCalculatorData()
+//   course   - a course from getCalculatorData() (has goals = { pass, full })
 //   selected - true if it is the course shown in the details
 //   onSelect - called with the course id
 
+import { PASS_GRADE, FULL_CREDIT_GRADE } from '../../../../services/courseService';
 import { riskVariant } from '../../services/progressService';
 
+// Short answer for one goal: "69.6/100", "reached" or "not possible".
+function shortAnswer(result) {
+  if (result.status === 'reached') return 'reached';
+  if (result.status === 'impossible') return 'not possible';
+  return `${result.needed}/100`;
+}
+
+// The main line of the card, depending on how far the course is.
+function headline({ pass, full }) {
+  if (pass.status === 'impossible') return `Can't pass any more (needs ${pass.needed})`;
+  if (full.status === 'reached') return 'Full credit already reached';
+  if (pass.status === 'reached') return `Passed · needs ${full.needed}/100 for full credit`;
+  return `Needs ${pass.needed}/100 on the final to pass`;
+}
+
 function CourseRiskCard({ course, selected, onSelect }) {
-  const result = course.toPass;
-  const variant = riskVariant(result);
+  const { pass, full } = course.goals;
+  const variant = riskVariant(course.goals);
 
   return (
     <button
@@ -23,10 +40,9 @@ function CourseRiskCard({ course, selected, onSelect }) {
         {course.code} – {course.name}
       </span>
       <span className="pg-small">{course.professor}</span>
-      <span className={`pg-text--${variant} fw-semibold`}>
-        {result.status === 'possible' && `Needs ${result.needed}/100 on the final`}
-        {result.status === 'reached' && 'Already passed'}
-        {result.status === 'impossible' && `Not possible (needs ${result.needed})`}
+      <span className={`pg-text--${variant} fw-semibold`}>{headline(course.goals)}</span>
+      <span className="pg-small">
+        Pass ({PASS_GRADE}): {shortAnswer(pass)} · Full credit ({FULL_CREDIT_GRADE}): {shortAnswer(full)}
       </span>
     </button>
   );

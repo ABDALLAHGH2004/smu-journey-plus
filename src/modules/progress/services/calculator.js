@@ -16,27 +16,36 @@
 //     target = earned + needed × finalWeight / 100
 //   =>  needed = (target − earned) ÷ (finalWeight / 100)
 //
-// Worked example (CS210, target = 60 to pass):
-//   1. earned = 78 × 0.20 + 71 × 0.30 + 85 × 0.10 = 15.6 + 21.3 + 8.5 = 45.4 points
-//   2. still missing = 60 − 45.4 = 14.6 points
-//   3. the final is worth 40% -> each point on the final gives 0.40 points
-//   4. needed = 14.6 ÷ 0.40 = 36.5   -> "You need at least 36.5/100 on the final"
+// MedTech rule: PASS at 45/100, FULL CREDIT at 50/100 (constants in courseService.js).
+// The calculator runs the formula TWICE: once with target = 45, once with target = 50.
 //
-// Three possible answers:
+// Worked example (MATH348: Homework 30 (20%), Midterm 22 (35%), Final 45%):
+//   1. earned = 30 × 0.20 + 22 × 0.35 = 6 + 7.7 = 13.7 points
+//   2. the final is worth 45% -> each point on the final gives 0.45 points
+//   3. to pass:        (45 − 13.7) ÷ 0.45 = 31.3 ÷ 0.45 = 69.56 -> 69.6/100
+//   4. for full credit: (50 − 13.7) ÷ 0.45 = 36.3 ÷ 0.45 = 80.67 -> 80.7/100
+//   Check: 13.7 + 69.6 × 0.45 = 45.02 ✓     13.7 + 80.7 × 0.45 = 50.02 ✓
+//   (we round UP, so "at least X" is always enough)
+//
+// Three possible answers, for EACH goal:
 //   needed <= 0    -> 'reached'    (even 0 on the final is enough)
 //   needed > 100   -> 'impossible' (you can't get more than 100)
 //   otherwise      -> 'possible'
 //
-// ============================ 5 EXAMPLE CASES ================================
+// =============================== EXAMPLE CASES ===============================
 // (checked by checkCalculator.js:  node src/modules/progress/services/checkCalculator.js)
 //
-// | # | Components (score/weight)                    | Final | Target | Earned | Expected answer       |
-// |---|----------------------------------------------|-------|--------|--------|-----------------------|
-// | 1 | Quizzes 78/20, Midterm 71/30, Project 85/10  |  40%  |   60   |  45.4  | possible, 36.5        |
-// | 2 | Labs 92/15, Midterm 84/25, Project 90/30     |  30%  |   60   |  61.8  | reached (0 is enough) |
-// | 3 | Homework 30/20, Midterm 22/35                |  45%  |   60   |  13.7  | impossible, 102.9     |
-// | 4 | Coursework 60/50                             |  50%  |   60   |  30    | possible, 60          |
-// | 5 | same as case 1, aiming for a B               |  40%  |   83   |  45.4  | possible, 94          |
+// | # | Components (score/weight)                  | Final | Earned | To pass (45)     | Full credit (50)  |
+// |---|--------------------------------------------|-------|--------|------------------|-------------------|
+// | 1 | Homework 30/20, Midterm 22/35  (MATH348)   |  45%  |  13.7  | possible, 69.6   | possible, 80.7    |
+// | 2 | Quizzes 78/20, Midterm 71/30, Project 85/10|  40%  |  45.4  | reached          | possible, 11.5    |
+// | 3 | Labs 92/15, Midterm 84/25, Project 90/30   |  30%  |  61.8  | reached          | reached           |
+// | 4 | Quizzes 30/20, Midterm 18/30, Project 15/20|  30%  |  14.4  | impossible, 102  | impossible, 118.7 |
+// | 5 | Coursework 25/70                           |  30%  |  17.5  | possible, 91.7   | impossible, 108.4 |
+// | 6 | Coursework 90/50  (exactly 45)             |  50%  |  45    | reached          | possible, 10      |
+// | 7 | Coursework 100/50 (exactly 50)             |  50%  |  50    | reached          | reached           |
+// | 8 | Coursework 60/50                           |  50%  |  30    | possible, 30     | possible, 40      |
+// | 9 | same as case 2, aiming for a B (83)        |  40%  |  45.4  | possible, 94 (target 83)             |
 // =============================================================================
 
 // Round to 1 decimal: 45.400000000000006 -> 45.4
@@ -58,7 +67,7 @@ export function getEarnedPoints(course) {
     .reduce((sum, c) => sum + ((c.score ?? 0) * c.weight) / 100, 0);
 }
 
-// Score needed on the final to reach targetScore (e.g. 60 to pass, 83 for a B).
+// Score needed on the final to reach targetScore (e.g. 45 to pass, 50 for full credit, 83 for a B).
 // Returns { status, needed, earned, finalWeight, target, missing }
 //   status:  'possible' | 'reached' | 'impossible'
 //   needed:  score needed on the final (0 when 'reached', more than 100 when 'impossible')
@@ -89,7 +98,7 @@ export function getRequiredFinalScore(course, targetScore) {
 }
 
 // "What if I get finalScore on the final?" -> the final total of the course (out of 100).
-// Example (CS210): 45.4 + 70 × 0.40 = 73.4
+// Example (MATH348): 13.7 + 69.6 × 0.45 = 45.02 -> 45 (passed, no full credit)
 export function getFinalTotal(course, finalScore) {
   const final = getFinalComponent(course);
   return round1(getEarnedPoints(course) + (finalScore * final.weight) / 100);

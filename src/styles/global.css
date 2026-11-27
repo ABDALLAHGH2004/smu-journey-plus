@@ -12,6 +12,46 @@
    - cards: 1px border, no shadow (one soft shadow only for floating cards on phones)
 */
 
+/* ========== 0. Font files (self-hosted, so the app looks the same offline) ==========
+   Plus Jakarta Sans, Latin characters, weights 400 to 800. Files in public/fonts/ (licence: public/fonts/OFL.txt).
+   One @font-face per weight: the browser only downloads the weights a page really uses.
+   font-display: swap -> the text shows right away in the fallback font, then switches. */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin-400.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin-500.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin-600.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin-700.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/plus-jakarta-sans-latin-800.woff2') format('woff2');
+}
+
 /* ========== 1. Colors, font, radius ========== */
 :root {
   /* Neutrals */

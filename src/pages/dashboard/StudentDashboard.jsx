@@ -10,11 +10,17 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Row, Col } from 'react-bootstrap';
 import { CalendarCheck, FileEarmarkText, CalendarX, Mortarboard } from 'react-bootstrap-icons';
-import { getCoursesByStudent, needsAbsenceAlert, getCurrentAverage } from '../../services/courseService';
+import {
+  getCoursesByStudent,
+  needsAbsenceAlert,
+  getCurrentAverage,
+  PASS_GRADE,
+  FULL_CREDIT_GRADE,
+} from '../../services/courseService';
 import { getAgenda, countNextDays } from '../../services/agendaService';
 import { getMyRequests } from '../../modules/requests/services/requestService';
 import { getDocLabel } from '../../modules/requests/constants';
-import { getUpcomingExams, getDegreeProgress, getRequiredFinalScore } from '../../modules/progress/services/progressService';
+import { getUpcomingExams, getDegreeProgress, getFinalGoals, byRisk } from '../../modules/progress/services/progressService';
 import { formatDay } from '../../modules/progress/utils/dates';
 import { getLatestNews } from '../../modules/news/services/newsService';
 import StatCard from '../../components/StatCard';
@@ -29,10 +35,6 @@ import ComingUpCard from './ComingUpCard';
 import NewsPreview from './NewsPreview';
 import { weekSummary, whenAndWho, plural } from './dashboardHelpers';
 
-// Marker lines of the chart: pass mark and full credit (out of 100).
-const PASS_MARK = 45;
-const FULL_CREDIT = 50;
-
 const QUICK_ACTIONS = [
   { label: 'Book office hours', to: '/office-hours' },
   { label: 'Request a document', to: '/requests' },
@@ -43,16 +45,26 @@ const QUICK_ACTIONS = [
 // Requests still waiting: "Transcript pending · Internship agreement in progress"
 const STATUS_WORDS = { pending: 'pending', in_progress: 'in progress' };
 
-// The sentence under the chart: the course that needs the highest score on the final to reach PASS_MARK.
+// The sentence under the chart: the most at-risk course, with the SAME function and order
+// as the Final exam calculator (getFinalGoals + byRisk), so both pages always agree.
 function riskSentence(courses) {
-  const results = courses
+  const worst = courses
     .filter((c) => c.average !== null)
-    .map((c) => ({ code: c.code, result: getRequiredFinalScore(c, PASS_MARK) }))
-    .sort((a, b) => b.result.needed - a.result.needed);
-  const worst = results[0];
-  if (!worst || worst.result.status === 'reached') return { code: null, text: 'Every course is already above the pass mark.' };
-  if (worst.result.status === 'impossible') return { code: worst.code, text: `can't reach ${PASS_MARK} any more, even with 100 on the final.` };
-  return { code: worst.code, text: `needs ${worst.result.needed}/100 on the final to pass.` };
+    .map((c) => ({ code: c.code, goals: getFinalGoals(c) }))
+    .sort(byRisk)[0];
+  if (!worst) return { code: null, text: 'No grades yet this semester.' };
+
+  const { pass, full } = worst.goals;
+  if (pass.status === 'impossible')
+    return { code: worst.code, text: `can't reach ${PASS_GRADE} any more, even with 100 on the final.` };
+  if (pass.status === 'possible') {
+    const fullPart = full.status === 'possible' ? `${full.needed}/100 for full credit` : 'full credit is out of reach';
+    return { code: worst.code, text: `needs ${pass.needed}/100 on the final to pass (${fullPart}).` };
+  }
+  // Every course is already passed: show the one furthest from full credit.
+  if (full.status !== 'reached')
+    return { code: worst.code, text: `is passed; needs ${full.needed}/100 on the final for full credit (${FULL_CREDIT_GRADE}).` };
+  return { code: null, text: 'Every course already has full credit.' };
 }
 
 function StudentDashboard({ user }) {
@@ -92,7 +104,7 @@ function StudentDashboard({ user }) {
       label: c.code,
       value: c.average ?? 0,
       text: c.average === null ? '—' : c.average.toFixed(1),
-      danger: c.average !== null && c.average < PASS_MARK,
+      danger: c.average !== null && c.average < PASS_GRADE,
     }));
 
   return (
@@ -181,10 +193,10 @@ function StudentDashboard({ user }) {
               </div>
               <div className="dash-chart-legend" aria-hidden="true">
                 <span>
-                  <span className="dash-chart-legend__line" /> Pass {PASS_MARK}
+                  <span className="dash-chart-legend__line" /> Pass {PASS_GRADE}
                 </span>
                 <span>
-                  <span className="dash-chart-legend__line dash-chart-legend__line--dashed" /> Full credit {FULL_CREDIT}
+                  <span className="dash-chart-legend__line dash-chart-legend__line--dashed" /> Full credit {FULL_CREDIT_GRADE}
                 </span>
               </div>
             </div>
@@ -192,10 +204,10 @@ function StudentDashboard({ user }) {
             <BarChart
               rows={chartRows}
               max={100}
-              ariaLabel={`Current average by course out of 100. Pass mark ${PASS_MARK}, full credit ${FULL_CREDIT}.`}
+              ariaLabel={`Current average by course out of 100. Pass mark ${PASS_GRADE}, full credit ${FULL_CREDIT_GRADE}.`}
               markers={[
-                { value: PASS_MARK, label: 'pass' },
-                { value: FULL_CREDIT, label: 'full', dashed: true },
+                { value: PASS_GRADE, label: 'pass' },
+                { value: FULL_CREDIT_GRADE, label: 'full', dashed: true },
               ]}
             />
 

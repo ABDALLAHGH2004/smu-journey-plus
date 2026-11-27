@@ -8,7 +8,7 @@
 import { useState, useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { PersonVideo3, CalendarEvent, DoorOpen, People } from 'react-bootstrap-icons';
-import { getAllCourses, getCurrentAverage, needsAbsenceAlert } from '../../services/courseService';
+import { getAllCourses, getCurrentAverage, needsAbsenceAlert, PASS_GRADE, FULL_CREDIT_GRADE } from '../../services/courseService';
 import { getUsersByRole } from '../../services/userService';
 import { getAgenda, countNextDays } from '../../services/agendaService';
 import { getProfessorExams, isUpcomingExam } from '../../modules/progress/services/progressService';
@@ -22,9 +22,6 @@ import BarChart from './BarChart';
 import ComingUpCard from './ComingUpCard';
 import NewsPreview from './NewsPreview';
 import { weekSummary, whenAndWho, plural, average } from './dashboardHelpers';
-
-const PASS_MARK = 45;
-const FULL_CREDIT = 50;
 
 const QUICK_ACTIONS = [
   { label: 'Set office hours', to: '/office-hours' },
@@ -69,16 +66,16 @@ function ProfessorDashboard({ user }) {
       label: row.code,
       value: row.value ?? 0,
       text: row.value === null ? '—' : row.value.toFixed(1),
-      danger: row.value !== null && row.value < PASS_MARK,
+      danger: row.value !== null && row.value < PASS_GRADE,
     }));
 
-  // Students to follow: 1 absence from elimination, or under the pass mark.
+  // Students to follow: 1 absence from elimination, or under the pass mark (PASS_GRADE = 45).
   const studentName = (id) => {
     const s = students.find((u) => u.id === id);
     return s ? `${s.firstName} ${s.lastName}` : id;
   };
   const toFollow = records
-    .filter((r) => needsAbsenceAlert(r) || (r.average !== null && r.average < PASS_MARK))
+    .filter((r) => needsAbsenceAlert(r) || (r.average !== null && r.average < PASS_GRADE))
     .map((r) => ({
       id: r.id,
       name: studentName(r.studentId),
@@ -152,10 +149,10 @@ function ProfessorDashboard({ user }) {
               </div>
               <div className="dash-chart-legend" aria-hidden="true">
                 <span>
-                  <span className="dash-chart-legend__line" /> Pass {PASS_MARK}
+                  <span className="dash-chart-legend__line" /> Pass {PASS_GRADE}
                 </span>
                 <span>
-                  <span className="dash-chart-legend__line dash-chart-legend__line--dashed" /> Full credit {FULL_CREDIT}
+                  <span className="dash-chart-legend__line dash-chart-legend__line--dashed" /> Full credit {FULL_CREDIT_GRADE}
                 </span>
               </div>
             </div>
@@ -165,10 +162,10 @@ function ProfessorDashboard({ user }) {
               <BarChart
                 rows={chartRows}
                 max={100}
-                ariaLabel={`Class average by course out of 100. Pass mark ${PASS_MARK}, full credit ${FULL_CREDIT}.`}
+                ariaLabel={`Class average by course out of 100. Pass mark ${PASS_GRADE}, full credit ${FULL_CREDIT_GRADE}.`}
                 markers={[
-                  { value: PASS_MARK, label: 'pass' },
-                  { value: FULL_CREDIT, label: 'full', dashed: true },
+                  { value: PASS_GRADE, label: 'pass' },
+                  { value: FULL_CREDIT_GRADE, label: 'full', dashed: true },
                 ]}
               />
             )}

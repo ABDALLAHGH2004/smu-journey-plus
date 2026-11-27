@@ -19,7 +19,7 @@ import { examsSeed, programCoursesSeed, completedCoursesSeed } from '../modules/
 // Campus news
 import { newsSeed } from '../modules/news/services/newsSeed';
 
-const SEED_VERSION = 7; // 2: Lost & Found items, 3: Bookings + 2 professors, 4: item photos + professor name, 5: Requests & Absences, 6: exams + degree progress, 7: campus news
+const SEED_VERSION = 8; // 2: Lost & Found items, 3: Bookings + 2 professors, 4: item photos + professor name, 5: Requests & Absences, 6: exams + degree progress, 7: campus news, 8: MedTech rule (pass 45 / full credit 50) demo scores
 
 // ---------- Users (password is "1234" for everyone) ----------
 // Note: storing plain passwords is only OK because this is fake data.
@@ -145,11 +145,12 @@ const CS331 = {
   professor: 'Dr. Leila Mansour',
   professorId: 'u5', // id of the professor in users
   maxAbsences: 4,
+  // The final is worth only 30%: a weak semester can make passing impossible (demo case).
   components: [
     { name: 'Quizzes', weight: 20 },
     { name: 'Midterm', weight: 30 },
-    { name: 'Project', weight: 10 },
-    { name: 'Final', weight: 40 },
+    { name: 'Project', weight: 20 },
+    { name: 'Final', weight: 30 },
   ],
 };
 
@@ -210,9 +211,15 @@ function pastDate(hoursAgo) {
 
 const courses = [
   // Abdallah (u1)
+  // Abdallah's demo shows every case of the Final exam calculator (pass 45 / full credit 50):
+  //   CS331   earned 14.4 -> can't pass any more (needs 102 / 118.7)
+  //   MATH348 earned 13.7 -> both still possible (69.6 to pass, 80.7 for full credit)
+  //   CS210   earned 45.4 -> already passed, needs 11.5 for full credit
+  //   CS324   earned 61.8 -> pass AND full credit already reached
+  //   GOV101, MGMT101     -> possible with a low score
   makeCourse('c1', 'u1', CS210, 2, [78, 71, 85, null], { date: futureDate(12, 9), room: 'Amphi A', seat: 'A-14' }),
   makeCourse('c2', 'u1', CS324, 1, [92, 84, 90, null], { date: futureDate(14, 13), room: 'Lab 2', seat: '07' }),
-  makeCourse('c3', 'u1', CS331, 3, [65, 58, 80, null], { date: futureDate(16, 9), room: 'Amphi B', seat: 'B-22' }),
+  makeCourse('c3', 'u1', CS331, 3, [30, 18, 15, null], { date: futureDate(16, 9), room: 'Amphi B', seat: 'B-22' }),
   makeCourse('c4', 'u1', GOV101, 0, [90, 82, null], { date: futureDate(18, 11), room: 'Room 105', seat: '31' }),
   makeCourse('c5', 'u1', MATH348, 1, [30, 22, null], { date: futureDate(20, 9), room: 'Amphi A', seat: 'A-03' }),
   makeCourse('c6', 'u1', MGMT101, 2, [88, 79, null], { date: futureDate(22, 14), room: 'Room 204', seat: '12' }),
