@@ -1,21 +1,28 @@
 // ExamsPage.jsx  (Module 4 – Academic Progress)
-// PLACEHOLDER: replace the EmptyState with the real page.
+// Students see their exams (countdown, calendar, seat); professors see the exams of the
+// courses they teach. The page only chooses which view to show from the role.
 
-import { CalendarEvent } from 'react-bootstrap-icons';
+import { useAuth } from '../../../context/AuthContext';
 import PageHeader from '../../../components/PageHeader';
-import EmptyState from '../../../components/EmptyState';
+import StudentExams from '../components/exams/StudentExams';
+import ProfessorExams from '../components/exams/ProfessorExams';
+import '../progress.css';
 
 function ExamsPage() {
+  const { user } = useAuth();
+  const isProfessor = user.role === 'professor';
+
   return (
     <>
-      <PageHeader title="Exams" subtitle="Your exams with date, room, seat and a countdown." />
-      <EmptyState icon={CalendarEvent} title="Coming soon" message="What this module will do:">
-        <ul className="placeholder-list">
-          <li>List of exams with date, room and seat</li>
-          <li>Countdown to the next exam</li>
-          <li>Calendar view of the exam period</li>
-        </ul>
-      </EmptyState>
+      <PageHeader
+        title="Exams"
+        subtitle={
+          isProfessor
+            ? 'Exams of the courses you teach, with room and number of students.'
+            : 'Your exams with date, room, seat and a countdown.'
+        }
+      />
+      {isProfessor ? <ProfessorExams /> : <StudentExams />}
     </>
   );
 }
