@@ -46,15 +46,41 @@ export async function getCoursesByStudent(studentId) {
   return readCollection('courses').filter((c) => c.studentId === studentId);
 }
 
+// All courses of all students (used by the admin, e.g. to show the course of a justification).
+export async function getAllCourses() {
+  await fakeDelay();
+  return readCollection('courses');
+}
+
 export async function getCourseById(courseId) {
   await fakeDelay();
   return readCollection('courses').find((c) => c.id === courseId) || null;
 }
 
+// Pure helper: how close a course is to the absence limit.
+//   'ok'         - less than half of the allowed absences used (green)
+//   'caution'    - half or more used (orange)
+//   'last'       - 1 more absence and the student is eliminated (red)
+//   'eliminated' - the limit is reached (red)
+// The Absences page AND the dashboard alerts both use this, so they always agree.
+export function getAbsenceLevel(course) {
+  const left = course.maxAbsences - course.absences;
+  if (left <= 0) return 'eliminated';
+  if (left === 1) return 'last';
+  if (course.absences >= course.maxAbsences / 2) return 'caution';
+  return 'ok';
+}
+
+// Pure helper: true when the course needs a red alert ("1 more absence" or "eliminated").
+export function needsAbsenceAlert(course) {
+  const level = getAbsenceLevel(course);
+  return level === 'last' || level === 'eliminated';
+}
+
 // Courses where the student is 1 absence (or less) away from elimination.
 export async function getAbsenceAlerts(studentId) {
   const courses = await getCoursesByStudent(studentId);
-  return courses.filter((c) => c.maxAbsences - c.absences <= 1);
+  return courses.filter(needsAbsenceAlert);
 }
 
 // Change the number of absences (e.g. +1 when the professor marks one,

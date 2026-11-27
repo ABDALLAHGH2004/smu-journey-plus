@@ -15,6 +15,7 @@ const STATUS_COLORS = {
   no_show: 'danger',
   ready: 'success',
   in_progress: 'info',
+  collected: 'secondary',
   open: 'info',
   lost: 'danger',
   found: 'success',

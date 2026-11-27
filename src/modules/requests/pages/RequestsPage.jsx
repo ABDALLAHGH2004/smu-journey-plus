@@ -1,21 +1,28 @@
 // RequestsPage.jsx  (Module 3 – Requests & Absences)
-// PLACEHOLDER: replace the EmptyState with the real page.
+// Students request official documents; admins process them.
+// The page only chooses which view to show from the role.
 
-import { FileEarmarkText } from 'react-bootstrap-icons';
+import { useAuth } from '../../../context/AuthContext';
 import PageHeader from '../../../components/PageHeader';
-import EmptyState from '../../../components/EmptyState';
+import StudentRequests from '../components/requests/StudentRequests';
+import AdminRequestQueue from '../components/requests/AdminRequestQueue';
+import '../requests.css';
 
 function RequestsPage() {
+  const { user } = useAuth();
+  const isAdmin = user.role === 'admin';
+
   return (
     <>
-      <PageHeader title="Administrative requests" subtitle="Request official documents and follow their status." />
-      <EmptyState icon={FileEarmarkText} title="Coming soon" message="What this module will do:">
-        <ul className="placeholder-list">
-          <li>Students request documents (enrollment certificate, transcript…)</li>
-          <li>Track the status: pending → in progress → ready</li>
-          <li>Admins process the requests</li>
-        </ul>
-      </EmptyState>
+      <PageHeader
+        title="Administrative requests"
+        subtitle={
+          isAdmin
+            ? 'Process the document requests of the students.'
+            : 'Request official documents and follow their status.'
+        }
+      />
+      {isAdmin ? <AdminRequestQueue /> : <StudentRequests />}
     </>
   );
 }

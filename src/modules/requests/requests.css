@@ -1,0 +1,196 @@
+/* requests.css  (Module 3 – Requests & Absences)
+   Styles used only by this module. Colors come from the variables in styles/global.css.
+   Every class starts with "rq-" so it can't clash with other modules. */
+
+/* ---------- Toolbars (search + filters) ---------- */
+.rq-toolbar {
+  display: flex;
+  flex-wrap: wrap; /* filters go to the next line on small screens */
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.rq-toolbar__search {
+  flex: 1 1 240px;
+}
+
+.rq-toolbar__select {
+  flex: 1 1 160px;
+  width: auto;
+}
+
+.rq-section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  margin: 1.5rem 0 0.75rem;
+}
+
+/* ---------- One request / one justification ---------- */
+.rq-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.rq-row__main {
+  flex: 1 1 240px;
+  min-width: 0; /* lets long text wrap instead of overflowing */
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.rq-row__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.rq-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* ---------- Status timeline (vertical) ----------
+   A line on the left (border-left) with a dot (::before) in front of each step. */
+.rq-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 1.25rem;
+  border-left: 2px solid var(--color-border);
+}
+
+.rq-timeline__step {
+  position: relative;
+  padding-bottom: 1rem;
+}
+
+.rq-timeline__step:last-child {
+  padding-bottom: 0;
+}
+
+.rq-timeline__step::before {
+  content: '';
+  position: absolute;
+  left: calc(-1.25rem - 7px); /* centered on the line */
+  top: 0.3rem;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--color-border);
+}
+
+/* The current status: colored dot */
+.rq-timeline__step--current::before {
+  background-color: var(--color-accent);
+  box-shadow: 0 0 0 4px var(--color-accent-soft);
+}
+
+.rq-timeline__date {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+.rq-timeline__note {
+  font-size: 0.875rem;
+  margin-top: 0.2rem;
+}
+
+/* Label / value pairs in the details modals */
+.rq-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.35rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.rq-details dt {
+  color: var(--color-muted);
+  font-weight: 500;
+}
+
+.rq-details dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere; /* long words never push the modal wider */
+}
+
+/* ---------- Absence card (one per course) ---------- */
+.rq-course {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  height: 100%;
+  padding: 1rem;
+}
+
+.rq-course__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.rq-course__count {
+  font-size: 1.4rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.rq-course__count small {
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--color-muted);
+}
+
+.rq-course .progress {
+  height: 8px;
+  background-color: var(--color-bg);
+}
+
+.rq-course__message {
+  font-size: 0.85rem;
+}
+
+/* Pushes the button to the bottom so all cards line up */
+.rq-course__footer {
+  margin-top: auto;
+}
+
+/* Red border when the student is close to / at the limit */
+.rq-course--danger {
+  border-color: var(--color-danger);
+}
+
+/* ---------- Proof ---------- */
+.rq-proof-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  margin: 0 auto 1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+}
+
+.rq-proof-file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-accent-soft);
+  overflow-wrap: anywhere;
+}

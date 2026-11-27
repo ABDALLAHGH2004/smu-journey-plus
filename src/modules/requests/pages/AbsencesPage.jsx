@@ -1,21 +1,28 @@
 // AbsencesPage.jsx  (Module 3 – Requests & Absences)
-// PLACEHOLDER: replace the EmptyState with the real page.
+// Students follow their absences and justify them; admins review the justifications.
+// The page only chooses which view to show from the role.
 
-import { CalendarX } from 'react-bootstrap-icons';
+import { useAuth } from '../../../context/AuthContext';
 import PageHeader from '../../../components/PageHeader';
-import EmptyState from '../../../components/EmptyState';
+import StudentAbsences from '../components/absences/StudentAbsences';
+import AdminJustifications from '../components/absences/AdminJustifications';
+import '../requests.css';
 
 function AbsencesPage() {
+  const { user } = useAuth();
+  const isAdmin = user.role === 'admin';
+
   return (
     <>
-      <PageHeader title="Absences" subtitle="Justify absences and follow your absence count." />
-      <EmptyState icon={CalendarX} title="Coming soon" message="What this module will do:">
-        <ul className="placeholder-list">
-          <li>Absence count per course (from courseService)</li>
-          <li>Upload a proof to justify an absence; admin approves or rejects</li>
-          <li>Alerts: &quot;1 more absence and you're eliminated&quot;</li>
-        </ul>
-      </EmptyState>
+      <PageHeader
+        title="Absences"
+        subtitle={
+          isAdmin
+            ? 'Review the absence justifications sent by students.'
+            : 'Follow your absences and justify them with a proof.'
+        }
+      />
+      {isAdmin ? <AdminJustifications /> : <StudentAbsences />}
     </>
   );
 }

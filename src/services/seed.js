@@ -13,8 +13,9 @@ import {
   roomsSeed,
   roomReservationsSeed,
 } from '../modules/bookings/services/bookingSeed';
+import { requestsSeed, justificationsSeed } from '../modules/requests/services/requestSeed';
 
-const SEED_VERSION = 4; // 2: Lost & Found items, 3: Bookings + 2 professors, 4: item photos + professor name
+const SEED_VERSION = 5; // 2: Lost & Found items, 3: Bookings + 2 professors, 4: item photos + professor name, 5: Requests & Absences
 
 // ---------- Users (password is "1234" for everyone) ----------
 // Note: storing plain passwords is only OK because this is fake data.
@@ -235,7 +236,7 @@ const notifications = [
   { id: 'n12', userId: 'u5', title: 'Room confirmed', message: 'Amphitheater B is booked for your MATH348 review.', date: pastDate(60), read: true },
   { id: 'n13', userId: 'u6', title: 'Welcome', message: 'Set your weekly office hours so students can book.', date: pastDate(20), read: false },
   { id: 'n14', userId: 'u6', title: 'Exam schedule', message: 'GOV101 final exam room: Room 105.', date: pastDate(80), read: true },
-  { id: 'n10', userId: 'u4', title: 'Document requests', message: '5 new transcript requests this week.', date: pastDate(50), read: true },
+  { id: 'n10', userId: 'u4', title: 'Document requests', message: 'New document requests are waiting in the queue.', date: pastDate(50), read: true },
 ];
 
 // Write all the fake data. Each module can add its own collections here later
@@ -249,6 +250,8 @@ function writeSeedData() {
   writeCollection('officeBookings', officeBookingsSeed);
   writeCollection('rooms', roomsSeed);
   writeCollection('roomReservations', roomReservationsSeed);
+  writeCollection('requests', requestsSeed); // Module 3 – Requests & Absences
+  writeCollection('absenceJustifications', justificationsSeed);
   writeValue('seedVersion', SEED_VERSION);
 }
 
