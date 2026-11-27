@@ -1,0 +1,209 @@
+// seed/seed.js
+// Run with:  npm run seed
+//
+// Fills MongoDB with REFERENCE data only: what a university already has before the app
+// is used (staff accounts, rooms, courses). No students, no lost items, no bookings,
+// no requests: those are created live in the app by real users.
+//
+// Safe to run again: each record is found by its email / name / code and updated,
+// never duplicated. Nothing else in the database (e.g. students) is touched.
+
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
+
+const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
+const connectDB = require('../config/db');
+const User = require('../models/User');
+const Room = require('../models/Room');
+const Course = require('../models/Course');
+
+// Starting passwords of the staff accounts (printed at the end).
+const ADMIN_PASSWORD = 'Admin@2026';
+const PROFESSOR_PASSWORD = 'Prof@2026';
+
+// ---------- Staff accounts ----------
+const admin = {
+  firstName: 'Admin',
+  lastName: 'MedTech',
+  email: 'admin@medtech.tn',
+  role: 'admin',
+};
+
+const professors = [
+  {
+    firstName: 'Dr. Sami',
+    lastName: 'Ben Ali',
+    email: 'sami.benali@medtech.tn',
+    role: 'professor',
+    department: 'Computer Science',
+    office: 'D-215',
+  },
+  {
+    firstName: 'Dr. Leila',
+    lastName: 'Mansour',
+    email: 'leila.mansour@medtech.tn',
+    role: 'professor',
+    department: 'Computer Science',
+    office: 'C-104',
+  },
+  {
+    firstName: 'Dr. Karim',
+    lastName: 'Haddad',
+    email: 'karim.haddad@medtech.tn',
+    role: 'professor',
+    department: 'Management & Social Sciences',
+    office: 'B-012',
+  },
+];
+
+// ---------- Rooms ----------
+const rooms = [
+  { name: 'Lab 1', type: 'lab', capacity: 30, building: 'Building A', equipment: ['30 PCs', 'Projector'] },
+  { name: 'Lab 2', type: 'lab', capacity: 24, building: 'Building A', equipment: ['24 PCs', 'Projector', 'Whiteboard'] },
+  { name: 'Club Room 1', type: 'club', capacity: 15, building: 'Student Center', equipment: ['TV screen', 'Whiteboard'] },
+  { name: 'Club Room 2', type: 'club', capacity: 12, building: 'Student Center', equipment: ['Whiteboard'] },
+  { name: 'Amphitheater A', type: 'amphitheater', capacity: 200, building: 'Main Building', equipment: ['Projector', 'Microphones', 'Sound system'] },
+  { name: 'Amphitheater B', type: 'amphitheater', capacity: 120, building: 'Main Building', equipment: ['Projector', 'Microphone'] },
+];
+
+// ---------- Courses ----------
+// professorEmail is replaced by the professor's MongoDB id below.
+const courses = [
+  {
+    code: 'CS210',
+    name: 'System Programming',
+    credits: 6,
+    professorEmail: 'sami.benali@medtech.tn',
+    maxAbsences: 4,
+    components: [
+      { name: 'Quizzes', weight: 20 },
+      { name: 'Midterm', weight: 30 },
+      { name: 'Project', weight: 10 },
+      { name: 'Final', weight: 40 },
+    ],
+  },
+  {
+    code: 'CS324',
+    name: 'Web Software Development',
+    credits: 6,
+    professorEmail: 'sami.benali@medtech.tn',
+    maxAbsences: 4,
+    components: [
+      { name: 'Labs', weight: 15 },
+      { name: 'Midterm', weight: 25 },
+      { name: 'Project', weight: 30 },
+      { name: 'Final', weight: 30 },
+    ],
+  },
+  {
+    code: 'CS331',
+    name: 'Database Management Systems',
+    credits: 6,
+    professorEmail: 'leila.mansour@medtech.tn',
+    maxAbsences: 4,
+    components: [
+      { name: 'Quizzes', weight: 20 },
+      { name: 'Midterm', weight: 30 },
+      { name: 'Project', weight: 20 },
+      { name: 'Final', weight: 30 },
+    ],
+  },
+  {
+    code: 'GOV101',
+    name: 'Governance and Citizenship',
+    credits: 3,
+    professorEmail: 'karim.haddad@medtech.tn',
+    maxAbsences: 3,
+    components: [
+      { name: 'Participation', weight: 20 },
+      { name: 'Essay', weight: 30 },
+      { name: 'Final', weight: 50 },
+    ],
+  },
+  {
+    code: 'MATH348',
+    name: 'Graph Theory and Application',
+    credits: 6,
+    professorEmail: 'leila.mansour@medtech.tn',
+    maxAbsences: 4,
+    components: [
+      { name: 'Homework', weight: 20 },
+      { name: 'Midterm', weight: 35 },
+      { name: 'Final', weight: 45 },
+    ],
+  },
+  {
+    code: 'MGMT101',
+    name: 'Introduction to Management',
+    credits: 3,
+    professorEmail: 'karim.haddad@medtech.tn',
+    maxAbsences: 3,
+    components: [
+      { name: 'Quizzes', weight: 20 },
+      { name: 'Case study', weight: 30 },
+      { name: 'Final', weight: 50 },
+    ],
+  },
+];
+
+// Find a document with "filter": update it if it exists, create it otherwise.
+// onlyOnCreate: fields written only the first time (e.g. the password, so running the
+// seed again doesn't reset a password that was changed).
+async function upsert(Model, filter, data, onlyOnCreate = {}) {
+  const existing = await Model.findOne(filter);
+  if (existing) {
+    existing.set(data);
+    return existing.save(); // save() runs the schema validators
+  }
+  return Model.create({ ...data, ...onlyOnCreate });
+}
+
+async function seed() {
+  await connectDB();
+
+  // 1. Staff accounts (passwords hashed with bcrypt, like in signup)
+  const adminHash = await bcrypt.hash(ADMIN_PASSWORD, 10);
+  const professorHash = await bcrypt.hash(PROFESSOR_PASSWORD, 10);
+
+  await upsert(User, { email: admin.email }, admin, { passwordHash: adminHash });
+
+  const professorIdByEmail = {}; // email -> MongoDB id, used for the courses
+  for (const professor of professors) {
+    const saved = await upsert(User, { email: professor.email }, professor, {
+      passwordHash: professorHash,
+    });
+    professorIdByEmail[professor.email] = saved._id;
+  }
+  console.log(`👤 Staff: 1 admin + ${professors.length} professors`);
+
+  // 2. Rooms
+  for (const room of rooms) {
+    await upsert(Room, { name: room.name }, room);
+  }
+  console.log(`🏫 Rooms: ${rooms.length}`);
+
+  // 3. Courses (each linked to its professor's id)
+  for (const course of courses) {
+    const { professorEmail, ...courseData } = course; // take professorEmail out
+    courseData.professor = professorIdByEmail[professorEmail];
+    await upsert(Course, { code: course.code }, courseData);
+  }
+  console.log(`📚 Courses: ${courses.length}`);
+
+  // 4. Print the logins
+  console.log('\n🔑 Logins (change these passwords before a real deployment):');
+  console.log(`   admin      ${admin.email.padEnd(28)} ${ADMIN_PASSWORD}`);
+  for (const professor of professors) {
+    console.log(`   professor  ${professor.email.padEnd(28)} ${PROFESSOR_PASSWORD}`);
+  }
+  console.log('   students   sign up on /signup with their @medtech.tn email\n');
+}
+
+// Run, then always close the connection so the script ends.
+seed()
+  .catch((error) => {
+    console.error('❌ Seed failed:', error.message);
+    process.exitCode = 1;
+  })
+  .finally(() => mongoose.disconnect());

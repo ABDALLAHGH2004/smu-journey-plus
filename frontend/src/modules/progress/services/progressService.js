@@ -141,7 +141,10 @@ export async function getDegreeProgress(user) {
   //    (a Set removes duplicates). If the list is empty, use the year: year 3 = 4 semesters done.
   const semestersDone = new Set(completed.map((c) => c.semester)).size || (user.year - 1) * 2;
   // 2. Average credits per semester so far: 96 credits / 4 semesters = 24
-  const averagePerSemester = semestersDone > 0 ? creditsCompleted / semestersDone : 30;
+  //    No credits yet (e.g. a new account): use the normal pace of 30 credits per semester.
+  //    Without this, 0 credits / 2 semesters = 0, and step 3 would divide by 0 (Infinity
+  //    semesters left), which made the loop in step 4 run forever and froze the page.
+  const averagePerSemester = creditsCompleted > 0 && semestersDone > 0 ? creditsCompleted / semestersDone : 30;
   // 3. Semesters still needed AFTER this one: 54 credits / 24 per semester = 2.25 -> 3 (rounded up)
   const semestersLeft = Math.ceil(creditsRemaining / averagePerSemester);
   // 4. Start from this semester and move forward semestersLeft times.

@@ -1,0 +1,81 @@
+// api.js
+// The ONE place where the front end talks to the Express API.
+// Every service calls these helpers instead of writing fetch() itself.
+//
+//   const data = await api.get('/auth/me');
+//   const data = await api.post('/auth/login', { email, password });
+//
+// What it does for every request:
+//   1. adds "/api" in front of the path (Vite's proxy forwards /api to the server)
+//   2. sends the body as JSON
+//   3. adds the login token:  Authorization: Bearer <token>
+//   4. reads the JSON answer
+//   5. if the status is an error (400, 401, 409, 500...), throws an Error with the
+//      server's message, so pages can simply do  catch (error) { show(error.message) }
+
+import { readValue, writeValue, removeValue } from './storage';
+
+const TOKEN_KEY = 'token';
+
+// ---------- The token (the only thing we keep in localStorage) ----------
+export function getToken() {
+  return readValue(TOKEN_KEY);
+}
+
+export function saveToken(token) {
+  writeValue(TOKEN_KEY, token);
+}
+
+export function clearToken() {
+  removeValue(TOKEN_KEY);
+}
+
+// ---------- The request helper ----------
+// method: 'GET' | 'POST' | 'PUT' | 'DELETE'.  body: a JS object (or undefined).
+async function request(method, path, body) {
+  const headers = {};
+
+  // Only send a Content-Type when there is a body to send.
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+
+  // Logged in? Prove it to the server with the token.
+  const token = getToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  let response;
+  try {
+    response = await fetch(`/api${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    // fetch() itself fails only when the server can't be reached at all.
+    throw new Error('Cannot reach the server. Is the API running (npm run dev)?');
+  }
+
+  // Our API always answers JSON. If it doesn't (e.g. the proxy's own error page),
+  // we keep an empty object instead of crashing.
+  const data = await response.json().catch(() => ({}));
+
+  // response.ok is true for status 200-299.
+  if (!response.ok) {
+    const error = new Error(data.message || `Request failed (${response.status}).`);
+    error.status = response.status; // e.g. 401 -> the caller knows the token is bad
+    throw error;
+  }
+
+  return data;
+}
+
+// Short names, one per HTTP method.
+export const api = {
+  get: (path) => request('GET', path),
+  post: (path, body) => request('POST', path, body),
+  put: (path, body) => request('PUT', path, body),
+  del: (path) => request('DELETE', path),
+};

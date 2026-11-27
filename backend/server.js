@@ -1,0 +1,67 @@
+// server.js
+// Entry point of the API. Start with:  npm run dev   (nodemon restarts on every save)
+//
+// Order matters in Express: a request goes through the middlewares from top to bottom.
+//   1. load .env   2. connect MongoDB   3. cors + JSON body   4. routes   5. 404   6. errors
+
+const path = require('path');
+// Read backend/.env and put its values in process.env (MONGO_URI, JWT_SECRET, PORT).
+require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
+
+const express = require('express');
+const cors = require('cors');
+const connectDB = require('./config/db');
+const authRoutes = require('./routes/authRoutes');
+const { notFound, errorHandler } = require('./middleware/errorHandler');
+
+const app = express();
+// 5001 and not 5000: on macOS, port 5000 is used by AirPlay Receiver.
+const PORT = process.env.PORT || 5001;
+
+// The login tokens can't be signed without a secret: stop with a clear message.
+if (!process.env.JWT_SECRET) {
+  console.error('❌ JWT_SECRET is missing. Copy backend/.env.example to backend/.env');
+  process.exit(1);
+}
+
+// ---------- Middlewares ----------
+// cors(): allow the React app to call the API from another port.
+// (In development Vite's proxy already makes it the same origin; this is a safety net.)
+app.use(cors());
+// express.json(): read JSON request bodies into req.body.
+app.use(express.json());
+
+// ---------- Routes ----------
+// Quick check that the API is up:  curl http://localhost:5000/api/health
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
+
+app.use('/api/auth', authRoutes);
+
+// Uploaded files (photos, proofs...) are served as static files: /uploads/<file name>
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
+// ---------- Errors (always last) ----------
+app.use(notFound); // no route matched
+app.use(errorHandler); // something threw an error
+
+// ---------- Start ----------
+// We connect to MongoDB first, and only then start listening for requests.
+async function start() {
+  await connectDB();
+  const server = app.listen(PORT, () => {
+    console.log(`🚀 API running on http://localhost:${PORT}`);
+  });
+  // Clear message if another program already uses this port.
+  server.on('error', (error) => {
+    if (error.code === 'EADDRINUSE') {
+      console.error(`❌ Port ${PORT} is already used. Change PORT in backend/.env`);
+    } else {
+      console.error('❌ Server error:', error.message);
+    }
+    process.exit(1);
+  });
+}
+
+start();

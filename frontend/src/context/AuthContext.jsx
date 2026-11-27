@@ -1,6 +1,7 @@
 // AuthContext.jsx
 // Shares the logged-in user with the whole app.
-// Usage in any component:   const { user, login, logout, hasRole } = useAuth();
+// Usage in any component:   const { user, login, signup, logout, hasRole } = useAuth();
+// The user comes from the API (authService); only the login token is kept in localStorage.
 
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import * as authService from '../services/authService';
@@ -13,7 +14,8 @@ export function AuthProvider({ children }) {
   // ProtectedRoute waits for this, otherwise it would redirect to /login too early.
   const [loading, setLoading] = useState(true);
 
-  // On app start: restore the saved session (this is why a refresh keeps you logged in).
+  // On app start: if a token is saved, ask the API who it belongs to (GET /api/auth/me).
+  // This is why a refresh keeps you logged in.
   useEffect(() => {
     authService.getCurrentUser().then((savedUser) => {
       setUser(savedUser);
@@ -28,6 +30,14 @@ export function AuthProvider({ children }) {
     return loggedUser;
   }, []);
 
+  // Creates a student account; the new student is logged in right away.
+  // Throws an Error with the server's message (e.g. email already used); Signup page catches it.
+  const signup = useCallback(async (data) => {
+    const newUser = await authService.signup(data);
+    setUser(newUser);
+    return newUser;
+  }, []);
+
   const logout = useCallback(async () => {
     await authService.logout();
     setUser(null);
@@ -36,7 +46,7 @@ export function AuthProvider({ children }) {
   // hasRole('admin') or hasRole('student', 'professor') -> true / false
   const hasRole = useCallback((...roles) => user !== null && roles.includes(user.role), [user]);
 
-  const value = { user, loading, login, logout, hasRole };
+  const value = { user, loading, login, signup, logout, hasRole };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

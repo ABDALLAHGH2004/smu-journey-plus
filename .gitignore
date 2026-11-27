@@ -22,3 +22,12 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Secrets: environment files are never committed (see backend/.env.example)
+.env
+.env.*
+!.env.example
+
+# Files uploaded through the API (the folder itself is kept with .gitkeep)
+backend/uploads/*
+!backend/uploads/.gitkeep

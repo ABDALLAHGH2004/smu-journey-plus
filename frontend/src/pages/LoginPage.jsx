@@ -1,19 +1,12 @@
 // LoginPage.jsx
-// Email + password form with validation, plus "quick login" buttons for demos.
+// Email + password form with validation. Accounts are checked by the API (POST /api/auth/login).
+// Students without an account go to /signup.
 
 import { useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, Link } from 'react-router-dom';
 import { Form, Button, Alert, Spinner } from 'react-bootstrap';
-import { MortarboardFill, PersonBadge, ShieldCheck } from 'react-bootstrap-icons';
 import { useAuth } from '../context/AuthContext';
 import { useNotifications } from '../context/NotificationContext';
-
-// Demo accounts (they exist in seed.js, password 1234).
-const QUICK_LOGINS = [
-  { label: 'Student', email: 'abdallah.ghalleb@medtech.tn', icon: MortarboardFill },
-  { label: 'Professor', email: 'professor@medtech.tn', icon: PersonBadge },
-  { label: 'Admin', email: 'admin@medtech.tn', icon: ShieldCheck },
-];
 
 // Very simple email check: something@something.something
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -44,15 +37,15 @@ function LoginPage() {
     return newErrors;
   };
 
-  const doLogin = async (emailValue, passwordValue) => {
+  const doLogin = async () => {
     setSubmitting(true);
     setLoginError('');
     try {
-      const loggedUser = await login(emailValue, passwordValue);
+      const loggedUser = await login(email, password);
       showToast(`Welcome back, ${loggedUser.firstName}!`, 'success');
       // No navigate() needed: the user is now set, so the redirect at the top of this page runs.
     } catch (error) {
-      setLoginError(error.message);
+      setLoginError(error.message); // the server's message, e.g. "Wrong email or password."
       setSubmitting(false);
     }
   };
@@ -62,7 +55,7 @@ function LoginPage() {
     const newErrors = validate();
     setErrors(newErrors);
     if (Object.keys(newErrors).length === 0) {
-      doLogin(email, password);
+      doLogin();
     }
   };
 
@@ -98,7 +91,7 @@ function LoginPage() {
             <Form.Label>Password</Form.Label>
             <Form.Control
               type="password"
-              placeholder="••••"
+              placeholder="Your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               isInvalid={!!errors.password}
@@ -112,26 +105,9 @@ function LoginPage() {
           </Button>
         </Form>
 
-        <div className="login-card__divider">
-          <span>Quick login (demo)</span>
-        </div>
-
-        <div className="d-flex gap-2 flex-wrap">
-          {QUICK_LOGINS.map((account) => {
-            const Icon = account.icon;
-            return (
-              <Button
-                key={account.label}
-                variant="outline-primary"
-                className="flex-fill d-flex align-items-center justify-content-center gap-2"
-                disabled={submitting}
-                onClick={() => doLogin(account.email, '1234')}
-              >
-                <Icon /> {account.label}
-              </Button>
-            );
-          })}
-        </div>
+        <p className="auth-switch">
+          No account? <Link to="/signup">Sign up</Link>
+        </p>
       </div>
     </div>
   );

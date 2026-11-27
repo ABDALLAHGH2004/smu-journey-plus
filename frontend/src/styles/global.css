@@ -1376,7 +1376,7 @@ a.stat-card:hover {
   padding-top: 2rem;
 }
 
-/* ========== 6. Login page ========== */
+/* ========== 6. Login and Sign up pages ========== */
 .login-page {
   min-height: 100vh;
   display: flex;
@@ -1406,22 +1406,21 @@ a.stat-card:hover {
   margin-bottom: 0.75rem;
 }
 
-/* "—— Quick login (demo) ——" line */
-.login-card__divider {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+/* "No account? Sign up" / "Already have an account? Log in" line under the form */
+.auth-switch {
+  margin: 1.5rem 0 0;
+  text-align: center;
+  font-size: 0.9rem;
   color: var(--color-muted);
-  font-size: 0.8rem;
-  margin: 1.5rem 0 1rem;
 }
 
-.login-card__divider::before,
-.login-card__divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background-color: var(--color-border);
+.auth-switch a {
+  font-weight: 600;
+}
+
+/* Sign up card is a bit wider: first name + last name sit side by side */
+.login-card--wide {
+  max-width: 520px;
 }
 
 /* ========== 7. Agenda list ("Coming up", Schedule page) ========== */
