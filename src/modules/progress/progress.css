@@ -306,22 +306,30 @@
 }
 
 .pg-countdown__box {
+  flex: 1;
   min-width: 4rem;
-  padding: 0.5rem;
+  padding: 0.6rem 0.4rem;
   text-align: center;
   border-radius: var(--radius-sm);
-  background-color: var(--color-surface);
+  background-color: var(--color-ink);
+  color: #ffffff;
 }
 
 .pg-countdown__value {
   font-size: 1.5rem;
-  font-weight: 700;
+  font-weight: 800;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums; /* digits keep the same width while ticking */
 }
 
+/* The seconds: a small lime highlight (lime is never used for body text) */
+.pg-countdown__box:last-child .pg-countdown__value {
+  color: var(--color-lime-light);
+}
+
 .pg-countdown__unit {
-  font-size: 0.75rem;
-  color: var(--color-muted);
+  font-size: 0.7rem;
+  color: var(--color-on-ink-muted);
 }
 
 /* Small version, on one line (dashboard card) */
@@ -405,23 +413,6 @@
 
 .pg-cal__day--past .pg-cal__dot {
   background-color: var(--color-muted);
-}
-
-/* ---------- Dashboard cards (they look like StatCard) ---------- */
-.pg-dash-card {
-  height: 100%;
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.pg-dash-card:hover {
-  border-color: var(--color-accent);
-  color: var(--color-text);
-}
-
-.pg-dash-card__value {
-  font-size: 1.15rem;
-  font-weight: 700;
 }
 
 @media (max-width: 575.98px) {

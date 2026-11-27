@@ -12,8 +12,11 @@ import { Inbox } from 'react-bootstrap-icons';
 function EmptyState({ icon: Icon = Inbox, title, message, action, children }) {
   return (
     <div className="empty-state card-surface">
-      <Icon size={44} className="text-accent mb-3" />
-      <h5 className="mb-2">{title}</h5>
+      {/* the icon sits in a soft blue square */}
+      <div className="empty-state__icon" aria-hidden="true">
+        <Icon size={28} />
+      </div>
+      <h3 className="h5 mb-2">{title}</h3>
       {message && <p className="text-muted-custom mb-3">{message}</p>}
       {children}
       {action}

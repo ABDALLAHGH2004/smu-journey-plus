@@ -46,8 +46,8 @@ function Countdown({ target, compact = false }) {
   const parts = [
     { value: days, unit: days === 1 ? 'day' : 'days' },
     { value: twoDigits(hours), unit: 'hours' },
-    { value: twoDigits(minutes), unit: 'minutes' },
-    { value: twoDigits(seconds), unit: 'seconds' },
+    { value: twoDigits(minutes), unit: 'min' },
+    { value: twoDigits(seconds), unit: 'sec' }, // the seconds are lime (see progress.css)
   ];
 
   return (

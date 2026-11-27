@@ -1,0 +1,82 @@
+/* news.css  (News) — news cards. Colors come from global.css variables. */
+
+.news-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  overflow: hidden; /* the colored top follows the rounded corners */
+}
+
+/* Colored block at the top, with the tag at the bottom-left */
+.news-card__cover {
+  display: flex;
+  align-items: flex-end;
+  height: 110px;
+  padding: 0.75rem;
+  background-color: var(--color-accent);
+}
+
+.news-card__tag {
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background-color: var(--color-lime-light);
+  color: var(--color-ink);
+}
+
+.news-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  flex: 1;
+  padding: 0.9rem 1rem 1rem;
+}
+
+.news-card__date {
+  font-size: 0.78rem;
+  color: var(--color-muted);
+}
+
+.news-card__title {
+  font-size: 1rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.news-card__summary {
+  font-size: 0.85rem;
+  color: var(--color-muted);
+  margin: 0 0 0.5rem;
+}
+
+/* One color per category (cover + tag) */
+.news-card--student_life .news-card__cover {
+  background-color: var(--color-ink);
+}
+
+.news-card--student_life .news-card__tag {
+  background-color: var(--color-warning-solid);
+}
+
+.news-card--research .news-card__cover {
+  background-color: var(--color-lime);
+}
+
+.news-card--research .news-card__tag {
+  background-color: var(--color-ink);
+  color: #ffffff;
+}
+
+.news-card--announcement .news-card__cover {
+  background-color: var(--color-accent-hover);
+}
+
+.news-card--announcement .news-card__tag {
+  background-color: #ffffff;
+}

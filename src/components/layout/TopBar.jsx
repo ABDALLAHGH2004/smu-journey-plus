@@ -1,27 +1,20 @@
 // TopBar.jsx
-// The bar at the top of every page: menu button (mobile only), role and program
-// of the logged-in user, notification bell and user menu.
+// The bar at the top of every page.
+//   Desktop: search box on the left; bell and user button (initials, name, role) on the right.
+//   Phone:   dark bar with the logo on the left; bell and initials on the right
+//            (the menu is in the bottom bar, see BottomNav).
 // (The page title is not repeated here: each page already shows it with PageHeader.)
-// Props:
-//   onMenuClick - opens the mobile sidebar
 
 import { useState } from 'react';
-import { Dropdown, Badge, Button } from 'react-bootstrap';
-import { List, Bell, PersonCircle, BoxArrowRight, ArrowCounterclockwise } from 'react-bootstrap-icons';
+import { Link } from 'react-router-dom';
+import { Dropdown, Button } from 'react-bootstrap';
+import { Bell, BoxArrowRight, ArrowCounterclockwise } from 'react-bootstrap-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
 import { resetDemoData } from '../../services/seed';
 import ConfirmModal from '../ConfirmModal';
-
-// Text shown for each role.
-const ROLE_LABELS = { student: 'Student', professor: 'Professor', admin: 'Administrator' };
-
-// "Student · Computer Systems Engineering", "Professor · Computer Science"...
-// Students have a program, professors a department, the admin has neither.
-function roleText(user) {
-  const detail = user.program || user.department || 'University administration';
-  return `${ROLE_LABELS[user.role]} · ${detail}`;
-}
+import TopBarSearch from './TopBarSearch';
+import { getRoleText, getInitials } from '../../services/userService';
 
 // "2026-11-19T10:00:00Z" -> "19 Nov, 10:00"
 function formatDate(isoDate) {
@@ -33,7 +26,7 @@ function formatDate(isoDate) {
   });
 }
 
-function TopBar({ onMenuClick }) {
+function TopBar() {
   const { user, logout } = useAuth();
   const { notifications, unreadCount, markAsRead, markAllAsRead, showToast } = useNotifications();
   const [showResetConfirm, setShowResetConfirm] = useState(false);
@@ -51,29 +44,34 @@ function TopBar({ onMenuClick }) {
 
   return (
     <header className="topbar">
-      <div className="topbar__left">
-        {/* d-md-none: only visible on small screens */}
-        <Button variant="link" className="topbar__icon-btn d-md-none" onClick={onMenuClick} aria-label="Open menu">
-          <List size={26} />
-        </Button>
-        <p className="topbar__role">{roleText(user)}</p>
+      {/* Phone: logo (d-md-none = hidden from 768px up) */}
+      <Link to="/" className="topbar__brand d-md-none">
+        <span className="app-logo">SMU</span>
+        <span>
+          Journey<span className="brand-plus">+</span>
+        </span>
+      </Link>
+
+      {/* Desktop: search box */}
+      <div className="d-none d-md-block flex-grow-1">
+        <TopBarSearch />
       </div>
 
-      <div className="d-flex align-items-center gap-2">
+      <div className="topbar__right">
         {/* ---------- Notification bell ---------- */}
         <Dropdown align="end">
-          <Dropdown.Toggle as="button" className="topbar__icon-btn no-caret" aria-label="Notifications">
-            <Bell size={22} />
-            {unreadCount > 0 && (
-              <Badge bg="danger" pill className="topbar__badge">
-                {unreadCount}
-              </Badge>
-            )}
+          <Dropdown.Toggle
+            as="button"
+            className="topbar__icon-btn no-caret"
+            aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+          >
+            <Bell size={18} />
+            {unreadCount > 0 && <span className="topbar__dot" />}
           </Dropdown.Toggle>
 
           <Dropdown.Menu className="notif-menu">
             <div className="notif-menu__header">
-              <strong>Notifications</strong>
+              <strong>Notifications {unreadCount > 0 && <span className="text-muted-custom">({unreadCount} new)</span>}</strong>
               {unreadCount > 0 && (
                 <Button variant="link" size="sm" className="p-0" onClick={markAllAsRead}>
                   Mark all as read
@@ -100,20 +98,23 @@ function TopBar({ onMenuClick }) {
 
         {/* ---------- User menu ---------- */}
         <Dropdown align="end">
-          <Dropdown.Toggle as="button" className="topbar__user">
-            <PersonCircle size={26} />
-            {/* the name is hidden on very small screens to save space */}
-            <span className="d-none d-sm-inline">{user.firstName}</span>
+          <Dropdown.Toggle as="button" className="topbar__user no-caret" aria-label="Account menu">
+            <span className="avatar">{getInitials(user)}</span>
+            {/* name and role: hidden on phones to save space */}
+            <span className="d-none d-md-block">
+              <span className="topbar__user-name">
+                {user.firstName} {user.lastName}
+              </span>
+              <span className="topbar__user-role">{getRoleText(user)}</span>
+            </span>
           </Dropdown.Toggle>
           <Dropdown.Menu>
             <Dropdown.Header>
-              <div className="fw-semibold">
+              <div className="fw-bold">
                 {user.firstName} {user.lastName}
               </div>
-              <div className="small">{user.email}</div>
-              <Badge bg="info" className="mt-1 text-capitalize">
-                {user.role}
-              </Badge>
+              <div className="small text-muted-custom">{user.email}</div>
+              <div className="small text-muted-custom">{getRoleText(user)}</div>
             </Dropdown.Header>
             <Dropdown.Divider />
             <Dropdown.Item onClick={() => setShowResetConfirm(true)}>

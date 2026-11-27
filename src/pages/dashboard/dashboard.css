@@ -1,0 +1,629 @@
+/* dashboard.css — the 3 dashboards (student, professor, admin).
+   Colors come from global.css variables.
+
+   Top of the page (.dash-top):
+     Desktop: [ white intro card (greeting, alert, quick actions) ][ dark card ]
+     Phone:   the white card "opens up" (display: contents) so its parts can be re-ordered:
+              greeting on a dark header -> floating card (next exam) -> alert -> ...
+*/
+
+/* ---------- Top: intro card + dark card ---------- */
+.dash-top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+@media (max-width: 991.98px) {
+  .dash-top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.dash-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.dash-greeting__date {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  margin-bottom: 0.25rem;
+}
+
+.dash-greeting__title {
+  color: inherit; /* Bootstrap gives headings the ink color: follow the card instead */
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.35rem;
+}
+
+.dash-greeting__summary {
+  color: var(--color-muted);
+  margin: 0;
+}
+
+.dash-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* ---------- The one absence alert ---------- */
+.dash-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--radius);
+  background-color: var(--color-warning-soft);
+  border: 1px solid #f6dfb6;
+  color: var(--color-warning);
+  font-size: 0.85rem;
+}
+
+.dash-alert__icon {
+  flex-shrink: 0;
+}
+
+.dash-alert__text {
+  flex: 1;
+  min-width: 0;
+}
+
+.dash-alert__btn {
+  flex-shrink: 0;
+}
+
+/* ---------- Dark card (next exam / waiting for you) ---------- */
+.dash-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 1.5rem;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-ink);
+  color: #ffffff;
+}
+
+.dash-hero__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dash-hero__label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-lime-light); /* small highlight on the dark card */
+}
+
+.dash-hero__pill {
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background-color: #e3e8ee;
+  color: var(--color-ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.dash-hero__title {
+  color: inherit; /* white on the dark card, ink on the phone's white card */
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.dash-hero__details {
+  font-size: 0.85rem;
+  color: var(--color-on-ink-muted);
+}
+
+.dash-hero .pg-countdown__box {
+  background-color: var(--color-ink-soft);
+  border: 1px solid #2a3c52;
+}
+
+.dash-hero__empty {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--color-on-ink-muted);
+  padding: 1rem 0;
+}
+
+/* margin-top: auto pushes the link to the bottom of the card */
+.dash-hero__link {
+  margin-top: auto;
+  padding-top: 0.5rem;
+  color: var(--color-lime-light);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dash-hero__link:hover {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
+/* Admin: "Waiting for you" rows */
+.dash-todo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dash-todo__row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 56px;
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-ink-soft);
+  border: 1px solid #2a3c52;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.dash-todo__row:hover {
+  border-color: var(--color-on-ink-muted);
+  color: #ffffff;
+}
+
+.dash-todo__value {
+  min-width: 2rem;
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.dash-todo__label {
+  flex: 1;
+  font-weight: 600;
+}
+
+/* ---------- Phones: dark header with the greeting + floating card ---------- */
+@media (max-width: 767.98px) {
+  .dash-top {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  /* The white card disappears; its children become items of .dash-top */
+  .dash-intro {
+    display: contents;
+  }
+
+  .dash-greeting {
+    order: 1;
+    /* bleed to the screen edges (the content has 1rem padding) and continue the dark top bar */
+    margin: -1rem -1rem 0;
+    padding: 0.25rem 1rem 3.25rem;
+    background-color: var(--color-ink);
+    color: #ffffff;
+  }
+
+  .dash-greeting__date {
+    color: var(--color-on-ink-muted);
+  }
+
+  .dash-greeting__title {
+    font-size: 1.5rem;
+  }
+
+  .dash-greeting__summary {
+    display: none; /* the phone design keeps the header short */
+  }
+
+  /* The dark card becomes a white floating card over the header */
+  .dash-hero {
+    order: 2;
+    margin-top: -3rem;
+    padding: 1.1rem;
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+    box-shadow: 0 10px 30px rgba(14, 27, 42, 0.12); /* the one soft shadow allowed on phones */
+  }
+
+  .dash-hero__label {
+    color: var(--color-success); /* lime would be too light on white */
+  }
+
+  .dash-hero__pill {
+    background-color: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+
+  .dash-hero__details,
+  .dash-hero__empty {
+    color: var(--color-muted);
+  }
+
+  .dash-hero .pg-countdown__box {
+    background-color: var(--color-ink);
+    border-color: var(--color-ink);
+  }
+
+  .dash-hero__link {
+    color: var(--color-accent);
+  }
+
+  .dash-hero__link:hover {
+    color: var(--color-accent-hover);
+  }
+
+  .dash-todo__row {
+    background-color: var(--color-bg);
+    border-color: var(--color-border);
+    color: var(--color-text);
+  }
+
+  .dash-todo__row:hover {
+    color: var(--color-text);
+  }
+
+  .dash-alert {
+    order: 3;
+    flex-wrap: wrap;
+  }
+
+  .dash-alert__btn {
+    width: 100%;
+  }
+
+  .dash-actions {
+    order: 4;
+    display: none; /* on phones the bottom bar already gives quick access */
+  }
+}
+
+/* ---------- Cards content ---------- */
+.dash-card-title {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0 0 0.6rem;
+}
+
+.dash-small {
+  font-size: 0.8rem;
+  color: var(--color-muted);
+}
+
+/* Credits bar in the stat card: blue (completed) + lime (in progress) on grey */
+.credit-bar {
+  display: flex;
+  height: 6px;
+  margin-top: 0.35rem;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-border);
+  overflow: hidden;
+}
+
+.credit-bar__done {
+  background-color: var(--color-accent);
+}
+
+.credit-bar__now {
+  background-color: var(--color-lime);
+}
+
+/* ---------- Horizontal bar chart ---------- */
+.bar-chart {
+  /* widths of the label and value columns (also used to place the marker lines) */
+  --label-w: 76px;
+  --value-w: 44px;
+  --gap: 12px;
+  position: relative;
+}
+
+.bar-chart__rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.bar-chart__row {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  font-size: 0.85rem;
+}
+
+.bar-chart__label {
+  width: var(--label-w);
+  flex-shrink: 0;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-chart__track {
+  flex: 1;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background-color: #eef1f4;
+}
+
+.bar-chart__bar {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background-color: var(--color-accent);
+}
+
+.bar-chart__value {
+  width: var(--value-w);
+  flex-shrink: 0;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Under the pass mark: red bar, red label and value */
+.bar-chart__row--danger .bar-chart__bar {
+  background-color: var(--color-danger-solid);
+}
+
+.bar-chart__row--danger .bar-chart__label,
+.bar-chart__row--danger .bar-chart__value {
+  color: var(--color-danger);
+}
+
+/* Vertical marker line. --at = position between 0 and 1 (set in BarChart.jsx).
+   The bar area starts after the label column and ends before the value column. */
+.bar-chart__marker {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  z-index: 1;
+  left: calc(var(--label-w) + var(--gap) + (100% - var(--label-w) - var(--value-w) - 2 * var(--gap)) * var(--at));
+  border-left: 2px solid var(--color-ink);
+}
+
+.bar-chart__marker--dashed {
+  border-left: 2px dashed var(--color-accent);
+}
+
+/* Legend: "| Pass 45   ¦ Full credit 50" */
+.dash-chart-legend {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.78rem;
+  color: var(--color-muted);
+}
+
+.dash-chart-legend__line {
+  display: inline-block;
+  width: 0;
+  height: 12px;
+  margin-right: 4px;
+  vertical-align: -1px;
+  border-left: 2px solid var(--color-ink);
+}
+
+.dash-chart-legend__line--dashed {
+  border-left: 2px dashed var(--color-accent);
+}
+
+.dash-chart-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: 1.25rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.85rem;
+}
+
+@media (max-width: 575.98px) {
+  .bar-chart {
+    --label-w: 70px;
+    --value-w: 36px;
+    --gap: 8px;
+  }
+
+  .bar-chart__row {
+    font-size: 0.8rem;
+  }
+}
+
+/* ---------- Degree progress ring ---------- */
+.dash-ring {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.dash-ring__svg {
+  width: 116px;
+  height: 116px;
+  flex-shrink: 0;
+}
+
+.dash-ring__rest {
+  stroke: var(--color-border);
+}
+
+.dash-ring__done {
+  stroke: var(--color-accent);
+}
+
+.dash-ring__now {
+  stroke: var(--color-lime);
+}
+
+.dash-ring__percent {
+  font-size: 22px;
+  font-weight: 800;
+  fill: var(--color-text);
+}
+
+.dash-ring__caption {
+  font-size: 10px;
+  fill: var(--color-muted);
+}
+
+.dash-legend {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  font-size: 0.85rem;
+}
+
+.dash-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.15rem;
+}
+
+.dash-legend__dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.dash-legend__dot--done {
+  background-color: var(--color-accent);
+}
+
+.dash-legend__dot--now {
+  background-color: var(--color-lime);
+}
+
+.dash-legend__dot--rest {
+  background-color: var(--color-border);
+}
+
+/* ---------- Attendance squares ---------- */
+.dash-attendance {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dash-attendance__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.dash-attendance__code {
+  width: 72px;
+  flex-shrink: 0;
+  font-weight: 700;
+}
+
+.dash-attendance__squares {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+
+.dash-attendance__square {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  border: 1.5px solid #cfd7e0;
+  background-color: var(--color-surface);
+}
+
+/* Filled square color = how close the course is to the limit */
+.dash-attendance__row--ok .is-used {
+  background-color: var(--color-accent);
+  border-color: var(--color-accent);
+}
+
+.dash-attendance__row--caution .is-used {
+  background-color: var(--color-warning-solid);
+  border-color: var(--color-warning-solid);
+}
+
+.dash-attendance__row--danger .is-used {
+  background-color: var(--color-danger-solid);
+  border-color: var(--color-danger-solid);
+}
+
+.dash-attendance__count {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.dash-attendance__row--danger .dash-attendance__count {
+  color: var(--color-danger);
+}
+
+/* ---------- Professor: students to follow ---------- */
+.dash-follow {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dash-follow li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.dash-follow li:last-child {
+  border-bottom: none;
+}
+
+/* ---------- Campus news: 2 columns, sideways scroll on phones ---------- */
+.dash-news {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+/* Full-width news card (admin) -> 3 columns */
+.dash-news--wide {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 991.98px) {
+  .dash-news--wide {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767.98px) {
+  .dash-news {
+    display: flex;
+    overflow-x: auto; /* only this row scrolls sideways, not the page */
+    scroll-snap-type: x mandatory;
+    gap: 0.75rem;
+    padding-bottom: 0.25rem;
+  }
+
+  .dash-news > .news-card {
+    flex: 0 0 78%;
+    scroll-snap-align: start;
+  }
+}
