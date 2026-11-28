@@ -27,6 +27,7 @@ import RoomCard from '../components/rooms/RoomCard';
 import BookRoomModal from '../components/rooms/BookRoomModal';
 import ReservationsList from '../components/rooms/ReservationsList';
 import '../bookings.css';
+import FilterField from '../../../components/FilterField';
 
 function RoomBookingPage() {
   const { user } = useAuth();
@@ -117,27 +118,30 @@ function RoomBookingPage() {
       <Tabs activeKey={tab} onSelect={(key) => setTab(key)} className="mb-3 bk-tabs" fill>
         <Tab eventKey="book" title="Book a room">
           <div className="bk-toolbar card-surface">
-            <Form.Select
-              value={type}
-              onChange={(e) => setType(e.target.value)}
-              aria-label="Room type"
-              className="bk-toolbar__grow"
-            >
-              <option value="">All rooms</option>
-              {ROOM_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.label}
-                </option>
-              ))}
-            </Form.Select>
-            <Form.Control
-              type="date"
-              min={firstBookableDay()}
-              value={date}
-              onChange={(e) => handleDateChange(e.target.value)}
-              aria-label="Date"
-              className="bk-date"
-            />
+            <FilterField label="Room type" htmlFor="bk-room-type" className="bk-toolbar__grow">
+              <Form.Select
+                value={type}
+                onChange={(e) => setType(e.target.value)}
+                id="bk-room-type"
+              >
+                <option value="">All rooms</option>
+                {ROOM_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </Form.Select>
+            </FilterField>
+            <FilterField label="Date" htmlFor="bk-date" className="bk-date-field">
+              <Form.Control
+                type="date"
+                min={firstBookableDay()}
+                value={date}
+                onChange={(e) => handleDateChange(e.target.value)}
+                id="bk-date"
+                className="bk-date"
+              />
+            </FilterField>
           </div>
 
           {/* Only while the user is still on the day we picked for them */}

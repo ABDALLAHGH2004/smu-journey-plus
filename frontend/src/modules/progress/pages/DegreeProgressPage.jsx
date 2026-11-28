@@ -129,9 +129,9 @@ function DegreeProgressPage() {
       <Row xs={1} lg={2} className="g-3">
         <Col>
           <div className="pg-panel card-surface h-100">
-            <h3 className="pg-section-title">
+            <h2 className="pg-section-title">
               Completed courses ({progress.completed.length} · {progress.creditsCompleted} credits)
-            </h3>
+            </h2>
             {/* Object.entries: [['Fall 2024', [...]], ['Spring 2025', [...]], ...] */}
             {Object.entries(bySemester).map(([semester, courses]) => (
               <div key={semester} className="mb-3">
@@ -154,9 +154,9 @@ function DegreeProgressPage() {
 
         <Col>
           <div className="pg-panel card-surface">
-            <h3 className="pg-section-title">
+            <h2 className="pg-section-title">
               This semester ({progress.current.length} · {progress.creditsInProgress} credits)
-            </h3>
+            </h2>
             <CourseList
               courses={progress.current}
               emptyText="No courses this semester."
@@ -171,9 +171,9 @@ function DegreeProgressPage() {
           </div>
 
           <div className="pg-panel card-surface">
-            <h3 className="pg-section-title">
+            <h2 className="pg-section-title">
               Remaining required courses ({progress.remaining.length} · {progress.creditsRemaining} credits)
-            </h3>
+            </h2>
             <CourseList courses={progress.remaining} emptyText="Nothing left: congratulations!" />
           </div>
         </Col>

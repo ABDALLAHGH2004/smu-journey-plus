@@ -11,6 +11,7 @@ import EmptyState from '../../../../components/EmptyState';
 import { getAllJustifications, approveJustification, rejectJustification } from '../../services/absenceService';
 import JustificationCard from './JustificationCard';
 import ReviewJustificationModal from './ReviewJustificationModal';
+import FilterField from '../../../../components/FilterField';
 
 // "Pending" is the default: what the admin has to do.
 const EMPTY_FILTERS = { status: 'pending', course: '', search: '' };
@@ -75,41 +76,45 @@ function AdminJustifications() {
   return (
     <>
       <div className="rq-toolbar card-surface">
-        <InputGroup className="rq-toolbar__search">
-          <InputGroup.Text>
-            <Search />
-          </InputGroup.Text>
-          <Form.Control
-            placeholder="Search student name…"
-            value={filters.search}
-            onChange={(e) => handleFilterChange('search', e.target.value)}
-            aria-label="Search student name"
-          />
-        </InputGroup>
-        <Form.Select
-          className="rq-toolbar__select"
-          value={filters.status}
-          onChange={(e) => handleFilterChange('status', e.target.value)}
-          aria-label="Status"
-        >
-          <option value="pending">To review</option>
-          <option value="approved">Approved</option>
-          <option value="rejected">Rejected</option>
-          <option value="all">All statuses</option>
-        </Form.Select>
-        <Form.Select
-          className="rq-toolbar__select"
-          value={filters.course}
-          onChange={(e) => handleFilterChange('course', e.target.value)}
-          aria-label="Course"
-        >
-          <option value="">All courses</option>
-          {courseCodes.map((code) => (
-            <option key={code} value={code}>
-              {code}
-            </option>
-          ))}
-        </Form.Select>
+        <FilterField label="Student" htmlFor="ab-search" className="rq-toolbar__search">
+          <InputGroup>
+            <InputGroup.Text>
+              <Search />
+            </InputGroup.Text>
+            <Form.Control
+              id="ab-search"
+              placeholder="Search student name…"
+              value={filters.search}
+              onChange={(e) => handleFilterChange('search', e.target.value)}
+            />
+          </InputGroup>
+        </FilterField>
+        <FilterField label="Status" htmlFor="ab-status" className="rq-toolbar__select">
+          <Form.Select
+            value={filters.status}
+            onChange={(e) => handleFilterChange('status', e.target.value)}
+            id="ab-status"
+          >
+            <option value="pending">To review</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+            <option value="all">All statuses</option>
+          </Form.Select>
+        </FilterField>
+        <FilterField label="Course" htmlFor="ab-course" className="rq-toolbar__select">
+          <Form.Select
+            value={filters.course}
+            onChange={(e) => handleFilterChange('course', e.target.value)}
+            id="ab-course"
+          >
+            <option value="">All courses</option>
+            {courseCodes.map((code) => (
+              <option key={code} value={code}>
+                {code}
+              </option>
+            ))}
+          </Form.Select>
+        </FilterField>
       </div>
 
       {visible.length === 0 ? (

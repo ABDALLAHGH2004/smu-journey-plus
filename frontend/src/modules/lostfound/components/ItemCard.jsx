@@ -32,7 +32,7 @@ function ItemCard({ item, onClick }) {
 
       <div className="lf-card__body">
         <div className="lf-card__category">{getCategoryLabel(item.category)}</div>
-        <h6 className="lf-card__title">{item.title}</h6>
+        <h2 className="lf-card__title">{item.title}</h2>
         <div className="lf-card__meta">
           <span>
             <GeoAlt /> {item.place}

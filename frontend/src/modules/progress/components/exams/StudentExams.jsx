@@ -82,7 +82,7 @@ function StudentExams() {
             />
           </div>
 
-          <h3 className="pg-section-title">{selectedDate ? formatLongDay(selectedDate) : 'Pick a day'}</h3>
+          <h2 className="pg-section-title">{selectedDate ? formatLongDay(selectedDate) : 'Pick a day'}</h2>
           {examsOfSelectedDay.length === 0 && <p className="pg-small">No exam on this day.</p>}
           {examsOfSelectedDay.map((exam) => (
             <ExamRow key={exam.id} exam={exam} />
@@ -91,13 +91,13 @@ function StudentExams() {
 
         {/* ---------- Lists ---------- */}
         <Col>
-          <h3 className="pg-section-title mt-0">Upcoming exams ({upcoming.length})</h3>
+          <h2 className="pg-section-title mt-0">Upcoming exams ({upcoming.length})</h2>
           {upcoming.length === 0 && <p className="pg-small">No upcoming exams.</p>}
           {upcoming.map((exam) => (
             <ExamRow key={exam.id} exam={exam} />
           ))}
 
-          <h3 className="pg-section-title">Past exams ({past.length})</h3>
+          <h2 className="pg-section-title">Past exams ({past.length})</h2>
           {past.length === 0 && <p className="pg-small">No past exams.</p>}
           {past.map((exam) => (
             <ExamRow key={exam.id} exam={exam} />

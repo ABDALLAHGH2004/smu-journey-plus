@@ -19,6 +19,7 @@ import AimHigher from '../components/calculator/AimHigher';
 import WhatIf from '../components/calculator/WhatIf';
 import CourseRiskCard from '../components/calculator/CourseRiskCard';
 import '../progress.css';
+import FilterField from '../../../components/FilterField';
 
 function FinalCalculatorPage() {
   const { user } = useAuth();
@@ -74,13 +75,15 @@ function FinalCalculatorPage() {
       {/* ---------- Selected course ---------- */}
       <div ref={detailsRef} className="pg-panel card-surface">
         <div className="pg-course-head">
-          <Form.Select value={course.id} onChange={(e) => setSelectedId(e.target.value)} aria-label="Course">
-            {courses.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.code} – {c.name}
-              </option>
-            ))}
-          </Form.Select>
+          <FilterField label="Course" htmlFor="calc-course">
+            <Form.Select value={course.id} onChange={(e) => setSelectedId(e.target.value)} id="calc-course">
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.code} – {c.name}
+                </option>
+              ))}
+            </Form.Select>
+          </FilterField>
           <span className="pg-small">
             {course.professor} · {course.credits} credits
           </span>
@@ -105,11 +108,11 @@ function FinalCalculatorPage() {
 
             <Row xs={1} md={2} className="g-4">
               <Col>
-                <h3 className="pg-section-title mt-0">Aim higher</h3>
+                <h2 className="pg-section-title mt-0">Aim higher</h2>
                 <AimHigher course={course} />
               </Col>
               <Col>
-                <h3 className="pg-section-title mt-0">What if</h3>
+                <h2 className="pg-section-title mt-0">What if</h2>
                 {/* key: a new course = a new, empty WhatIf */}
                 <WhatIf key={course.id} course={course} />
               </Col>
@@ -119,7 +122,7 @@ function FinalCalculatorPage() {
       </div>
 
       {/* ---------- Overview of all courses ---------- */}
-      <h3 className="pg-section-title">All my courses (most at risk first, not graded yet last)</h3>
+      <h2 className="pg-section-title">All my courses (most at risk first, not graded yet last)</h2>
       <Row xs={1} sm={2} xl={3} className="g-3">
         {courses.map((c) => (
           <Col key={c.id}>

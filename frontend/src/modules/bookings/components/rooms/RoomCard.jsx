@@ -19,7 +19,7 @@ function RoomCard({ room, userId, onBook }) {
     <div className="bk-room card-surface">
       <div className="bk-room__header">
         <div>
-          <h5 className="mb-1">{room.name}</h5>
+          <h2 className="bk-room__name">{room.name}</h2>
           <div className="small text-muted-custom d-flex flex-wrap gap-3">
             <span>
               <Building /> {room.building}

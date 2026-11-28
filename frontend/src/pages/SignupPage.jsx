@@ -9,6 +9,7 @@ import { useState } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import { Form, Button, Alert, Spinner, Row, Col } from 'react-bootstrap';
 import { useAuth } from '../context/AuthContext';
+import AuthAside from '../components/AuthAside';
 import { useNotifications } from '../context/NotificationContext';
 
 // Same rules as the server (backend/controllers/authController.js).
@@ -101,14 +102,15 @@ function SignupPage() {
 
   return (
     <div className="login-page">
-      <div className="login-card login-card--wide card-surface">
-        <div className="text-center mb-4">
-          <div className="login-card__logo app-logo">SMU</div>
-          <h1 className="h3 mb-1">
-            Create your <span className="text-accent">account</span>
-          </h1>
-          <p className="text-muted-custom mb-0">For MedTech students</p>
+      {/* Left: the form. Right: the blue band (AuthAside, hidden on phones). */}
+      <main className="login-page__main">
+      <div className="login-card login-card--wide">
+        <div className="login-card__brand">
+          <span className="app-logo" aria-hidden="true">S</span>
+          SMU Journey+
         </div>
+        <h1 className="login-card__title">Create your account</h1>
+        <p className="login-card__lead">For MedTech students. Staff accounts are created by the university.</p>
 
         {serverError && <Alert variant="danger">{serverError}</Alert>}
 
@@ -235,6 +237,9 @@ function SignupPage() {
           Already have an account? <Link to="/login">Log in</Link>
         </p>
       </div>
+      </main>
+
+      <AuthAside />
     </div>
   );
 }

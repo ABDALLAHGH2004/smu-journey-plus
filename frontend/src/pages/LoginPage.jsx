@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import { Form, Button, Alert, Spinner } from 'react-bootstrap';
 import { useAuth } from '../context/AuthContext';
+import AuthAside from '../components/AuthAside';
 import { useNotifications } from '../context/NotificationContext';
 
 // Very simple email check: something@something.something
@@ -61,14 +62,15 @@ function LoginPage() {
 
   return (
     <div className="login-page">
-      <div className="login-card card-surface">
-        <div className="text-center mb-4">
-          <div className="login-card__logo app-logo">SMU</div>
-          <h1 className="h3 mb-1">
-            SMU Journey<span className="text-accent">+</span>
-          </h1>
-          <p className="text-muted-custom mb-0">Sign in with your MedTech account</p>
+      {/* Left: the form. Right: the blue band (AuthAside, hidden on phones). */}
+      <main className="login-page__main">
+      <div className="login-card">
+        <div className="login-card__brand">
+          <span className="app-logo" aria-hidden="true">S</span>
+          SMU Journey+
         </div>
+        <h1 className="login-card__title">Log in</h1>
+        <p className="login-card__lead">Use your MedTech email and password.</p>
 
         {loginError && <Alert variant="danger">{loginError}</Alert>}
 
@@ -109,6 +111,9 @@ function LoginPage() {
           No account? <Link to="/signup">Sign up</Link>
         </p>
       </div>
+      </main>
+
+      <AuthAside />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 // StudentDashboard.jsx
-// Student home page (layout of the "Campus Daylight" design):
+// Student home page (layout of the "Campus registry" design):
 //   1. greeting + summary of the next 7 days + ONE absence alert + quick actions | next exam (dark card)
 //   2. 4 stat cards: bookings, requests, absences, credits
 //   3. current average by course (bar chart)  | degree progress ring + attendance
@@ -109,7 +109,7 @@ function StudentDashboard({ user }) {
       </div>
 
       {/* 2 cards per row on phones, 4 on large screens */}
-      <Row xs={2} lg={4} className="g-3 mb-3">
+      <Row xs={2} lg={4} className="g-4 mb-4">
         <Col>
           <StatCard
             label="Upcoming bookings"
@@ -174,7 +174,7 @@ function StudentDashboard({ user }) {
           <section className="card-surface card-surface--lg h-100">
             <div className="card-title-row flex-wrap">
               <div>
-                <h3>Current average by course</h3>
+                <h2>Current average by course</h2>
                 <div className="dash-small">Graded parts only · final exams still to come</div>
               </div>
               <div className="dash-chart-legend" aria-hidden="true">
@@ -203,7 +203,7 @@ function StudentDashboard({ user }) {
                 {risk.text}
               </span>
               <Link to="/calculator" className="card-link">
-                Open final calculator →
+                Open final calculator
               </Link>
             </div>
           </section>

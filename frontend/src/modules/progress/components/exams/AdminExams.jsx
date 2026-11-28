@@ -124,7 +124,7 @@ function AdminExams() {
     <>
       {/* ---------- 1. New exam ---------- */}
       <Form noValidate onSubmit={handleCreate} className="card-surface pg-exam-form">
-        <h3 className="pg-section-title mt-0">New exam</h3>
+        <h2 className="pg-section-title mt-0">New exam</h2>
         {formError && <Alert variant="danger">{formError}</Alert>}
         <Row className="g-3">
           <Col xs={12} md={6} lg={4}>
@@ -196,11 +196,11 @@ function AdminExams() {
 
       {exams.length > 0 && (
         <>
-          <h3 className="pg-section-title">Upcoming exams ({upcoming.length})</h3>
+          <h2 className="pg-section-title">Upcoming exams ({upcoming.length})</h2>
           {upcoming.length === 0 && <p className="pg-small">No upcoming exams.</p>}
           {upcoming.map(renderExam)}
 
-          <h3 className="pg-section-title">Past exams ({past.length})</h3>
+          <h2 className="pg-section-title">Past exams ({past.length})</h2>
           {past.length === 0 && <p className="pg-small">No past exams.</p>}
           {past.map(renderExam)}
         </>

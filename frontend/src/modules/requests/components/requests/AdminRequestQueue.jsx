@@ -20,6 +20,7 @@ import { DOC_TYPES } from '../../constants';
 import RequestCard from './RequestCard';
 import RequestDetailsModal from './RequestDetailsModal';
 import RequestActionModal from './RequestActionModal';
+import FilterField from '../../../../components/FilterField';
 
 // Every status of the flow ('pending', 'in_progress', ...), for the status filter.
 // A function, because the flow arrives from the server when the app starts.
@@ -73,44 +74,48 @@ function AdminRequestQueue() {
   return (
     <>
       <div className="rq-toolbar card-surface">
-        <InputGroup className="rq-toolbar__search">
-          <InputGroup.Text>
-            <Search />
-          </InputGroup.Text>
-          <Form.Control
-            placeholder="Search student name…"
-            value={filters.search}
-            onChange={(e) => handleFilterChange('search', e.target.value)}
-            aria-label="Search student name"
-          />
-        </InputGroup>
-        <Form.Select
-          className="rq-toolbar__select"
-          value={filters.status}
-          onChange={(e) => handleFilterChange('status', e.target.value)}
-          aria-label="Status"
-        >
-          <option value="open">To process</option>
-          <option value="all">All statuses</option>
-          {allStatuses().map((status) => (
-            <option key={status} value={status}>
-              {statusText(status)}
-            </option>
-          ))}
-        </Form.Select>
-        <Form.Select
-          className="rq-toolbar__select"
-          value={filters.type}
-          onChange={(e) => handleFilterChange('type', e.target.value)}
-          aria-label="Document type"
-        >
-          <option value="">All documents</option>
-          {DOC_TYPES.map((t) => (
-            <option key={t.value} value={t.value}>
-              {t.label}
-            </option>
-          ))}
-        </Form.Select>
+        <FilterField label="Student" htmlFor="rq-search" className="rq-toolbar__search">
+          <InputGroup>
+            <InputGroup.Text>
+              <Search />
+            </InputGroup.Text>
+            <Form.Control
+              id="rq-search"
+              placeholder="Search student name…"
+              value={filters.search}
+              onChange={(e) => handleFilterChange('search', e.target.value)}
+            />
+          </InputGroup>
+        </FilterField>
+        <FilterField label="Status" htmlFor="rq-status" className="rq-toolbar__select">
+          <Form.Select
+            value={filters.status}
+            onChange={(e) => handleFilterChange('status', e.target.value)}
+            id="rq-status"
+          >
+            <option value="open">To process</option>
+            <option value="all">All statuses</option>
+            {allStatuses().map((status) => (
+              <option key={status} value={status}>
+                {statusText(status)}
+              </option>
+            ))}
+          </Form.Select>
+        </FilterField>
+        <FilterField label="Document" htmlFor="rq-type" className="rq-toolbar__select">
+          <Form.Select
+            value={filters.type}
+            onChange={(e) => handleFilterChange('type', e.target.value)}
+            id="rq-type"
+          >
+            <option value="">All documents</option>
+            {DOC_TYPES.map((t) => (
+              <option key={t.value} value={t.value}>
+                {t.label}
+              </option>
+            ))}
+          </Form.Select>
+        </FilterField>
       </div>
 
       {requests.length === 0 ? (

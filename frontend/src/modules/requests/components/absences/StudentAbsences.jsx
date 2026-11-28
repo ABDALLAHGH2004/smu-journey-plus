@@ -71,7 +71,7 @@ function StudentAbsences() {
         ))}
       </Row>
 
-      <h3 className="rq-section-title">My justifications ({justifications.length})</h3>
+      <h2 className="rq-section-title">My justifications ({justifications.length})</h2>
       {justifications.length === 0 && (
         <EmptyState
           icon={FileEarmarkCheck}

@@ -52,7 +52,7 @@ function DegreeRing({ progress }) {
       </svg>
 
       <div>
-        <h3 className="dash-card-title">Degree progress</h3>
+        <h2 className="dash-card-title">Degree progress</h2>
         <ul className="dash-legend">
           <li>
             <span className="dash-legend__dot dash-legend__dot--done" /> {creditsCompleted} completed

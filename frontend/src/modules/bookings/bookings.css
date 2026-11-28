@@ -18,7 +18,7 @@
 @media (max-width: 575.98px) {
   .bk-tabs .nav-link {
     padding: 0.5rem 0.25rem;
-    font-size: 0.85rem;
+    font-size: 0.875rem;
     white-space: nowrap;
   }
 }
@@ -28,7 +28,7 @@
 .bk-toolbar__row {
   display: flex;
   flex-wrap: wrap; /* wrap on small screens */
-  align-items: center;
+  align-items: flex-end; /* fields with a label line up on their bottom edge */
   gap: 0.75rem;
 }
 
@@ -42,9 +42,13 @@
   width: auto;
 }
 
-.bk-date {
+/* The date field: 180px wide in the toolbar (on its FilterField wrapper, see RoomBookingPage) */
+.bk-date-field {
   flex: 0 1 180px;
-  width: auto;
+}
+
+.bk-date {
+  width: 100%;
 }
 
 /* Small info line under the toolbar (e.g. "Today's booking hours are over...") */
@@ -57,9 +61,10 @@
 }
 
 .bk-section-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--color-muted);
+  font-family: var(--font-display);
+  font-size: var(--t-h2);
+  font-weight: 500;
+  color: var(--color-text);
   margin: 1.25rem 0 0.75rem;
 }
 
@@ -84,18 +89,20 @@
   flex-shrink: 0;
   width: 44px;
   height: 44px;
-  border-radius: 50%;
+  border-radius: var(--radius-sm);
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: var(--color-accent-soft);
-  color: var(--color-accent);
-  font-weight: 700;
+  background-color: var(--color-surface-sunk);
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
 }
 
 .bk-prof__courses {
   margin-top: 0.35rem;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
   color: var(--color-accent);
 }
 
@@ -259,26 +266,37 @@
   padding: 0.35rem 0;
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-border);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
   font-weight: 600;
   background: none;
   color: var(--color-text);
 }
 
 .bk-hour small {
-  font-size: 0.65rem;
+  font-size: 0.8125rem;
   font-weight: 400;
   color: var(--color-muted);
 }
 
+/* Free hour: white, grey border; it turns blue only under the pointer (the accent stays rare) */
 .bk-hour--free {
-  border-color: var(--color-accent);
-  color: var(--color-accent);
+  background-color: var(--color-surface);
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
   cursor: pointer;
+  transition:
+    border-color var(--speed) var(--ease),
+    background-color var(--speed) var(--ease);
 }
 
 .bk-hour--free:hover:not(:disabled) {
+  border-color: var(--color-accent);
   background-color: var(--color-accent-soft);
+  color: var(--color-accent-hover);
+}
+
+.bk-hour--free:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .bk-hour--free:disabled {
@@ -289,11 +307,36 @@
 }
 
 .bk-hour--taken {
-  background-color: var(--color-bg);
+  background-color: var(--color-surface-sunk);
+  border-color: var(--color-surface-sunk);
   color: var(--color-muted);
 }
 
+/* My own reservation: ink, so I find it at once */
 .bk-hour--mine {
-  border-color: var(--color-success);
-  color: var(--color-success);
+  background-color: var(--color-ink);
+  border-color: var(--color-ink);
+  color: #ffffff;
+}
+
+.bk-hour--mine small {
+  color: #e4e1da;
+}
+
+/* The tabs of the booking pages: words at their own width (Bootstrap's "fill" stretched them) */
+.bk-tabs.nav-fill .nav-item,
+.bk-tabs.nav-fill > .nav-link {
+  flex: 0 0 auto;
+}
+
+/* Room name (RoomCard) and professor name (ProfessorSlots): section titles of their page */
+.bk-room__name,
+.bk-slots__name {
+  font-size: var(--t-h2);
+  margin: 0 0 0.25rem;
+}
+
+/* "10 free" next to the room name stays on one line */
+.bk-room__header > .small {
+  white-space: nowrap;
 }

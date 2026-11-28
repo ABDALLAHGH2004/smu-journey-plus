@@ -14,6 +14,7 @@ import LoadingSpinner from '../../../components/LoadingSpinner';
 import EmptyState from '../../../components/EmptyState';
 import { getTeachingCourses, saveScores, changeAbsences, getAbsenceLevel, PASS_GRADE } from '../../../services/courseService';
 import '../progress.css';
+import FilterField from '../../../components/FilterField';
 
 // Text color of the absences counter, same levels as the student's Absences page.
 const ABSENCE_COLORS = { ok: '', caution: 'pg-text--warning', last: 'pg-text--danger', eliminated: 'pg-text--danger' };
@@ -97,13 +98,15 @@ function MyCoursesPage() {
       {course && (
         <>
           <div className="pg-course-head card-surface">
-            <Form.Select value={courseId} onChange={(e) => setCourseId(e.target.value)} aria-label="Course">
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.code} – {c.name} ({c.students.length} {c.students.length === 1 ? 'student' : 'students'})
-                </option>
-              ))}
-            </Form.Select>
+            <FilterField label="Course" htmlFor="prof-course">
+              <Form.Select value={courseId} onChange={(e) => setCourseId(e.target.value)} id="prof-course">
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} – {c.name} ({c.students.length} {c.students.length === 1 ? 'student' : 'students'})
+                  </option>
+                ))}
+              </Form.Select>
+            </FilterField>
             <div className="pg-small">
               {course.components.map((c) => `${c.name} ${c.weight}%`).join(' · ')} · max {course.maxAbsences} absences
             </div>

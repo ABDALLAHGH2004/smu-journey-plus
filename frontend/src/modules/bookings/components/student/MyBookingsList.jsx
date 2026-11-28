@@ -62,11 +62,11 @@ function MyBookingsList({ bookings, professors, onCancel }) {
 
   return (
     <>
-      <h3 className="bk-section-title">Upcoming ({upcoming.length})</h3>
+      <h2 className="bk-section-title">Upcoming ({upcoming.length})</h2>
       {upcoming.length === 0 && <p className="text-muted-custom">No upcoming meeting.</p>}
       {upcoming.map(renderBooking)}
 
-      <h3 className="bk-section-title">Past & cancelled ({past.length})</h3>
+      <h2 className="bk-section-title">Past & cancelled ({past.length})</h2>
       {past.length === 0 && <p className="text-muted-custom">Nothing yet.</p>}
       {past.map(renderBooking)}
     </>

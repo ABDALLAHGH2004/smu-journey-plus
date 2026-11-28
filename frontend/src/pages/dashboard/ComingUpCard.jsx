@@ -11,9 +11,9 @@ function ComingUpCard({ items, limit = 4 }) {
   return (
     <section className="card-surface card-surface--lg h-100">
       <div className="card-title-row">
-        <h3>Coming up</h3>
+        <h2>Coming up</h2>
         <Link to="/schedule" className="card-link">
-          Open schedule →
+          Open schedule
         </Link>
       </div>
       <AgendaList items={items} limit={limit} />

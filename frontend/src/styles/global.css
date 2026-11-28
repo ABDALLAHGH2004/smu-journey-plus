@@ -1,101 +1,123 @@
-/* global.css — "Campus Daylight" theme
-   1. Colors, font, radius (CSS variables) -> use var(--...) everywhere, never hard-coded colors
-   2. Bootstrap overrides                   -> make Bootstrap components use our colors
+/* global.css — "Campus registry" theme
+   1. Colors, fonts, radius (CSS variables) -> use var(--...) everywhere, never hard-coded colors
+   2. Bootstrap overrides                    -> make Bootstrap components use our colors
    3. Base + helpers
-   4. Layout (sidebar, top bar, bottom nav, content)
-   5. Shared components (page header, stat card, status pill, empty state, notifications, toasts)
-   6. Login page
+   4. Layout (sidebar, top bar, phone menu, bottom nav, content)
+   5. Shared components (page header, stat figure, status, empty state, notifications, toasts)
+   6. Login and sign up pages
+   7. Agenda list
 
-   Rules of the theme (from the style guide):
-   - light pages, deep ink sidebar, MedTech blue for actions
-   - lime only for small highlights (logo, active nav icon, countdown seconds, progress), NEVER body text
-   - cards: 1px border, no shadow (one soft shadow only for floating cards on phones)
+   The idea: a calm, printed university document (timetable, transcript), not a startup dashboard.
+   - warm paper background, white cards, warm near-black ink, 1px lines, NO shadows on the page
+   - ONE accent color: MedTech blue, only for the main button, links, focus ring, the current page and charts
+   - titles in a serif (Newsreader), everything else in a sans (Hanken Grotesk)
+   - sentence case everywhere: no small tracked capitals
+   - status = a small colored dot + the word (the word stays dark, so it is always readable)
+   - every control is at least 44px high (easy to tap), text people read is 16px
 */
 
 /* ========== 0. Font files (self-hosted, so the app looks the same offline) ==========
-   Plus Jakarta Sans, Latin characters, weights 400 to 800. Files in public/fonts/ (licence: public/fonts/OFL.txt).
+   Files in public/fonts/ (licences: public/fonts/OFL-*.txt). Latin characters only.
    One @font-face per weight: the browser only downloads the weights a page really uses.
    font-display: swap -> the text shows right away in the fallback font, then switches. */
 @font-face {
-  font-family: 'Plus Jakarta Sans';
+  font-family: 'Hanken Grotesk';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-latin-400.woff2') format('woff2');
+  src: url('/fonts/hanken-grotesk-latin-400-normal.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Plus Jakarta Sans';
+  font-family: 'Hanken Grotesk';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-latin-500.woff2') format('woff2');
+  src: url('/fonts/hanken-grotesk-latin-500-normal.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Plus Jakarta Sans';
+  font-family: 'Hanken Grotesk';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-latin-600.woff2') format('woff2');
+  src: url('/fonts/hanken-grotesk-latin-600-normal.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Plus Jakarta Sans';
+  font-family: 'Newsreader';
   font-style: normal;
-  font-weight: 700;
+  font-weight: 400;
   font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-latin-700.woff2') format('woff2');
+  src: url('/fonts/newsreader-latin-400-normal.woff2') format('woff2');
 }
 @font-face {
-  font-family: 'Plus Jakarta Sans';
+  font-family: 'Newsreader';
   font-style: normal;
-  font-weight: 800;
+  font-weight: 500;
   font-display: swap;
-  src: url('/fonts/plus-jakarta-sans-latin-800.woff2') format('woff2');
+  src: url('/fonts/newsreader-latin-500-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Newsreader';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/newsreader-latin-600-normal.woff2') format('woff2');
 }
 
-/* ========== 1. Colors, font, radius ========== */
+/* ========== 1. Colors, fonts, radius ========== */
 :root {
-  /* Neutrals */
-  --color-bg: #f3f5f7; /* page background */
-  --color-surface: #ffffff; /* cards, top bar items */
-  --color-surface-hover: #f3f5f7; /* hover on white items */
-  --color-border: #e3e8ee;
-  --color-text: #0e1b2a; /* "ink": text and sidebar */
-  --color-ink: #0e1b2a;
-  --color-ink-soft: #1b2b3e; /* boxes on an ink background */
-  --color-muted: #536273; /* secondary text (contrast 6:1 on white) */
+  /* Neutrals (warm) */
+  --color-bg: #f7f6f2; /* page background: warm paper */
+  --color-surface: #ffffff; /* cards, inputs */
+  --color-surface-hover: #f0eee8; /* hover on rows and menu items */
+  --color-surface-sunk: #efede7; /* the current page in the menu, table heads */
+  --color-border: #dedbd3; /* hairlines: ink at about 13% */
+  --color-border-strong: #8a867d; /* input and button borders (3.5:1 on white: visible for everyone) */
+  --color-text: #1c1b18; /* "ink": near-black, a little warm (never pure black) */
+  --color-ink: #1c1b18;
+  --color-ink-soft: #3a3832; /* menu links */
+  --color-muted: #514e47; /* dates, labels, meta: 7:1 or more on every background we use */
 
-  /* MedTech blue = actions, links, info */
-  --color-accent: #155e8a;
+  /* MedTech blue = the ONE accent: main button, links, focus, current page, charts */
+  --color-accent: #155e8a; /* 6.9:1 on white */
   --color-accent-hover: #0e4466;
-  --color-accent-soft: #e6f0f6;
+  --color-accent-soft: #e8eff4; /* very light blue: unread notification, selected row */
+  --color-accent-mid: #5f8fb0; /* charts only: "in progress" next to the full blue */
 
-  /* Lime = small highlights only */
+  /* MedTech lime: only inside the logo mark */
   --color-lime: #8db83a;
-  --color-lime-light: #b7db6a;
 
-  /* Status colors: "text" color on its "soft" background (contrast > 4.5:1) */
+  /* Status colors: "text" color on its "soft" background (contrast > 4.5:1), "solid" for dots and bars */
   --color-success: #3d560c;
-  --color-success-soft: #eef5e1;
+  --color-success-soft: #eef3e3;
+  --color-success-solid: #5c8a1a;
   --color-warning: #7a3804;
-  --color-warning-soft: #fff4e0;
-  --color-warning-solid: #d9a24a; /* bars, dots, badges with ink text */
+  --color-warning-soft: #fbf1e1;
+  --color-warning-solid: #b0731a; /* dots and bars: 3:1 or more on white */
   --color-danger: #b42318;
-  --color-danger-soft: #fdecea;
-  --color-danger-solid: #d83a2c; /* bars and dots (not small text) */
+  --color-danger-soft: #fbece9;
+  --color-danger-solid: #d0402f;
+  --color-neutral-solid: #8a867d;
 
-  /* On the ink sidebar */
-  --color-on-ink: #ffffff;
-  --color-on-ink-muted: #a9b6c4; /* 8:1 on ink */
+  --font-family: 'Hanken Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif; /* titles and big numbers */
 
-  --font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-
-  --radius-lg: 20px; /* big cards */
-  --radius: 16px; /* cards */
-  --radius-sm: 10px; /* buttons, inputs */
+  /* Radius: 8px for controls, 12px for cards (one family, nothing rounder) */
+  --radius-lg: 12px;
+  --radius: 12px;
+  --radius-sm: 8px;
   --radius-pill: 999px;
 
-  --sidebar-width: 240px;
-  --topbar-height: 72px;
+  /* Motion: short and quiet (see "prefers-reduced-motion" at the end of section 3) */
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --speed: 140ms;
+
+  /* Type scale: h1 (page title) > h2 (sections, cards) > h3. Figures stay at h2 size or under on phones. */
+  --t-h1: 2.5rem;
+  --t-h2: 1.6rem;
+  --t-h3: 1.15rem;
+
+  --sidebar-width: 248px;
+  --topbar-height: 64px;
   --bottomnav-height: 64px;
 }
 
@@ -103,6 +125,8 @@
 /* Bootstrap reads these variables, so changing them here recolors every component. */
 :root {
   --bs-body-font-family: var(--font-family);
+  --bs-body-font-size: 1rem;
+  --bs-body-line-height: 1.55;
   --bs-body-bg: var(--color-bg);
   --bs-body-color: var(--color-text);
   --bs-emphasis-color: var(--color-text);
@@ -122,33 +146,46 @@
   --bs-primary-rgb: 21, 94, 138;
   --bs-info-rgb: 21, 94, 138;
   --bs-success-rgb: 61, 86, 12;
-  --bs-warning-rgb: 217, 162, 74;
+  --bs-warning-rgb: 201, 138, 43;
   --bs-danger-rgb: 180, 35, 24;
-  --bs-secondary-rgb: 83, 98, 115;
-  --bs-dark-rgb: 14, 27, 42;
+  --bs-secondary-rgb: 92, 88, 80;
+  --bs-dark-rgb: 28, 27, 24;
   --bs-form-invalid-color: var(--color-danger);
   --bs-form-invalid-border-color: var(--color-danger);
   --bs-form-valid-color: var(--color-success);
-  --bs-form-valid-border-color: var(--color-lime);
-  --bs-focus-ring-color: rgba(21, 94, 138, 0.25);
+  --bs-form-valid-border-color: var(--color-success);
+  --bs-focus-ring-color: rgba(21, 94, 138, 0.3);
 }
 
-/* ---------- Buttons: 44px high (easy to tap), 10px radius ---------- */
+/* ---------- Buttons: 44px high, 8px radius, two looks only ----------
+   1. .btn-primary = the ONE filled blue button of a view (the main action)
+   2. every other button = white with a grey border and ink text (outline-secondary, outline-primary, soft)
+   Hover: a little darker. Press: moves down 1px. */
 .btn {
   --bs-btn-font-weight: 600;
+  --bs-btn-font-size: 1rem;
   --bs-btn-border-radius: var(--radius-sm);
-  --bs-btn-padding-x: 1rem;
-  --bs-btn-focus-box-shadow: 0 0 0 0.2rem rgba(21, 94, 138, 0.25);
+  --bs-btn-padding-x: 1.1rem;
+  --bs-btn-focus-box-shadow: none; /* the focus ring is the outline (section 3) */
   min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
+  transition:
+    background-color var(--speed) var(--ease),
+    border-color var(--speed) var(--ease),
+    color var(--speed) var(--ease),
+    transform var(--speed) var(--ease);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(1px); /* "press" */
 }
 
 .btn-sm {
-  --bs-btn-padding-x: 0.75rem;
-  --bs-btn-font-size: 0.85rem;
+  --bs-btn-padding-x: 0.85rem;
+  --bs-btn-font-size: 0.9375rem;
 }
 
 /* A link styled as a button (e.g. "Mark all as read") does not need 44px */
@@ -156,6 +193,10 @@
   min-height: auto;
   --bs-btn-font-weight: 600;
   text-decoration: none;
+}
+
+.btn-link:hover {
+  text-decoration: underline;
 }
 
 .btn-primary {
@@ -173,7 +214,6 @@
   --bs-btn-disabled-color: #ffffff;
 }
 
-/* "Dark" button of the style guide */
 .btn-dark {
   --bs-btn-bg: var(--color-ink);
   --bs-btn-border-color: var(--color-ink);
@@ -183,43 +223,20 @@
   --bs-btn-active-border-color: var(--color-ink-soft);
 }
 
-/* "Soft" button: light blue background, blue text (quick actions) */
-.btn-soft {
-  --bs-btn-bg: var(--color-accent-soft);
-  --bs-btn-border-color: var(--color-accent-soft);
-  --bs-btn-color: var(--color-accent-hover);
-  --bs-btn-hover-bg: #d4e5f0;
-  --bs-btn-hover-border-color: #d4e5f0;
-  --bs-btn-hover-color: var(--color-accent-hover);
-  --bs-btn-active-bg: #d4e5f0;
-  --bs-btn-active-border-color: #d4e5f0;
-  --bs-btn-active-color: var(--color-accent-hover);
-}
-
-.btn-outline-primary {
-  --bs-btn-color: var(--color-accent);
-  --bs-btn-border-color: var(--color-accent);
-  --bs-btn-hover-bg: var(--color-accent);
-  --bs-btn-hover-border-color: var(--color-accent);
-  --bs-btn-hover-color: #ffffff;
-  --bs-btn-active-bg: var(--color-accent-hover);
-  --bs-btn-active-border-color: var(--color-accent-hover);
-  --bs-btn-active-color: #ffffff;
-  --bs-btn-disabled-color: var(--color-accent);
-  --bs-btn-disabled-border-color: var(--color-accent);
-}
-
-/* "Outline" button of the style guide: white, grey border, ink text (Cancel buttons) */
+/* The secondary look, shared by three Bootstrap variants so every page gets the same one */
+.btn-soft,
+.btn-outline-primary,
 .btn-outline-secondary {
   --bs-btn-bg: var(--color-surface);
   --bs-btn-color: var(--color-text);
-  --bs-btn-border-color: var(--color-border);
+  --bs-btn-border-color: var(--color-border-strong);
   --bs-btn-hover-bg: var(--color-surface-hover);
-  --bs-btn-hover-border-color: #cfd7e0;
+  --bs-btn-hover-border-color: var(--color-ink);
   --bs-btn-hover-color: var(--color-text);
-  --bs-btn-active-bg: var(--color-border);
-  --bs-btn-active-border-color: #cfd7e0;
+  --bs-btn-active-bg: var(--color-surface-sunk);
+  --bs-btn-active-border-color: var(--color-ink);
   --bs-btn-active-color: var(--color-text);
+  --bs-btn-disabled-bg: var(--color-surface);
   --bs-btn-disabled-color: var(--color-muted);
   --bs-btn-disabled-border-color: var(--color-border);
 }
@@ -235,10 +252,11 @@
   --bs-btn-disabled-border-color: var(--color-danger);
 }
 
+/* Destructive secondary buttons (Delete, Cancel a booking): white, red text */
 .btn-outline-danger {
   --bs-btn-bg: var(--color-surface);
   --bs-btn-color: var(--color-danger);
-  --bs-btn-border-color: #f3c2bd;
+  --bs-btn-border-color: var(--color-border-strong);
   --bs-btn-hover-bg: var(--color-danger-soft);
   --bs-btn-hover-border-color: var(--color-danger);
   --bs-btn-hover-color: var(--color-danger);
@@ -246,7 +264,7 @@
   --bs-btn-active-border-color: var(--color-danger);
   --bs-btn-active-color: var(--color-danger);
   --bs-btn-disabled-color: var(--color-danger);
-  --bs-btn-disabled-border-color: #f3c2bd;
+  --bs-btn-disabled-border-color: var(--color-border);
 }
 
 .btn-success {
@@ -261,7 +279,7 @@
 .btn-outline-success {
   --bs-btn-bg: var(--color-surface);
   --bs-btn-color: var(--color-success);
-  --bs-btn-border-color: #c9dca5;
+  --bs-btn-border-color: var(--color-border-strong);
   --bs-btn-hover-bg: var(--color-success-soft);
   --bs-btn-hover-border-color: var(--color-success);
   --bs-btn-hover-color: var(--color-success);
@@ -272,63 +290,102 @@
 
 .btn-warning,
 .btn-outline-warning {
-  --bs-btn-bg: var(--color-warning-soft);
+  --bs-btn-bg: var(--color-surface);
   --bs-btn-color: var(--color-warning);
-  --bs-btn-border-color: #f1d4a4;
-  --bs-btn-hover-bg: #ffe9c2;
-  --bs-btn-hover-border-color: var(--color-warning-solid);
+  --bs-btn-border-color: var(--color-border-strong);
+  --bs-btn-hover-bg: var(--color-warning-soft);
+  --bs-btn-hover-border-color: var(--color-warning);
   --bs-btn-hover-color: var(--color-warning);
-  --bs-btn-active-bg: #ffe9c2;
-  --bs-btn-active-border-color: var(--color-warning-solid);
+  --bs-btn-active-bg: var(--color-warning-soft);
+  --bs-btn-active-border-color: var(--color-warning);
   --bs-btn-active-color: var(--color-warning);
 }
 
-/* Toggle buttons (ToggleButtonGroup) checked = blue */
+/* Toggle buttons (ToggleButtonGroup): the chosen one is filled with ink */
 .btn-check:checked + .btn-outline-primary,
 .btn-check:checked + .btn-outline-secondary {
-  background-color: var(--color-accent);
-  border-color: var(--color-accent);
+  background-color: var(--color-ink);
+  border-color: var(--color-ink);
   color: #ffffff;
 }
 
-/* ---------- Forms: white, grey border, 44px, 10px radius ---------- */
+/* ---------- Forms: white, visible grey border, 44px, 8px radius, 16px text ---------- */
 .form-control,
 .form-select {
+  transition: none; /* the focus ring shows at once, it never fades in */
   background-color: var(--color-surface);
-  border-color: var(--color-border);
+  border-color: var(--color-border-strong);
   border-radius: var(--radius-sm);
   color: var(--color-text);
+  font-size: 1rem; /* 16px: phones don't zoom into the field */
   min-height: 44px;
 }
 
 textarea.form-control {
-  min-height: 88px;
+  min-height: 96px;
 }
 
 .form-control::placeholder {
-  color: #7a8796; /* placeholder: lighter, still 3.6:1 (only a hint) */
+  color: #77736a; /* a hint only, still 4.6:1 */
 }
 
 .form-control:focus,
 .form-select:focus {
   background-color: var(--color-surface);
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 0.2rem rgba(21, 94, 138, 0.18);
+  box-shadow: 0 0 0 1px var(--color-accent); /* the border gets 2px thick, no blurry glow */
 }
 
 .form-control:disabled,
 .form-select:disabled {
-  background-color: var(--color-bg);
+  background-color: var(--color-surface-sunk);
 }
 
 .form-label {
-  font-weight: 600;
-  font-size: 0.9rem;
+  font-weight: 500;
+  font-size: 0.9375rem;
   margin-bottom: 0.35rem;
 }
 
 .form-text {
   color: var(--color-muted);
+  font-size: 0.875rem;
+}
+
+.invalid-feedback {
+  font-size: 0.875rem;
+}
+
+.form-check {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-left: 0;
+}
+
+.form-check .form-check-input {
+  float: none;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.form-check-inline {
+  display: inline-flex;
+}
+
+/* The label of a checkbox or switch is part of the tap target: 44px tall */
+.form-check-label {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.form-check-input {
+  border-color: var(--color-border-strong);
+  width: 1.15em;
+  height: 1.15em;
 }
 
 .form-check-input:checked {
@@ -338,12 +395,16 @@ textarea.form-control {
 
 .form-check-input:focus {
   border-color: var(--color-accent);
-  box-shadow: 0 0 0 0.2rem rgba(21, 94, 138, 0.18);
+  box-shadow: none;
+}
+
+.form-switch .form-check-input {
+  width: 2.25em;
 }
 
 .input-group-text {
-  background-color: var(--color-bg);
-  border-color: var(--color-border);
+  background-color: var(--color-surface-sunk);
+  border-color: var(--color-border-strong);
   color: var(--color-muted);
 }
 
@@ -354,14 +415,28 @@ textarea.form-control {
   border-radius: var(--radius-lg);
 }
 
+.modal-backdrop.show {
+  opacity: 0.4;
+}
+
 .modal-header,
 .modal-footer {
   border-color: var(--color-border);
 }
 
 .modal-title {
-  font-weight: 700;
-  font-size: 1.15rem;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.4rem;
+  letter-spacing: -0.01em;
+}
+
+/* The X button: 44px target */
+.btn-close {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  margin: -0.5rem -0.5rem -0.5rem auto !important;
 }
 
 .dropdown-menu {
@@ -370,13 +445,16 @@ textarea.form-control {
   background-color: var(--color-surface);
   border-color: var(--color-border);
   border-radius: var(--radius);
-  box-shadow: 0 8px 24px rgba(14, 27, 42, 0.08); /* floating menu: one soft shadow */
-  padding: 0.4rem;
+  box-shadow: 0 6px 20px rgba(28, 27, 24, 0.08); /* floating menus only: one quiet shadow */
+  padding: 0.35rem;
 }
 
 .dropdown-item {
   border-radius: var(--radius-sm);
-  padding: 0.55rem 0.75rem;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
 }
 
 .dropdown-item:hover,
@@ -388,41 +466,44 @@ textarea.form-control {
   color: var(--color-text);
 }
 
-/* ---------- Alerts: soft background + dark text of the same color ---------- */
+/* ---------- Alerts: soft background, colored text, a 3px line on the left ---------- */
 .alert {
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
+  border-width: 0 0 0 3px;
+  font-size: 0.9375rem;
 }
 
 .alert-warning {
   background-color: var(--color-warning-soft);
-  border-color: #f6dfb6;
+  border-color: var(--color-warning-solid);
   color: var(--color-warning);
 }
 
 .alert-danger {
   background-color: var(--color-danger-soft);
-  border-color: #f7cdc8;
+  border-color: var(--color-danger-solid);
   color: var(--color-danger);
 }
 
 .alert-success {
   background-color: var(--color-success-soft);
-  border-color: #d6e7b9;
+  border-color: var(--color-success-solid);
   color: var(--color-success);
 }
 
 .alert-info,
 .alert-primary {
   background-color: var(--color-accent-soft);
-  border-color: #cadff0;
+  border-color: var(--color-accent);
   color: var(--color-accent-hover);
 }
 
-/* ---------- Badges: Bootstrap "bg-*" badges become soft pills (like StatusBadge) ---------- */
+/* ---------- Badges: small quiet labels (counts, tags), no colored pills ---------- */
 .badge {
-  font-weight: 600;
-  border-radius: var(--radius-pill);
-  padding: 0.35em 0.7em;
+  font-weight: 500;
+  font-size: 0.8125rem;
+  border-radius: 4px;
+  padding: 0.25em 0.5em;
 }
 
 .badge.bg-success {
@@ -448,11 +529,11 @@ textarea.form-control {
 
 .badge.bg-secondary,
 .badge.bg-light {
-  background-color: #eef1f4 !important;
-  color: var(--color-muted) !important;
+  background-color: var(--color-surface-sunk) !important;
+  color: var(--color-ink-soft) !important;
 }
 
-/* ---------- Tables ---------- */
+/* ---------- Tables: ruled rows, sentence-case heads ---------- */
 .table {
   --bs-table-bg: transparent;
   --bs-table-color: var(--color-text);
@@ -463,12 +544,11 @@ textarea.form-control {
 }
 
 .table > thead th {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--color-muted);
   white-space: nowrap;
+  border-bottom-color: var(--color-ink); /* one strong rule under the head, like a printed table */
 }
 
 .table > :not(caption) > * > * {
@@ -476,33 +556,58 @@ textarea.form-control {
   vertical-align: middle;
 }
 
-/* ---------- Tabs and pills (React-Bootstrap Tabs / Nav) ---------- */
+/* ---------- Tabs: words with a 2px blue bar under the current one ---------- */
 .nav-tabs {
   --bs-nav-tabs-border-color: var(--color-border);
-  --bs-nav-tabs-link-active-bg: var(--color-surface);
-  --bs-nav-tabs-link-active-color: var(--color-text);
-  --bs-nav-tabs-link-active-border-color: var(--color-border) var(--color-border) var(--color-surface);
+  --bs-nav-tabs-border-width: 1px;
   --bs-nav-link-color: var(--color-muted);
   --bs-nav-link-hover-color: var(--color-text);
-  --bs-nav-link-font-weight: 600;
+  --bs-nav-link-font-weight: 500;
+  gap: 1.75rem;
+  flex-wrap: nowrap;
+  overflow-x: auto; /* many tabs on a phone: only the tab row scrolls, never the page */
+  scrollbar-width: none;
+}
+
+.nav-tabs .nav-link {
+  border: none;
+  border-radius: 0;
+  margin-bottom: 0;
+  padding: 0 0 0.25rem;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  background: none;
+}
+
+.nav-tabs .nav-link:hover {
+  border: none;
+}
+
+.nav-tabs .nav-link.active {
+  color: var(--color-text);
+  background: none;
+  box-shadow: inset 0 -2px 0 var(--color-accent);
 }
 
 .nav-pills {
-  --bs-nav-pills-link-active-bg: var(--color-accent);
-  --bs-nav-pills-border-radius: var(--radius-pill);
+  --bs-nav-pills-link-active-bg: var(--color-ink);
+  --bs-nav-pills-border-radius: var(--radius-sm);
   --bs-nav-link-color: var(--color-muted);
   --bs-nav-link-hover-color: var(--color-text);
-  --bs-nav-link-font-weight: 600;
+  --bs-nav-link-font-weight: 500;
 }
 
-/* ---------- Progress bars: grey track, blue bar ---------- */
+/* ---------- Progress bars: thin, grey track, blue bar ---------- */
 .progress {
-  --bs-progress-bg: var(--color-border);
+  --bs-progress-height: 8px;
+  --bs-progress-bg: var(--color-surface-sunk);
   --bs-progress-bar-bg: var(--color-accent);
-  --bs-progress-border-radius: var(--radius-pill);
+  --bs-progress-border-radius: 2px;
 }
 
-/* ---------- Pagination, list groups, cards (if a module uses them) ---------- */
+/* ---------- List groups and Bootstrap cards (if a module uses them) ---------- */
 .list-group {
   --bs-list-group-bg: var(--color-surface);
   --bs-list-group-border-color: var(--color-border);
@@ -518,26 +623,65 @@ textarea.form-control {
 }
 
 /* ========== 3. Base + helpers ========== */
+/* Bootstrap scrolls smoothly; keyboard focus and "Skip to content" should land at once */
+:root {
+  scroll-behavior: auto;
+}
+
 body {
   background-color: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-family);
-  font-size: 15px; /* readable body text (style guide) */
+  font-size: 1rem; /* 16px: text people read */
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'tnum' 0;
 }
 
+/* Titles: the serif. h5 / h6 are small UI headings (card names): they stay in the sans. */
 h1,
 h2,
 h3,
 h4,
-h5,
-h6 {
-  font-weight: 700;
+.h1,
+.h2,
+.h3,
+.h4 {
+  font-family: var(--font-display);
+  font-weight: 500;
   letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+h5,
+h6,
+.h5,
+.h6 {
+  font-family: var(--font-family);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+/* No single short word alone on the last line of a paragraph */
+p,
+li,
+.page-header__subtitle {
+  text-wrap: pretty;
 }
 
 a {
-  text-underline-offset: 2px;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+small,
+.small {
+  font-size: 0.875rem; /* 14px: the smallest text for meta lines */
+}
+
+/* Numbers that line up (grades, times, counts) */
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 .text-accent {
@@ -548,7 +692,7 @@ a {
   color: var(--color-muted);
 }
 
-/* Bootstrap's text-warning would be light amber on white (2.3:1): use the dark warning text */
+/* Bootstrap's text-warning would be light amber on white: use the dark warning text */
 .text-warning {
   color: var(--color-warning) !important;
 }
@@ -561,30 +705,53 @@ a {
   color: var(--color-success);
 }
 
-/* Small uppercase label ("SECTION LABEL" in the style guide) */
+/* Small label above a title or a group (sentence case, never tracked capitals) */
 .section-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--color-muted);
 }
 
-/* A white card with a border. Use it for any box. */
+/* A white card with a 1px line. Use it for any box. */
 .card-surface {
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  padding: 1.25rem;
+  padding: 1.5rem;
 }
 
-/* Bigger card (dashboard hero, big panels) */
+/* Bigger card (big panels) */
 .card-surface--lg {
   border-radius: var(--radius-lg);
   padding: 1.5rem;
 }
 
-/* Title at the top of a card + optional link on the right ("See all →") */
+@media (max-width: 575.98px) {
+  .card-surface,
+  .card-surface--lg {
+    padding: 1.1rem;
+  }
+}
+
+/* A card that is a link: it lifts 2px on hover */
+a.card-surface,
+.card-surface--link {
+  display: block;
+  color: var(--color-text);
+  text-decoration: none;
+  transition:
+    transform var(--speed) var(--ease),
+    border-color var(--speed) var(--ease);
+}
+
+a.card-surface:hover,
+.card-surface--link:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-border-strong);
+  color: var(--color-text);
+}
+
+/* Title at the top of a card + optional link on the right ("See all") */
 .card-title-row {
   display: flex;
   justify-content: space-between;
@@ -593,27 +760,73 @@ a {
   margin-bottom: 1rem;
 }
 
-.card-title-row h3 {
-  font-size: 1.05rem;
-  font-weight: 700;
+.card-title-row h2 {
+  font-size: var(--t-h2);
   margin: 0;
 }
 
+/* Standalone links ("See all", "Open schedule"): a 44px tap target, the text stays small */
 .card-link {
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 500;
   white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
 }
 
 .card-link:hover {
-  text-decoration: underline;
+  text-decoration-color: currentColor;
 }
 
-/* Keyboard focus is always visible */
-:focus-visible {
-  outline: 2px solid var(--color-accent);
+/* Keyboard focus is always visible: a 2px blue ring that never animates.
+   Bootstrap sets "outline: 0" on buttons, tabs and a few fields and draws a soft glow instead:
+   !important puts our ring back on every one of them. */
+:focus-visible,
+.btn:focus-visible,
+.nav-link:focus-visible,
+.form-control-plaintext:focus-visible,
+.form-range:focus-visible {
+  outline: 2px solid var(--color-accent) !important;
   outline-offset: 2px;
+}
+
+/* "Skip to content": the first thing the Tab key reaches; hidden until it is focused */
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -100px;
+  z-index: 100;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-ink);
+  color: #ffffff;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+  color: #ffffff;
+}
+
+/* "Reduce motion" in the system settings: nothing moves */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+
+  .btn:active:not(:disabled),
+  a.card-surface:hover,
+  .card-surface--link:hover {
+    transform: none;
+  }
 }
 
 /* ========== 4. Layout ========== */
@@ -625,7 +838,8 @@ a {
 .app-layout__sidebar {
   width: var(--sidebar-width);
   flex-shrink: 0; /* never squeeze the sidebar */
-  background-color: var(--color-ink);
+  background-color: var(--color-bg);
+  border-right: 1px solid var(--color-border);
   position: sticky; /* stays in place while the page scrolls */
   top: 0;
   height: 100vh;
@@ -641,216 +855,255 @@ a {
 
 .app-layout__content {
   flex: 1;
-  padding: 0.5rem 1.75rem 2rem;
+  padding: 2rem 2.5rem 3rem;
   width: 100%;
   max-width: 1280px;
 }
 
-@media (max-width: 767.98px) {
+@media (max-width: 991.98px) {
   .app-layout__content {
-    padding: 1rem 1rem calc(var(--bottomnav-height) + 1.5rem); /* room for the bottom nav */
+    padding: 1.5rem 1.5rem 2.5rem;
   }
 }
 
-/* ---------- Sidebar (dark ink) ---------- */
+@media (max-width: 767.98px) {
+  .app-layout__content {
+    padding: 1.25rem 1rem calc(var(--bottomnav-height) + 1.5rem); /* room for the bottom nav */
+  }
+}
+
+/* ---------- The logo: an ink square with a serif "S" and a lime line (MedTech's color) ---------- */
+.app-logo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  background-color: var(--color-ink);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.35rem;
+  line-height: 1;
+  border-radius: var(--radius-sm);
+}
+
+.app-logo::after {
+  content: '';
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 6px;
+  height: 2px;
+  background-color: var(--color-lime);
+}
+
+/* ---------- Sidebar (paper, a 1px line on its right) ---------- */
 .sidebar {
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 1.5rem;
   min-height: 100%;
-  padding: 1.25rem 0.85rem;
-  color: var(--color-on-ink);
+  padding: 1.25rem 0.85rem 1.5rem;
+  color: var(--color-text);
 }
 
 .sidebar__brand {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0 0.4rem 0.4rem;
-  color: var(--color-on-ink);
+  gap: 0.7rem;
+  min-height: 44px;
+  padding: 0 0.6rem;
+  color: var(--color-text);
   text-decoration: none;
 }
 
 .sidebar__brand:hover {
-  color: var(--color-on-ink);
+  color: var(--color-text);
 }
 
 .sidebar__brand-name {
-  font-size: 1.1rem;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 500;
   line-height: 1.1;
+  letter-spacing: -0.01em;
 }
 
 .sidebar__brand-sub {
-  font-size: 0.72rem;
-  color: var(--color-on-ink-muted);
-}
-
-/* "+" of Journey+ in lime (a small highlight) */
-.brand-plus {
-  color: var(--color-lime-light);
-}
-
-/* Lime square logo with ink letters */
-.app-logo {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  background-color: var(--color-lime);
-  color: var(--color-ink);
-  font-weight: 800;
-  font-size: 0.75rem;
-  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  color: var(--color-muted);
 }
 
 .sidebar__group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .sidebar__group-title {
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-on-ink-muted);
-  padding: 0 0.7rem 0.35rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-muted);
+  padding: 0 0.6rem 0.3rem;
 }
 
 .sidebar__link {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.7rem;
-  min-height: 40px;
-  padding: 0.5rem 0.7rem;
+  min-height: 44px;
+  padding: 0.5rem 0.6rem;
   border-radius: var(--radius-sm);
-  color: #d5dde6;
+  color: var(--color-ink-soft);
   text-decoration: none;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-weight: 500;
+  transition: background-color var(--speed) var(--ease);
+}
+
+.sidebar__link svg {
+  color: var(--color-muted);
 }
 
 .sidebar__link:hover {
-  background-color: rgba(255, 255, 255, 0.06);
-  color: var(--color-on-ink);
+  background-color: var(--color-surface-hover);
+  color: var(--color-text);
 }
 
-/* NavLink adds the "active" class on the current page */
+/* NavLink adds the "active" class on the current page: darker row + a 2px blue bar on the left */
 .sidebar__link.active {
-  background-color: rgba(255, 255, 255, 0.1);
-  color: var(--color-on-ink);
-  font-weight: 700;
+  background-color: var(--color-surface-sunk);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.sidebar__link.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  background-color: var(--color-accent);
 }
 
 .sidebar__link.active svg {
-  color: var(--color-lime-light); /* active nav icon = lime */
+  color: var(--color-text);
 }
 
 .sidebar__link-label {
   flex: 1;
 }
 
-/* Small badge on the right of a link (number of pending requests, "!" for absences) */
+/* Count on the right of a link (pending requests) or "!" (absence alert) */
 .sidebar__badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 20px;
-  height: 20px;
+  min-width: 22px;
+  height: 22px;
   padding: 0 6px;
-  border-radius: var(--radius-pill);
-  font-size: 0.7rem;
-  font-weight: 800;
-  background-color: var(--color-warning-solid);
-  color: var(--color-ink);
+  border-radius: 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background-color: var(--color-ink);
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
 }
 
 .sidebar__badge--danger {
   background-color: var(--color-danger);
-  color: #ffffff;
 }
 
-/* Help card at the bottom (margin-top: auto pushes it down) */
-.sidebar__help {
+/* Who is logged in, at the bottom of the menu */
+.sidebar__foot {
   margin-top: auto;
-  background-color: rgba(255, 255, 255, 0.06);
-  border-radius: var(--radius);
-  padding: 0.9rem;
-  font-size: 0.8rem;
-  color: var(--color-on-ink-muted);
+  padding: 1rem 0.6rem 0;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.875rem;
+  color: var(--color-muted);
 }
 
-.sidebar__help strong {
-  display: block;
-  color: var(--color-on-ink);
-  font-size: 0.85rem;
-  margin-bottom: 0.2rem;
-}
-
-.sidebar__help a {
-  color: var(--color-lime-light);
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.sidebar__help a:hover {
-  text-decoration: underline;
-}
-
-/* Mobile menu (Offcanvas) = same dark sidebar */
-.mobile-menu {
-  --bs-offcanvas-width: 280px;
-  --bs-offcanvas-bg: var(--color-ink);
-  --bs-offcanvas-color: var(--color-on-ink);
+/* Phone menu ("More"): the same menu, full screen, big rows */
+.mobile-menu.offcanvas {
+  --bs-offcanvas-width: 100%;
+  --bs-offcanvas-bg: var(--color-bg);
+  --bs-offcanvas-color: var(--color-text);
   border-right: none !important;
 }
 
 .mobile-menu .offcanvas-header {
-  padding: 0.75rem 0.75rem 0;
+  padding: 0.5rem 1rem 0;
   justify-content: flex-end;
 }
 
-/* ---------- Top bar ---------- */
+.mobile-menu .sidebar {
+  padding-top: 0;
+}
+
+.mobile-menu .sidebar__link {
+  min-height: 56px;
+  font-size: 1rem;
+}
+
+/* ---------- Top bar: paper, a 1px line under it, no shadow ---------- */
 .topbar {
   height: var(--topbar-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0 1.75rem;
+  padding: 0 2.5rem;
   background-color: var(--color-bg);
+  border-bottom: 1px solid var(--color-border);
   position: sticky;
   top: 0;
   z-index: 10;
 }
 
+@media (max-width: 991.98px) {
+  .topbar {
+    padding: 0 1.5rem;
+  }
+}
+
 .topbar__brand {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  color: var(--color-on-ink);
-  font-weight: 800;
-  font-size: 1.05rem;
+  gap: 0.55rem;
+  min-height: 44px;
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.2rem;
   text-decoration: none;
 }
 
+.topbar__brand:hover {
+  color: var(--color-text);
+}
+
 .topbar__brand .app-logo {
-  width: 34px;
-  height: 34px;
-  font-size: 0.65rem;
+  width: 32px;
+  height: 32px;
+  font-size: 1.15rem;
+}
+
+.topbar__brand .app-logo::after {
+  bottom: 5px;
 }
 
 .topbar__right {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
 }
 
-/* White square button (bell) */
+/* Square button with a line (bell) */
 .topbar__icon-btn {
   position: relative;
   display: inline-flex;
@@ -862,22 +1115,23 @@ a {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   color: var(--color-text);
+  transition: border-color var(--speed) var(--ease);
 }
 
 .topbar__icon-btn:hover {
-  border-color: #cfd7e0;
+  border-color: var(--color-border-strong);
 }
 
 /* Red dot on the bell when there are unread notifications */
 .topbar__dot {
   position: absolute;
-  top: 9px;
-  right: 10px;
-  width: 9px;
-  height: 9px;
+  top: 10px;
+  right: 11px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background-color: var(--color-danger-solid);
-  border: 2px solid var(--color-surface);
+  box-shadow: 0 0 0 2px var(--color-surface);
 }
 
 /* User button: initials + name + role */
@@ -886,32 +1140,33 @@ a {
   align-items: center;
   gap: 0.6rem;
   min-height: 44px;
-  padding: 0.3rem 0.75rem 0.3rem 0.3rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   color: var(--color-text);
   text-align: left;
+  transition: border-color var(--speed) var(--ease);
 }
 
 .topbar__user:hover {
-  border-color: #cfd7e0;
+  border-color: var(--color-border-strong);
 }
 
 .topbar__user-name {
   display: block;
-  font-weight: 700;
-  font-size: 0.85rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
   line-height: 1.2;
 }
 
 .topbar__user-role {
   display: block;
-  font-size: 0.72rem;
+  font-size: 0.8125rem;
   color: var(--color-muted);
 }
 
-/* Initials in a blue square */
+/* Initials on a paper square */
 .avatar {
   display: inline-flex;
   align-items: center;
@@ -919,11 +1174,11 @@ a {
   flex-shrink: 0;
   width: 34px;
   height: 34px;
-  border-radius: 8px;
-  background-color: var(--color-accent);
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.8rem;
+  border-radius: 6px;
+  background-color: var(--color-surface-sunk);
+  color: var(--color-text);
+  font-weight: 600;
+  font-size: 0.875rem;
 }
 
 /* hide the little arrow Bootstrap adds to dropdown toggles */
@@ -931,30 +1186,17 @@ a {
   display: none;
 }
 
-/* Phones: the top bar becomes dark (logo left, bell + avatar right) */
+/* Phones: logo left, bell + initials right (same light bar) */
 @media (max-width: 767.98px) {
   .topbar {
     height: 60px;
     padding: 0 1rem;
-    background-color: var(--color-ink);
-  }
-
-  .topbar__icon-btn,
-  .topbar__user {
-    background-color: var(--color-ink-soft);
-    border-color: var(--color-ink-soft);
-    color: var(--color-on-ink);
   }
 
   .topbar__user {
     padding: 0;
-    min-height: 44px;
     width: 44px;
     justify-content: center;
-  }
-
-  .topbar__dot {
-    border-color: var(--color-ink-soft);
   }
 }
 
@@ -962,7 +1204,7 @@ a {
 .search {
   position: relative;
   width: 100%;
-  max-width: 340px;
+  max-width: 360px;
 }
 
 .search__icon {
@@ -974,8 +1216,13 @@ a {
   pointer-events: none; /* clicks go to the input under it */
 }
 
-.search__input {
+.search__input.form-control {
   padding-left: 2.4rem;
+  border-color: var(--color-border);
+}
+
+.search__input.form-control:focus {
+  border-color: var(--color-accent);
 }
 
 .search__results {
@@ -985,12 +1232,12 @@ a {
   right: 0;
   z-index: 20;
   margin: 0;
-  padding: 0.4rem;
+  padding: 0.35rem;
   list-style: none;
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius);
-  box-shadow: 0 8px 24px rgba(14, 27, 42, 0.08);
+  box-shadow: 0 6px 20px rgba(28, 27, 24, 0.08);
   max-height: 360px;
   overflow-y: auto;
 }
@@ -998,24 +1245,26 @@ a {
 .search__result {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 0.75rem;
   width: 100%;
-  padding: 0.55rem 0.75rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
   border: none;
   border-radius: var(--radius-sm);
   background: none;
   color: var(--color-text);
   text-align: left;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
 }
 
 .search__result:hover,
 .search__result--active {
-  background-color: var(--color-accent-soft);
+  background-color: var(--color-surface-hover);
 }
 
 .search__result-kind {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--color-muted);
   white-space: nowrap;
 }
@@ -1023,7 +1272,7 @@ a {
 .search__empty {
   padding: 0.6rem 0.75rem;
   color: var(--color-muted);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
 }
 
 /* ---------- Bottom navigation (phones only) ---------- */
@@ -1036,35 +1285,48 @@ a {
   display: flex;
   height: calc(var(--bottomnav-height) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom); /* iPhone home bar */
-  background-color: var(--color-surface);
+  background-color: var(--color-bg);
   border-top: 1px solid var(--color-border);
 }
 
 .bottom-nav__item {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
   border: none;
   background: none;
   color: var(--color-muted);
-  font-size: 0.7rem;
-  font-weight: 600;
+  font-size: 0.8125rem;
+  font-weight: 500;
   text-decoration: none;
 }
 
+/* The current tab: ink + a 2px blue bar at the top */
 .bottom-nav__item.active {
-  color: var(--color-accent);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.bottom-nav__item.active::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 28%;
+  right: 28%;
+  height: 2px;
+  background-color: var(--color-accent);
 }
 
 /* ---------- Notification dropdown ---------- */
 .notif-menu {
-  width: 360px;
+  width: 380px;
   max-width: calc(100vw - 1.5rem);
-  max-height: 440px;
+  max-height: 460px;
   overflow-y: auto;
   padding: 0;
 }
@@ -1073,7 +1335,8 @@ a {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0.85rem 1rem;
+  min-height: 52px;
+  padding: 0.5rem 1rem;
   border-bottom: 1px solid var(--color-border);
   position: sticky;
   top: 0;
@@ -1088,10 +1351,11 @@ a {
 }
 
 .notif-item {
+  display: block;
   white-space: normal; /* allow long messages to wrap */
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--color-border);
-  border-left: 3px solid transparent;
+  border-left: 2px solid transparent;
   border-radius: 0;
   cursor: pointer;
 }
@@ -1102,22 +1366,22 @@ a {
 }
 
 .notif-item__title {
-  font-weight: 700;
-  font-size: 0.9rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
 }
 
 .notif-item__message {
-  font-size: 0.85rem;
-  color: var(--color-muted);
+  font-size: 0.9375rem;
+  color: var(--color-ink-soft);
 }
 
 .notif-item__date {
-  font-size: 0.75rem;
+  font-size: 0.8125rem;
   color: var(--color-muted);
   margin-top: 0.2rem;
 }
 
-/* ---------- Toasts: white card with a colored stripe on the left ---------- */
+/* ---------- Toasts: white card, a colored line on the left ---------- */
 .toast-area {
   z-index: 2000; /* above modals */
 }
@@ -1132,14 +1396,14 @@ a {
   background-color: var(--color-surface);
   color: var(--color-text);
   border: 1px solid var(--color-border);
-  border-left: 5px solid var(--color-accent);
+  border-left: 3px solid var(--color-accent);
   border-radius: var(--radius-sm);
-  box-shadow: 0 8px 24px rgba(14, 27, 42, 0.1);
-  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(28, 27, 24, 0.08);
+  font-weight: 500;
 }
 
 .app-toast--success {
-  border-left-color: var(--color-lime);
+  border-left-color: var(--color-success-solid);
 }
 
 .app-toast--warning {
@@ -1156,20 +1420,23 @@ a {
   flex-wrap: wrap; /* buttons go under the title on small screens */
   justify-content: space-between;
   align-items: flex-end;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
+  gap: 1rem 1.5rem;
+  margin-bottom: 2rem;
 }
 
 .page-header__title {
-  font-size: 1.75rem;
-  font-weight: 800;
+  font-size: var(--t-h1);
+  font-weight: 500;
   letter-spacing: -0.02em;
+  line-height: 1.1;
   margin: 0;
 }
 
 .page-header__subtitle {
+  text-wrap: pretty;
   color: var(--color-muted);
-  margin: 0.3rem 0 0;
+  margin: 0.5rem 0 0;
+  max-width: 62ch; /* short lines are easier to read */
 }
 
 .page-header__actions {
@@ -1179,8 +1446,12 @@ a {
 }
 
 @media (max-width: 575.98px) {
+  .page-header {
+    margin-bottom: 1.5rem;
+  }
+
   .page-header__title {
-    font-size: 1.45rem;
+    font-size: 2rem;
   }
 
   /* full-width buttons are easier to tap on a phone */
@@ -1190,84 +1461,62 @@ a {
   }
 }
 
-/* ---------- Stat card: title + icon on top, big number, one-line caption ---------- */
+/* ---------- Stat figure: a rule on top, a label, a big serif number, one caption ----------
+   Side by side, the figures read like the totals row of a printed report. */
 .stat-card {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.2rem;
   height: 100%;
+  padding-top: 0.85rem;
+  border-top: 2px solid var(--color-ink);
   color: var(--color-text);
   text-decoration: none;
 }
 
-a.stat-card:hover {
-  border-color: #cfd7e0;
-  color: var(--color-text);
+a.stat-card {
+  transition: border-color var(--speed) var(--ease);
 }
 
-.stat-card__top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 0.5rem;
+a.stat-card:hover {
+  color: var(--color-text);
+  border-top-color: var(--color-accent);
+}
+
+a.stat-card:hover .stat-card__label {
+  color: var(--color-accent);
+  text-decoration: underline;
 }
 
 .stat-card__label {
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.9375rem;
+  font-weight: 500;
   color: var(--color-muted);
-}
-
-/* The icon in a small soft colored square */
-.stat-card__icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  flex-shrink: 0;
-}
-
-.stat-card__icon--accent {
-  background-color: var(--color-accent-soft);
-  color: var(--color-accent);
-}
-
-.stat-card__icon--success {
-  background-color: var(--color-success-soft);
-  color: var(--color-success);
-}
-
-.stat-card__icon--warning {
-  background-color: var(--color-warning-soft);
-  color: var(--color-warning);
-}
-
-.stat-card__icon--danger {
-  background-color: var(--color-danger-soft);
-  color: var(--color-danger);
 }
 
 .stat-card__value {
-  font-size: 1.85rem;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: var(--t-h2); /* figures: the section-title size (one figure size everywhere) */
+  font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .stat-card__value small {
+  font-family: var(--font-family);
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--color-muted);
+  letter-spacing: 0;
 }
 
 .stat-card__caption {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--color-muted);
 }
 
-/* Phones: the caption keeps to 2 lines ("…" after) so the cards stay small */
+/* Phones: the caption keeps to 2 lines ("…" after) so the figures stay small */
 @media (max-width: 575.98px) {
   .stat-card__caption {
     display: -webkit-box;
@@ -1276,49 +1525,65 @@ a.stat-card:hover {
     overflow: hidden;
   }
 
-  .stat-card__value {
-    font-size: 1.6rem;
-  }
 }
 
 .stat-card__caption--danger {
   color: var(--color-danger);
-  font-weight: 600;
+  font-weight: 500;
 }
 
-/* ---------- Status pill (StatusBadge) ---------- */
+/* ---------- Status (StatusBadge): a colored dot + the word in ink ---------- */
 .status-pill {
   display: inline-flex;
   align-items: center;
-  padding: 0.25rem 0.65rem;
-  border-radius: var(--radius-pill);
-  font-size: 0.75rem;
-  font-weight: 700;
+  gap: 0.45rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text);
   white-space: nowrap;
 }
 
+.status-pill::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background-color: var(--dot, var(--color-neutral-solid));
+}
+
 .status-pill--warning {
-  background-color: var(--color-warning-soft);
-  color: var(--color-warning);
+  --dot: var(--color-warning-solid);
 }
 
 .status-pill--info {
-  background-color: var(--color-accent-soft);
-  color: var(--color-accent-hover);
+  --dot: var(--color-accent);
 }
 
 .status-pill--success {
-  background-color: var(--color-success-soft);
-  color: var(--color-success);
+  --dot: var(--color-success-solid);
 }
 
 .status-pill--danger {
-  background-color: var(--color-danger-soft);
-  color: var(--color-danger);
+  --dot: var(--color-danger-solid);
 }
 
 .status-pill--neutral {
-  background-color: #eef1f4;
+  --dot: var(--color-neutral-solid);
+  color: var(--color-muted);
+}
+
+/* ---------- Filter field (FilterField.jsx): a small visible label above a filter ---------- */
+.filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.filter-field__label {
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--color-muted);
 }
 
@@ -1328,19 +1593,22 @@ a.stat-card:hover {
   flex-direction: column;
   align-items: center;
   text-align: center;
-  padding: 2.5rem 1.25rem;
+  padding: 3rem 1.5rem;
 }
 
 .empty-state__icon {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 64px;
-  height: 64px;
-  margin-bottom: 1rem;
-  border-radius: var(--radius);
-  background-color: var(--color-accent-soft);
-  color: var(--color-accent);
+  margin-bottom: 0.75rem;
+  color: var(--color-muted);
+}
+
+.empty-state__title {
+  font-size: var(--t-h2);
+  margin-bottom: 0.5rem;
+}
+
+.empty-state p {
+  max-width: 52ch;
 }
 
 .placeholder-list {
@@ -1357,7 +1625,7 @@ a.stat-card:hover {
 
 /* old class kept for components that still use it */
 .status-badge {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .loading-spinner {
@@ -1366,6 +1634,7 @@ a.stat-card:hover {
   justify-content: center;
   gap: 0.75rem;
   padding: 2rem;
+  color: var(--color-muted);
 }
 
 .loading-spinner--full {
@@ -1376,41 +1645,60 @@ a.stat-card:hover {
   padding-top: 2rem;
 }
 
-/* ========== 6. Login and Sign up pages ========== */
+/* ========== 6. Login and Sign up pages ==========
+   Desktop: [ the form on paper ][ the MedTech blue band with the university's name ]
+   Phone:   the form only, with the logo above it. */
 .login-page {
   min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
   background-color: var(--color-bg);
+}
+
+.login-page__main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 3rem 1.5rem;
 }
 
 .login-card {
   width: 100%;
-  max-width: 440px;
-  padding: 2rem;
-  border-radius: var(--radius-lg);
+  max-width: 420px;
+  margin: 0 auto;
 }
 
-@media (max-width: 575.98px) {
-  .login-card {
-    padding: 1.5rem 1.25rem;
-  }
+.login-card--wide {
+  max-width: 520px; /* sign up: first name + last name side by side */
 }
 
-.login-card__logo {
-  width: 56px;
-  height: 56px;
-  font-size: 0.95rem;
-  margin-bottom: 0.75rem;
+.login-card__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 2.5rem;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 500;
+}
+
+.login-card__title {
+  font-size: 2.5rem;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.5rem;
+}
+
+.login-card__lead {
+  color: var(--color-muted);
+  margin: 0 0 2rem;
 }
 
 /* "No account? Sign up" / "Already have an account? Log in" line under the form */
 .auth-switch {
-  margin: 1.5rem 0 0;
-  text-align: center;
-  font-size: 0.9rem;
+  margin: 1.75rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border);
+  font-size: 0.9375rem;
   color: var(--color-muted);
 }
 
@@ -1418,9 +1706,70 @@ a.stat-card:hover {
   font-weight: 600;
 }
 
-/* Sign up card is a bit wider: first name + last name sit side by side */
-.login-card--wide {
-  max-width: 520px;
+/* The blue band (AuthAside.jsx): the one place with a colored ground */
+.auth-aside {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: 3rem;
+  background-color: var(--color-accent);
+  color: #ffffff;
+}
+
+.auth-aside__top {
+  font-size: 0.9375rem;
+  color: #d8e6ef; /* 5.6:1 on the blue */
+}
+
+.auth-aside__title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  color: #ffffff;
+  font-size: clamp(2.25rem, 3.4vw, 3.5rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  max-width: 14ch;
+  margin: 0;
+}
+
+.auth-aside__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-width: 40ch;
+}
+
+.auth-aside__list li {
+  text-wrap: pretty; /* no single word alone on the last line */
+  padding: 0.85rem 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.3);
+  font-size: 1.0625rem;
+}
+
+@media (max-width: 991.98px) {
+  .login-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .auth-aside {
+    display: none; /* phones and tablets: the form alone */
+  }
+}
+
+@media (max-width: 575.98px) {
+  .login-page__main {
+    justify-content: flex-start;
+    padding: 2rem 1rem;
+  }
+
+  .login-card__brand {
+    margin-bottom: 2rem;
+  }
+
+  .login-card__title {
+    font-size: 2rem;
+  }
 }
 
 /* ========== 7. Agenda list ("Coming up", Schedule page) ========== */
@@ -1433,8 +1782,8 @@ a.stat-card:hover {
 .agenda__item {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  padding: 0.75rem 0;
+  gap: 1rem;
+  padding: 0.85rem 0;
   border-bottom: 1px solid var(--color-border);
 }
 
@@ -1442,35 +1791,40 @@ a.stat-card:hover {
   border-bottom: none;
 }
 
+/* The date: a small printed "tear-off calendar" block */
 .agenda__date {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 44px;
-  height: 46px;
+  width: 48px;
+  height: 52px;
+  border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-sm);
-  background-color: var(--color-accent-soft);
-  color: var(--color-accent-hover);
+  background-color: var(--color-surface);
+  color: var(--color-text);
   line-height: 1;
 }
 
+/* Exams: the one dark date block */
 .agenda__date--dark {
   background-color: var(--color-ink);
+  border-color: var(--color-ink);
   color: #ffffff;
 }
 
 .agenda__day {
-  font-weight: 800;
-  font-size: 1.05rem;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 1.15rem;
+  font-variant-numeric: lining-nums;
 }
 
 .agenda__month {
-  font-size: 0.62rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  margin-top: 2px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  margin-top: 3px;
 }
 
 .agenda__text {
@@ -1479,12 +1833,12 @@ a.stat-card:hover {
 }
 
 .agenda__title {
-  font-weight: 700;
-  font-size: 0.9rem;
+  font-weight: 600;
+  font-size: 1rem;
 }
 
 .agenda__details {
-  font-size: 0.8rem;
+  font-size: 1rem;
   color: var(--color-muted);
 }
 
@@ -1494,4 +1848,12 @@ a.stat-card:hover {
   margin: 15vh auto 0;
   padding: 2rem;
   text-align: center;
+}
+
+/* Bootstrap's bold helpers: our fonts stop at 600 (no fake bold) */
+.fw-bold,
+.fw-semibold,
+strong,
+b {
+  font-weight: 600 !important;
 }

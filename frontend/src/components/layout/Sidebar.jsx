@@ -1,5 +1,5 @@
 // Sidebar.jsx
-// The dark menu on the left. Shows only the links the current user's role can open,
+// The menu on the left (paper background, a 2px blue bar on the current page). Shows only the links the current user's role can open,
 // grouped by section (Campus / Administration / Academics), with small badges.
 // Used twice by AppLayout: fixed on desktop, inside an Offcanvas on phones.
 // Props:
@@ -22,11 +22,11 @@ function Sidebar({ badges = {}, onNavigate }) {
   return (
     <nav className="sidebar" aria-label="Main menu">
       <Link to="/" className="sidebar__brand" onClick={onNavigate}>
-        <span className="app-logo">SMU</span>
+        <span className="app-logo" aria-hidden="true">
+          S
+        </span>
         <span>
-          <span className="sidebar__brand-name d-block">
-            Journey<span className="brand-plus">+</span>
-          </span>
+          <span className="sidebar__brand-name d-block">SMU Journey+</span>
           <span className="sidebar__brand-sub">MedTech campus services</span>
         </span>
       </Link>
@@ -61,18 +61,6 @@ function Sidebar({ badges = {}, onNavigate }) {
           })}
         </div>
       ))}
-
-      <div className="sidebar__help">
-        <strong>Need help?</strong>
-        Questions about a document or an absence? Send a request to the administration.
-        {hasRole('student') && (
-          <div className="mt-2">
-            <Link to="/requests" onClick={onNavigate}>
-              Open my requests →
-            </Link>
-          </div>
-        )}
-      </div>
     </nav>
   );
 }

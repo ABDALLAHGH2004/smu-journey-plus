@@ -14,9 +14,9 @@ function NewsPreview({ news, wide = false }) {
     // h-100 (same height as the card next to it) only when it shares a row
     <section className={`card-surface card-surface--lg ${wide ? '' : 'h-100'}`}>
       <div className="card-title-row">
-        <h3>Campus news</h3>
+        <h2>Campus news</h2>
         <Link to="/news" className="card-link">
-          See all →
+          See all
         </Link>
       </div>
       {news.length === 0 ? (

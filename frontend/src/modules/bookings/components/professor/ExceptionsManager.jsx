@@ -70,7 +70,7 @@ function ExceptionsManager({ exceptions, onAdd, onRemove }) {
         </Form.Text>
       </Form>
 
-      <h3 className="bk-section-title">Upcoming days off</h3>
+      <h2 className="bk-section-title">Upcoming days off</h2>
       {upcoming.length === 0 && <p className="text-muted-custom mb-0">None.</p>}
       {upcoming.map((e) => (
         <div key={e.date} className="bk-exception">

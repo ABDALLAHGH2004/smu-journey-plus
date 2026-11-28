@@ -55,7 +55,7 @@ function AdminDashboard({ user }) {
   if (proofsToReview) waitingParts.push(plural(proofsToReview, 'absence proof'));
   if (foundWaiting) waitingParts.push(plural(foundWaiting, 'found item'));
   const summary =
-    waitingParts.length > 0 ? `${joinWithAnd(waitingParts)} waiting for you.` : 'Nothing is waiting for you. Well done!';
+    waitingParts.length > 0 ? `${joinWithAnd(waitingParts)} waiting for you.` : 'Nothing is waiting for you.';
 
   const chartRows = REQUEST_STATUSES.map((s) => {
     const count = requestsByStatus[s.value];
@@ -63,7 +63,7 @@ function AdminDashboard({ user }) {
   });
   const maxCount = Math.max(1, ...chartRows.map((row) => row.value)); // at least 1 (no division by 0)
 
-  // Rows of the dark "Waiting for you" card
+  // Rows of the "Waiting for you" panel
   const toDo = [
     { label: 'New requests', value: newRequests, to: '/requests' },
     { label: 'Absence proofs', value: proofsToReview, to: '/absences' },
@@ -85,7 +85,6 @@ function AdminDashboard({ user }) {
                 <Link to={row.to} className="dash-todo__row">
                   <span className="dash-todo__value">{row.value}</span>
                   <span className="dash-todo__label">{row.label}</span>
-                  <span aria-hidden="true">→</span>
                 </Link>
               </li>
             ))}
@@ -93,7 +92,7 @@ function AdminDashboard({ user }) {
         </section>
       </div>
 
-      <Row xs={2} lg={4} className="g-3 mb-3">
+      <Row xs={2} lg={4} className="g-4 mb-4">
         <Col>
           <StatCard
             label="Users"
@@ -142,11 +141,11 @@ function AdminDashboard({ user }) {
           <section className="card-surface card-surface--lg h-100">
             <div className="card-title-row">
               <div>
-                <h3>Requests by status</h3>
+                <h2>Requests by status</h2>
                 <div className="dash-small">All document requests</div>
               </div>
               <Link to="/requests" className="card-link">
-                Open the queue →
+                Open the queue
               </Link>
             </div>
             <BarChart rows={chartRows} max={maxCount} ariaLabel="Number of document requests by status" />

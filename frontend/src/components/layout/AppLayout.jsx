@@ -2,9 +2,9 @@
 // The frame around every logged-in page: sidebar + top bar + the current page.
 // <Outlet /> is where React Router puts the page that matches the URL.
 //
-// Desktop (>= 768px): the dark sidebar is always visible on the left.
+// Desktop (>= 768px): the sidebar is always visible on the left.
 // Phone   (<  768px): no sidebar; a tab bar at the bottom (BottomNav). Its "More" button
-//                     opens the same sidebar in an Offcanvas (slide-in panel).
+//                     opens the same sidebar full screen in an Offcanvas.
 //
 // The sidebar badges (pending requests, absence alert) are computed here once
 // and given to both sidebars.
@@ -50,6 +50,11 @@ function AppLayout() {
 
   return (
     <div className="app-layout">
+      {/* Keyboard users jump over the menu straight to the page (see .skip-link in global.css) */}
+      <a href="#main-content" className="skip-link">
+        Skip to content
+      </a>
+
       {/* Desktop sidebar: hidden on phones with d-none, shown from md up with d-md-block */}
       <aside className="app-layout__sidebar d-none d-md-block">
         <Sidebar badges={badges} />
@@ -57,7 +62,8 @@ function AppLayout() {
 
       {/* Phone menu ("More" in the bottom bar) */}
       <Offcanvas show={showMobileMenu} onHide={() => setShowMobileMenu(false)} className="mobile-menu">
-        <Offcanvas.Header closeButton closeVariant="white" />
+        {/* full-screen menu on phones (see .mobile-menu in global.css) */}
+        <Offcanvas.Header closeButton closeLabel="Close the menu" />
         <Offcanvas.Body className="p-0">
           <Sidebar badges={badges} onNavigate={() => setShowMobileMenu(false)} />
         </Offcanvas.Body>
@@ -65,7 +71,7 @@ function AppLayout() {
 
       <div className="app-layout__main">
         <TopBar />
-        <main className="app-layout__content">
+        <main className="app-layout__content" id="main-content" tabIndex={-1}>
           <Outlet />
         </main>
       </div>

@@ -61,7 +61,7 @@ function NewsPage() {
         <Row xs={1} sm={2} xl={3} className="g-3">
           {news.map((item) => (
             <Col key={item.id}>
-              <NewsCard news={item} onDelete={isAdmin ? setToDelete : undefined} />
+              <NewsCard news={item} headingLevel={2} onDelete={isAdmin ? setToDelete : undefined} />
             </Col>
           ))}
         </Row>

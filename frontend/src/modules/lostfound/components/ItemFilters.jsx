@@ -8,6 +8,7 @@
 import { ButtonGroup, Button, Form, InputGroup } from 'react-bootstrap';
 import { Search } from 'react-bootstrap-icons';
 import { CATEGORIES, PLACES } from '../constants';
+import FilterField from '../../../components/FilterField';
 
 const TYPES = [
   { value: 'all', label: 'All' },
@@ -41,46 +42,50 @@ function ItemFilters({ filters, onChange }) {
       </div>
 
       <div className="lf-filters__row">
-        <InputGroup className="lf-filters__search">
-          <InputGroup.Text>
-            <Search />
-          </InputGroup.Text>
-          <Form.Control
-            placeholder="Search title or description…"
-            value={filters.search}
-            onChange={(e) => onChange('search', e.target.value)}
-            aria-label="Search"
-          />
-        </InputGroup>
+        <FilterField label="Search" htmlFor="lf-search" className="lf-filters__search">
+          <InputGroup>
+            <InputGroup.Text>
+              <Search />
+            </InputGroup.Text>
+            <Form.Control
+              id="lf-search"
+              placeholder="Search title or description…"
+              value={filters.search}
+              onChange={(e) => onChange('search', e.target.value)}
+            />
+          </InputGroup>
+        </FilterField>
 
         {/* value "" means "no filter" */}
-        <Form.Select
-          className="lf-filters__select"
-          value={filters.category}
-          onChange={(e) => onChange('category', e.target.value)}
-          aria-label="Category"
-        >
-          <option value="">All categories</option>
-          {CATEGORIES.map((c) => (
-            <option key={c.value} value={c.value}>
-              {c.label}
-            </option>
-          ))}
-        </Form.Select>
+        <FilterField label="Category" htmlFor="lf-category" className="lf-filters__select">
+          <Form.Select
+            value={filters.category}
+            onChange={(e) => onChange('category', e.target.value)}
+            id="lf-category"
+          >
+            <option value="">All categories</option>
+            {CATEGORIES.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </Form.Select>
+        </FilterField>
 
-        <Form.Select
-          className="lf-filters__select"
-          value={filters.place}
-          onChange={(e) => onChange('place', e.target.value)}
-          aria-label="Place"
-        >
-          <option value="">All places</option>
-          {PLACES.map((place) => (
-            <option key={place} value={place}>
-              {place}
-            </option>
-          ))}
-        </Form.Select>
+        <FilterField label="Place" htmlFor="lf-place" className="lf-filters__select">
+          <Form.Select
+            value={filters.place}
+            onChange={(e) => onChange('place', e.target.value)}
+            id="lf-place"
+          >
+            <option value="">All places</option>
+            {PLACES.map((place) => (
+              <option key={place} value={place}>
+                {place}
+              </option>
+            ))}
+          </Form.Select>
+        </FilterField>
       </div>
     </div>
   );

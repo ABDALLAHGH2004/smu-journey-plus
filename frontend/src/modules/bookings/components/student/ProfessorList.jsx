@@ -8,6 +8,7 @@ import { useState, useMemo } from 'react';
 import { Form, InputGroup, Row, Col } from 'react-bootstrap';
 import { Search, GeoAlt, PersonVideo3 } from 'react-bootstrap-icons';
 import EmptyState from '../../../../components/EmptyState';
+import FilterField from '../../../../components/FilterField';
 
 function ProfessorList({ professors, onSelect }) {
   const [search, setSearch] = useState('');
@@ -23,17 +24,19 @@ function ProfessorList({ professors, onSelect }) {
   return (
     <>
       <div className="bk-toolbar card-surface">
-        <InputGroup className="bk-toolbar__grow">
-          <InputGroup.Text>
-            <Search />
-          </InputGroup.Text>
-          <Form.Control
-            placeholder="Search a professor…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Search a professor"
-          />
-        </InputGroup>
+        <FilterField label="Professor" htmlFor="bk-prof-search" className="bk-toolbar__grow">
+          <InputGroup>
+            <InputGroup.Text>
+              <Search />
+            </InputGroup.Text>
+            <Form.Control
+              id="bk-prof-search"
+              placeholder="Search a professor…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </InputGroup>
+        </FilterField>
         <Form.Check
           type="switch"
           id="my-courses-only"

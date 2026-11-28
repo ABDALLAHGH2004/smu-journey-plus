@@ -81,7 +81,7 @@ function ReviewJustificationModal({ justification, studentName, onApprove, onRej
         </dl>
 
         {/* The proof: an image is shown here; a PDF opens in a new tab */}
-        <h6 className="mb-2">Proof</h6>
+        <h2 className="h6 mb-2">Proof</h2>
         {isImage && <img src={j.proof.data} alt={`Proof sent by ${studentName}`} className="rq-proof-preview" />}
         <div className="rq-proof-file">
           {!isImage && <FileEarmarkPdf size={20} />}

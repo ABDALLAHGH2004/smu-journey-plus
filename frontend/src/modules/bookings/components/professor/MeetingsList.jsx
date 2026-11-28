@@ -73,16 +73,16 @@ function MeetingsList({ meetings, onStatus, onCancel }) {
     <>
       {toMark.length > 0 && (
         <>
-          <h3 className="bk-section-title">To mark as done / no-show ({toMark.length})</h3>
+          <h2 className="bk-section-title">To mark as done / no-show ({toMark.length})</h2>
           {toMark.map(renderMeeting)}
         </>
       )}
 
-      <h3 className="bk-section-title">Upcoming ({upcoming.length})</h3>
+      <h2 className="bk-section-title">Upcoming ({upcoming.length})</h2>
       {upcoming.length === 0 && <p className="text-muted-custom">No upcoming meeting.</p>}
       {upcoming.map(renderMeeting)}
 
-      <h3 className="bk-section-title">History ({history.length})</h3>
+      <h2 className="bk-section-title">History ({history.length})</h2>
       {history.length === 0 && <p className="text-muted-custom">Nothing yet.</p>}
       {history.map(renderMeeting)}
     </>

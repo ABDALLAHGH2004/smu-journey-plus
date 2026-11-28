@@ -1,6 +1,5 @@
 // NextExamHero.jsx
-// The dark card next to the greeting: the next exam with a live countdown.
-// (On phones it becomes a white floating card, see dashboard.css.)
+// The panel next to the greeting: the next exam with a live countdown.
 // Props:
 //   label     - small title ("Next exam", "Next exam you teach")
 //   exam      - the exam (null = no upcoming exam)
@@ -32,12 +31,12 @@ function NextExamHero({ label, exam, details, total }) {
       ) : (
         <div className="dash-hero__empty">
           <CalendarCheck size={28} aria-hidden="true" />
-          <span>No upcoming exam. Enjoy the calm!</span>
+          <span>No exam is scheduled yet.</span>
         </div>
       )}
 
       <Link to="/exams" className="dash-hero__link">
-        {total > 0 ? `See all ${total} upcoming exams →` : 'Open the exam calendar →'}
+        {total > 1 ? `See all ${total} upcoming exams` : 'Open the exam calendar'}
       </Link>
     </section>
   );

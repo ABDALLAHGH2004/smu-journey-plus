@@ -44,7 +44,7 @@ function RequestDetailsModal({ request, studentName, onClose }) {
           )}
         </dl>
 
-        <h6 className="mb-3">Status history</h6>
+        <h2 className="h6 mb-3">Status history</h2>
         {/* One step per status change, oldest first. The last one is the current status. */}
         <ol className="rq-timeline">
           {request.history.map((step, index) => (

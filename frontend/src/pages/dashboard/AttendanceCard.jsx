@@ -20,7 +20,7 @@ function AttendanceCard({ courses, limit = 4 }) {
 
   return (
     <section className="card-surface">
-      <h3 className="dash-card-title">Attendance</h3>
+      <h2 className="dash-card-title">Attendance</h2>
       <ul className="dash-attendance">
         {sorted.map((course) => {
           const color = LEVEL_COLORS[getAbsenceLevel(course)];
@@ -43,7 +43,7 @@ function AttendanceCard({ courses, limit = 4 }) {
         })}
       </ul>
       <Link to="/absences" className="card-link">
-        All courses →
+        All courses
       </Link>
     </section>
   );

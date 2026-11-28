@@ -2,48 +2,52 @@
    Colors come from global.css variables.
 
    Top of the page (.dash-top):
-     Desktop: [ white intro card (greeting, alert, quick actions) ][ dark card ]
-     Phone:   the white card "opens up" (display: contents) so its parts can be re-ordered:
-              greeting on a dark header -> floating card (next exam) -> alert -> ...
+     Desktop: [ greeting straight on the paper (no card) ][ white panel: next exam / waiting for you ]
+     Phone:   the same blocks one under the other.
 */
 
-/* ---------- Top: intro card + dark card ---------- */
+/* ---------- Top: greeting + panel ---------- */
 .dash-top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 1rem;
-  margin-bottom: 1rem;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 2.5rem;
+  align-items: start;
+  margin-bottom: 2.5rem;
 }
 
 @media (max-width: 991.98px) {
   .dash-top {
     grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 2rem;
   }
 }
 
 .dash-intro {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.25rem;
+  padding-top: 0.5rem;
 }
 
 .dash-greeting__date {
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
   color: var(--color-muted);
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.4rem;
 }
 
 .dash-greeting__title {
-  color: inherit; /* Bootstrap gives headings the ink color: follow the card instead */
-  font-size: 1.9rem;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  margin: 0 0 0.35rem;
+  font-size: 3rem;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+  margin: 0 0 0.6rem;
 }
 
 .dash-greeting__summary {
-  color: var(--color-muted);
+  color: var(--color-ink-soft);
+  font-size: 1.0625rem;
   margin: 0;
+  max-width: 60ch;
 }
 
 .dash-actions {
@@ -52,17 +56,35 @@
   gap: 0.5rem;
 }
 
+@media (max-width: 575.98px) {
+  .dash-greeting__title {
+    font-size: 2.25rem;
+  }
+
+  /* phones: the quick actions stack, full width (the bottom bar gives the rest) */
+  .dash-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .dash-actions .btn {
+    font-size: 0.9375rem;
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+}
+
 /* ---------- The one absence alert ---------- */
 .dash-alert {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0.85rem 1rem;
-  border-radius: var(--radius);
+  border-radius: var(--radius-sm);
   background-color: var(--color-warning-soft);
-  border: 1px solid #f6dfb6;
+  border-left: 3px solid var(--color-warning-solid);
   color: var(--color-warning);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
 }
 
 .dash-alert__icon {
@@ -78,15 +100,27 @@
   flex-shrink: 0;
 }
 
-/* ---------- Dark card (next exam / waiting for you) ---------- */
+@media (max-width: 575.98px) {
+  .dash-alert {
+    flex-wrap: wrap;
+  }
+
+  .dash-alert__btn {
+    width: 100%;
+  }
+}
+
+/* ---------- Panel: next exam (student, professor) / waiting for you (admin) ---------- */
 .dash-hero {
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
-  padding: 1.5rem;
-  border-radius: var(--radius-lg);
-  background-color: var(--color-ink);
-  color: #ffffff;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border: 1px solid var(--color-border);
+  border-top: 2px solid var(--color-ink);
+  border-radius: 0 0 var(--radius) var(--radius);
+  background-color: var(--color-surface);
+  color: var(--color-text);
 }
 
 .dash-hero__head {
@@ -97,216 +131,114 @@
 }
 
 .dash-hero__label {
-  font-size: 0.72rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--color-lime-light); /* small highlight on the dark card */
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--color-muted);
 }
 
+/* "Final", "Midterm": a quiet tag */
 .dash-hero__pill {
-  padding: 0.2rem 0.6rem;
-  border-radius: var(--radius-pill);
-  background-color: #e3e8ee;
-  color: var(--color-ink);
-  font-size: 0.72rem;
-  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  background-color: var(--color-surface-sunk);
+  color: var(--color-text);
+  font-size: 0.8125rem;
+  font-weight: 500;
 }
 
 .dash-hero__title {
-  color: inherit; /* white on the dark card, ink on the phone's white card */
-  font-size: 1.3rem;
-  font-weight: 800;
+  font-size: var(--t-h2);
   margin: 0;
 }
 
 .dash-hero__details {
-  font-size: 0.85rem;
-  color: var(--color-on-ink-muted);
-}
-
-.dash-hero .pg-countdown__box {
-  background-color: var(--color-ink-soft);
-  border: 1px solid #2a3c52;
+  font-size: 0.9375rem;
+  color: var(--color-muted);
 }
 
 .dash-hero__empty {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  color: var(--color-on-ink-muted);
-  padding: 1rem 0;
+  color: var(--color-muted);
+  padding: 0.5rem 0;
 }
 
-/* margin-top: auto pushes the link to the bottom of the card */
+/* margin-top: auto pushes the link to the bottom of the panel */
 .dash-hero__link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
   margin-top: auto;
-  padding-top: 0.5rem;
-  color: var(--color-lime-light);
-  font-size: 0.85rem;
-  font-weight: 700;
-  text-decoration: none;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--color-border-strong);
 }
 
 .dash-hero__link:hover {
-  color: #ffffff;
-  text-decoration: underline;
+  text-decoration-color: currentColor;
 }
 
-/* Admin: "Waiting for you" rows */
+/* Admin: "Waiting for you" rows (ruled, the number in the serif) */
 .dash-todo {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+}
+
+.dash-todo li + li {
+  border-top: 1px solid var(--color-border);
 }
 
 .dash-todo__row {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
+  gap: 1rem;
   min-height: 56px;
-  padding: 0.5rem 0.85rem;
-  border-radius: var(--radius-sm);
-  background-color: var(--color-ink-soft);
-  border: 1px solid #2a3c52;
-  color: #ffffff;
+  color: var(--color-text);
   text-decoration: none;
 }
 
 .dash-todo__row:hover {
-  border-color: var(--color-on-ink-muted);
-  color: #ffffff;
+  color: var(--color-accent);
+}
+
+.dash-todo__row:hover .dash-todo__label {
+  text-decoration: underline;
 }
 
 .dash-todo__value {
-  min-width: 2rem;
-  font-size: 1.5rem;
-  font-weight: 800;
+  min-width: 2.25rem;
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .dash-todo__label {
   flex: 1;
-  font-weight: 600;
-}
-
-/* ---------- Phones: dark header with the greeting + floating card ---------- */
-@media (max-width: 767.98px) {
-  .dash-top {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  /* The white card disappears; its children become items of .dash-top */
-  .dash-intro {
-    display: contents;
-  }
-
-  .dash-greeting {
-    order: 1;
-    /* bleed to the screen edges (the content has 1rem padding) and continue the dark top bar */
-    margin: -1rem -1rem 0;
-    padding: 0.25rem 1rem 3.25rem;
-    background-color: var(--color-ink);
-    color: #ffffff;
-  }
-
-  .dash-greeting__date {
-    color: var(--color-on-ink-muted);
-  }
-
-  .dash-greeting__title {
-    font-size: 1.5rem;
-  }
-
-  .dash-greeting__summary {
-    display: none; /* the phone design keeps the header short */
-  }
-
-  /* The dark card becomes a white floating card over the header */
-  .dash-hero {
-    order: 2;
-    margin-top: -3rem;
-    padding: 1.1rem;
-    background-color: var(--color-surface);
-    color: var(--color-text);
-    border: 1px solid var(--color-border);
-    box-shadow: 0 10px 30px rgba(14, 27, 42, 0.12); /* the one soft shadow allowed on phones */
-  }
-
-  .dash-hero__label {
-    color: var(--color-success); /* lime would be too light on white */
-  }
-
-  .dash-hero__pill {
-    background-color: var(--color-danger-soft);
-    color: var(--color-danger);
-  }
-
-  .dash-hero__details,
-  .dash-hero__empty {
-    color: var(--color-muted);
-  }
-
-  .dash-hero .pg-countdown__box {
-    background-color: var(--color-ink);
-    border-color: var(--color-ink);
-  }
-
-  .dash-hero__link {
-    color: var(--color-accent);
-  }
-
-  .dash-hero__link:hover {
-    color: var(--color-accent-hover);
-  }
-
-  .dash-todo__row {
-    background-color: var(--color-bg);
-    border-color: var(--color-border);
-    color: var(--color-text);
-  }
-
-  .dash-todo__row:hover {
-    color: var(--color-text);
-  }
-
-  .dash-alert {
-    order: 3;
-    flex-wrap: wrap;
-  }
-
-  .dash-alert__btn {
-    width: 100%;
-  }
-
-  .dash-actions {
-    order: 4;
-    display: none; /* on phones the bottom bar already gives quick access */
-  }
+  font-weight: 500;
 }
 
 /* ---------- Cards content ---------- */
 .dash-card-title {
-  font-size: 1rem;
-  font-weight: 700;
-  margin: 0 0 0.6rem;
+  font-size: var(--t-h2);
+  margin: 0 0 0.75rem;
 }
 
 .dash-small {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   color: var(--color-muted);
 }
 
-/* Credits bar in the stat card: blue (completed) + lime (in progress) on grey */
+/* Credits bar in the stat card: blue (completed) + lighter blue (in progress) on grey */
 .credit-bar {
   display: flex;
   height: 6px;
-  margin-top: 0.35rem;
-  border-radius: var(--radius-pill);
+  margin-top: 0.5rem;
+  border-radius: 2px;
   background-color: var(--color-border);
   overflow: hidden;
 }
@@ -316,7 +248,7 @@
 }
 
 .credit-bar__now {
-  background-color: var(--color-lime);
+  background-color: var(--color-accent-mid);
 }
 
 /* ---------- Horizontal bar chart ---------- */
@@ -341,13 +273,13 @@
   display: flex;
   align-items: center;
   gap: var(--gap);
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .bar-chart__label {
   width: var(--label-w);
   flex-shrink: 0;
-  font-weight: 700;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -355,15 +287,15 @@
 
 .bar-chart__track {
   flex: 1;
-  height: 12px;
-  border-radius: var(--radius-pill);
-  background-color: #eef1f4;
+  height: 10px;
+  border-radius: 2px;
+  background-color: var(--color-surface-sunk);
 }
 
 .bar-chart__bar {
   display: block;
   height: 100%;
-  border-radius: var(--radius-pill);
+  border-radius: 2px;
   background-color: var(--color-accent);
 }
 
@@ -371,7 +303,7 @@
   width: var(--value-w);
   flex-shrink: 0;
   text-align: right;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
@@ -404,7 +336,7 @@
 .dash-chart-legend {
   display: flex;
   gap: 1rem;
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   color: var(--color-muted);
 }
 
@@ -429,7 +361,7 @@
   margin-top: 1.25rem;
   padding-top: 0.9rem;
   border-top: 1px solid var(--color-border);
-  font-size: 0.85rem;
+  font-size: 1rem;
 }
 
 @media (max-width: 575.98px) {
@@ -440,7 +372,7 @@
   }
 
   .bar-chart__row {
-    font-size: 0.8rem;
+    font-size: 0.8125rem;
   }
 }
 
@@ -466,12 +398,13 @@
 }
 
 .dash-ring__now {
-  stroke: var(--color-lime);
+  stroke: var(--color-accent-mid);
 }
 
 .dash-ring__percent {
-  font-size: 22px;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 500;
   fill: var(--color-text);
 }
 
@@ -484,7 +417,7 @@
   list-style: none;
   margin: 0 0 0.5rem;
   padding: 0;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .dash-legend li {
@@ -495,9 +428,9 @@
 }
 
 .dash-legend__dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
   flex-shrink: 0;
 }
 
@@ -506,7 +439,7 @@
 }
 
 .dash-legend__dot--now {
-  background-color: var(--color-lime);
+  background-color: var(--color-accent-mid);
 }
 
 .dash-legend__dot--rest {
@@ -527,13 +460,13 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  font-size: 0.85rem;
+  font-size: 0.875rem;
 }
 
 .dash-attendance__code {
   width: 72px;
   flex-shrink: 0;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .dash-attendance__squares {
@@ -545,8 +478,8 @@
 .dash-attendance__square {
   width: 16px;
   height: 16px;
-  border-radius: 4px;
-  border: 1.5px solid #cfd7e0;
+  border-radius: 2px;
+  border: 1px solid var(--color-border-strong);
   background-color: var(--color-surface);
 }
 
@@ -567,7 +500,7 @@
 }
 
 .dash-attendance__count {
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 

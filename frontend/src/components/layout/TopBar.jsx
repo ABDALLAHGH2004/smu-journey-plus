@@ -1,7 +1,7 @@
 // TopBar.jsx
 // The bar at the top of every page.
 //   Desktop: search box on the left; bell and user button (initials, name, role) on the right.
-//   Phone:   dark bar with the logo on the left; bell and initials on the right
+//   Phone:   the same light bar with the logo on the left; bell and initials on the right
 //            (the menu is in the bottom bar, see BottomNav).
 // (The page title is not repeated here: each page already shows it with PageHeader.)
 
@@ -43,10 +43,10 @@ function TopBar() {
     <header className="topbar">
       {/* Phone: logo (d-md-none = hidden from 768px up) */}
       <Link to="/" className="topbar__brand d-md-none">
-        <span className="app-logo">SMU</span>
-        <span>
-          Journey<span className="brand-plus">+</span>
+        <span className="app-logo" aria-hidden="true">
+          S
         </span>
+        SMU Journey+
       </Link>
 
       {/* Desktop: search box */}

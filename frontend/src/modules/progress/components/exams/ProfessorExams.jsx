@@ -45,13 +45,13 @@ function ProfessorExams() {
         </Col>
       </Row>
 
-      <h3 className="pg-section-title">Upcoming exams</h3>
+      <h2 className="pg-section-title">Upcoming exams</h2>
       {upcoming.length === 0 && <p className="pg-small">No upcoming exams.</p>}
       {upcoming.map((exam) => (
         <ExamRow key={exam.id} exam={exam} />
       ))}
 
-      <h3 className="pg-section-title">Past exams</h3>
+      <h2 className="pg-section-title">Past exams</h2>
       {past.length === 0 && <p className="pg-small">No past exams.</p>}
       {past.map((exam) => (
         <ExamRow key={exam.id} exam={exam} />

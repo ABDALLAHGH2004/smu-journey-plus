@@ -130,12 +130,12 @@ function AdminDashboardPage() {
       </Row>
 
       <section className="lf-section card-surface">
-        <h3 className="lf-section__title">Items per category</h3>
+        <h2 className="lf-section__title">Items per category</h2>
         <CategoryBarChart items={items} />
       </section>
 
       <section className="lf-section card-surface">
-        <h3 className="lf-section__title">Users ({users.length})</h3>
+        <h2 className="lf-section__title">Users ({users.length})</h2>
         <UsersTable
           users={users}
           currentUserId={user.id}
@@ -145,7 +145,7 @@ function AdminDashboardPage() {
       </section>
 
       <section className="lf-section card-surface">
-        <h3 className="lf-section__title">Lost & Found posts ({items.length})</h3>
+        <h2 className="lf-section__title">Lost & Found posts ({items.length})</h2>
         {items.length === 0 ? (
           <EmptyState title="No posts yet" />
         ) : (

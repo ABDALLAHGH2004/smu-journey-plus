@@ -66,7 +66,7 @@ function ProfessorDashboard({ user }) {
         />
       </div>
 
-      <Row xs={2} lg={4} className="g-3 mb-3">
+      <Row xs={2} lg={4} className="g-4 mb-4">
         <Col>
           <StatCard
             label="Upcoming meetings"
@@ -115,7 +115,7 @@ function ProfessorDashboard({ user }) {
           <section className="card-surface card-surface--lg h-100">
             <div className="card-title-row flex-wrap">
               <div>
-                <h3>Class average by course</h3>
+                <h2>Class average by course</h2>
                 <div className="dash-small">Average of your students · graded parts only</div>
               </div>
               <div className="dash-chart-legend" aria-hidden="true">
@@ -145,7 +145,7 @@ function ProfessorDashboard({ user }) {
         <Col lg={5}>
           <section className="card-surface card-surface--lg h-100">
             <div className="card-title-row">
-              <h3>Students to follow</h3>
+              <h2>Students to follow</h2>
             </div>
             {toFollow.length === 0 ? (
               <p className="text-muted-custom mb-0">All your students are on track.</p>

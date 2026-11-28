@@ -29,9 +29,9 @@ function ProfessorSlots({ professor, refreshKey, onBook, onBack }) {
       </Button>
 
       <div className="card-surface mb-3">
-        <h4 className="mb-1">
+        <h2 className="bk-slots__name">
           {professor.firstName} {professor.lastName}
-        </h4>
+        </h2>
         <div className="text-muted-custom small">
           {professor.department}
           {professor.office && (

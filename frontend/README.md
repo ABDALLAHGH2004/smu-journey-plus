@@ -101,13 +101,31 @@ showToast('Booking saved!', 'success');            // success | danger | warning
 // (bell notifications are created by the server, e.g. utils/notify.js in the backend)
 
 <PageHeader title="My bookings" actions={<Button>New</Button>} />
-<StatCard label="Pending" value={3} icon={Clock} variant="warning" />
-<StatusBadge status="approved" />
+<StatCard label="Pending" value={3} />                // a figure under a rule
+<StatusBadge status="approved" />                    // a colored dot + the word
 <EmptyState title="No bookings yet" />
+<FilterField label="Category" htmlFor="my-id">...</FilterField>  // a filter with a visible label
 <ConfirmModal show={show} onConfirm={...} onClose={...} />
 ```
 
 Colors: always use the CSS variables from `global.css` (`var(--color-accent)`, `var(--color-surface)`…), never hard-coded colors.
+
+### The look: "Campus registry"
+
+Calm and institutional, like a university's printed timetable or transcript (all the rules are at the top of
+`src/styles/global.css`):
+
+- **Colors:** warm paper background, white cards, warm near-black ink, 1px lines, no shadows on the page.
+  **One accent**, MedTech blue, only for the main button, links, the focus ring, the current page and charts.
+  MedTech lime appears only in the logo mark.
+- **Type:** titles and big figures in **Newsreader** (serif), everything else in **Hanken Grotesk**. Both are
+  self-hosted in `public/fonts/` (they work without Wi-Fi). Sentence case everywhere, no small capitals.
+  Headings go h1 (page) → h2 (sections) → h3, one size per level (`--t-h1`, `--t-h2`, `--t-h3`).
+- **Buttons:** one filled blue button per view (the main action); every other button is white with a grey border.
+- **Accessibility:** text at 7:1 contrast or more, every control 44px tall, a visible focus ring, a
+  "Skip to content" link, visible labels on filters, no sideways scrolling at 375px.
+- **Motion:** buttons darken on hover and press down 1px, clickable cards lift 2px; nothing fades in, and
+  nothing moves when the system's "reduce motion" setting is on.
 
 ### Adding a page to your module
 
