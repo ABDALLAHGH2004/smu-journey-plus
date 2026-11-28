@@ -13,21 +13,20 @@
 //   5. if the status is an error (400, 401, 409, 500...), throws an Error with the
 //      server's message, so pages can simply do  catch (error) { show(error.message) }
 
-import { readValue, writeValue, removeValue } from './storage';
+// ---------- The token: the ONLY thing the app keeps in localStorage ----------
+// (Every other piece of data lives in MongoDB and comes from the API.)
+const TOKEN_KEY = 'smu_token';
 
-const TOKEN_KEY = 'token';
-
-// ---------- The token (the only thing we keep in localStorage) ----------
 export function getToken() {
-  return readValue(TOKEN_KEY);
+  return localStorage.getItem(TOKEN_KEY);
 }
 
 export function saveToken(token) {
-  writeValue(TOKEN_KEY, token);
+  localStorage.setItem(TOKEN_KEY, token);
 }
 
 export function clearToken() {
-  removeValue(TOKEN_KEY);
+  localStorage.removeItem(TOKEN_KEY);
 }
 
 // ---------- The request helper ----------

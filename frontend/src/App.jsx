@@ -21,6 +21,7 @@ import AbsencesPage from './modules/requests/pages/AbsencesPage';
 import FinalCalculatorPage from './modules/progress/pages/FinalCalculatorPage';
 import DegreeProgressPage from './modules/progress/pages/DegreeProgressPage';
 import ExamsPage from './modules/progress/pages/ExamsPage';
+import MyCoursesPage from './modules/progress/pages/MyCoursesPage';
 import NewsPage from './modules/news/pages/NewsPage';
 
 // path -> page component. The roles for each path are in navigation.js.
@@ -37,6 +38,7 @@ const PROTECTED_PAGES = [
   { path: '/calculator', element: <FinalCalculatorPage /> },
   { path: '/progress', element: <DegreeProgressPage /> },
   { path: '/exams', element: <ExamsPage /> },
+  { path: '/my-courses', element: <MyCoursesPage /> },
 ];
 
 function App() {

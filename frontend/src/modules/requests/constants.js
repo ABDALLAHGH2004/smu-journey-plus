@@ -23,9 +23,6 @@ export const ABSENCE_REASONS = [
   { value: 'other', label: 'Other' },
 ];
 
-// Max proof size: 1 MB (proofs are saved as text in localStorage, which is small).
-export const MAX_PROOF_SIZE = 1024 * 1024;
-
 // Find the label of a value in one of the lists above: labelOf(LANGUAGES, 'fr') -> 'French'
 export function labelOf(list, value) {
   const option = list.find((o) => o.value === value);

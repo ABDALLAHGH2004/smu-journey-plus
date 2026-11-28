@@ -1,15 +1,17 @@
 // middleware/upload.js
-// Receives ONE photo sent in a form (multipart/form-data) and saves it in backend/uploads/.
-// Usage in a route:   router.post('/', auth, upload.single('photo'), createItem);
-// After it runs, req.file describes the saved file (or is undefined if no photo was sent),
+// Receives ONE file sent in a form (multipart/form-data) and saves it in backend/uploads/.
+// Two ready-made uploaders:
+//   uploadPhoto - Lost & Found photos: images only
+//   uploadProof - absence proofs: an image or a PDF
+// Usage in a route:   router.post('/', auth, uploadPhoto.single('photo'), createItem);
+// After it runs, req.file describes the saved file (undefined if none was sent),
 // and the other form fields are in req.body as text.
 
 const path = require('path');
 const crypto = require('crypto');
 const multer = require('multer');
 const httpError = require('../utils/httpError');
-
-const MAX_PHOTO_SIZE = 1024 * 1024; // 1 MB
+const { MAX_UPLOAD_SIZE } = require('../config/rules');
 
 // Where and under which name the file is saved.
 const storage = multer.diskStorage({
@@ -23,15 +25,26 @@ const storage = multer.diskStorage({
   },
 });
 
-// Accept images only (image/jpeg, image/png, image/webp...).
-function fileFilter(req, file, callback) {
-  if (file.mimetype.startsWith('image/')) {
-    callback(null, true);
-  } else {
-    callback(httpError(400, 'Please choose an image file.'));
-  }
+// Builds an uploader that accepts only some file types.
+//   isAllowed(mimetype) -> true / false      message: the error when it's refused
+function makeUploader(isAllowed, message) {
+  return multer({
+    storage,
+    limits: { fileSize: MAX_UPLOAD_SIZE }, // bigger -> MulterError LIMIT_FILE_SIZE (see errorHandler)
+    fileFilter(req, file, callback) {
+      if (isAllowed(file.mimetype)) callback(null, true);
+      else callback(httpError(400, message));
+    },
+  });
 }
 
-const upload = multer({ storage, fileFilter, limits: { fileSize: MAX_PHOTO_SIZE } });
+// image/jpeg, image/png, image/webp...
+const uploadPhoto = makeUploader((type) => type.startsWith('image/'), 'Please choose an image file.');
 
-module.exports = upload;
+// an image or a PDF
+const uploadProof = makeUploader(
+  (type) => type.startsWith('image/') || type === 'application/pdf',
+  'The proof must be an image or a PDF.'
+);
+
+module.exports = { uploadPhoto, uploadProof };

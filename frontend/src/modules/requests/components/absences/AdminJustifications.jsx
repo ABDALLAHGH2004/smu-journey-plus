@@ -5,13 +5,10 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Button, Form, InputGroup } from 'react-bootstrap';
 import { Search, FileEarmarkCheck } from 'react-bootstrap-icons';
-import { useAuth } from '../../../../context/AuthContext';
 import { useNotifications } from '../../../../context/NotificationContext';
 import LoadingSpinner from '../../../../components/LoadingSpinner';
 import EmptyState from '../../../../components/EmptyState';
-import { getUsers } from '../../../../services/userService';
 import { getAllJustifications, approveJustification, rejectJustification } from '../../services/absenceService';
-import { formatDate } from '../../constants';
 import JustificationCard from './JustificationCard';
 import ReviewJustificationModal from './ReviewJustificationModal';
 
@@ -19,19 +16,16 @@ import ReviewJustificationModal from './ReviewJustificationModal';
 const EMPTY_FILTERS = { status: 'pending', course: '', search: '' };
 
 function AdminJustifications() {
-  const { user } = useAuth();
-  const { showToast, notify } = useNotifications();
+  const { showToast } = useNotifications();
 
   const [justifications, setJustifications] = useState([]);
-  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [selected, setSelected] = useState(null); // justification open in the review modal
 
   useEffect(() => {
-    Promise.all([getAllJustifications(), getUsers()]).then(([list, userList]) => {
+    getAllJustifications().then((list) => {
       setJustifications(list);
-      setUsers(userList);
       setLoading(false);
     });
   }, []);
@@ -39,14 +33,6 @@ function AdminJustifications() {
   const reload = useCallback(async () => {
     setJustifications(await getAllJustifications());
   }, []);
-
-  const studentName = useCallback(
-    (id) => {
-      const student = users.find((u) => u.id === id);
-      return student ? `${student.firstName} ${student.lastName}` : 'Unknown student';
-    },
-    [users]
-  );
 
   const handleFilterChange = (name, value) => {
     setFilters((current) => ({ ...current, [name]: value }));
@@ -63,33 +49,22 @@ function AdminJustifications() {
     return justifications.filter((j) => {
       if (filters.status !== 'all' && j.status !== filters.status) return false;
       if (filters.course && j.course.code !== filters.course) return false;
-      if (search && !studentName(j.studentId).toLowerCase().includes(search)) return false;
+      if (search && !j.studentName.toLowerCase().includes(search)) return false;
       return true;
     });
-  }, [justifications, filters, studentName]);
+  }, [justifications, filters]);
 
-  // Called by the review modal. If the service throws, the modal shows the error.
-  const handleApprove = async (note) => {
-    const { justification, course } = await approveJustification(selected.id, note, user);
-    notify(
-      justification.studentId,
-      'Absence justified',
-      `Your absence of ${formatDate(justification.absenceDate)} in ${course.code} was approved. ` +
-        `You now have ${course.absences}/${course.maxAbsences} absences.`
-    );
-    showToast(`Approved. ${course.code}: now ${course.absences}/${course.maxAbsences} absences.`, 'success');
+  // Called by the review modal. If the server refuses, the modal shows its message.
+  // The SERVER removes the absence and notifies the student.
+  const handleApprove = async () => {
+    const { absences } = await approveJustification(selected.id);
+    showToast(`Approved. ${selected.course.code}: the student now has ${absences} absence(s).`, 'success');
     setSelected(null);
     reload();
   };
 
   const handleReject = async (reason) => {
-    const justification = await rejectJustification(selected.id, reason, user);
-    notify(
-      justification.studentId,
-      'Justification rejected',
-      `Your justification for ${selected.course.code} (${formatDate(justification.absenceDate)}) was rejected. ` +
-        `Reason: ${justification.decisionNote}`
-    );
+    await rejectJustification(selected.id, reason);
     showToast('Justification rejected. The student was notified.', 'success');
     setSelected(null);
     reload();
@@ -155,7 +130,7 @@ function AdminJustifications() {
       )}
 
       {visible.map((j) => (
-        <JustificationCard key={j.id} justification={j} studentName={studentName(j.studentId)}>
+        <JustificationCard key={j.id} justification={j} studentName={j.studentName}>
           <Button
             variant={j.status === 'pending' ? 'primary' : 'outline-primary'}
             size="sm"
@@ -169,7 +144,7 @@ function AdminJustifications() {
       {selected && (
         <ReviewJustificationModal
           justification={selected}
-          studentName={studentName(selected.studentId)}
+          studentName={selected.studentName}
           onApprove={handleApprove}
           onReject={handleReject}
           onClose={() => setSelected(null)}

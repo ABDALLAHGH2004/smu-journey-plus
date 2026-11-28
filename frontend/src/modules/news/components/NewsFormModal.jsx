@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Modal, Form, Button, Alert, Spinner, Row, Col } from 'react-bootstrap';
 import { NEWS_CATEGORIES } from '../constants';
 
-const EMPTY_FORM = { title: '', category: 'announcement', startDate: '', endDate: '', summary: '' };
+const EMPTY_FORM = { title: '', category: 'announcement', startDate: '', endDate: '', summary: '', body: '' };
 
 function NewsFormModal({ onSave, onClose }) {
   const [form, setForm] = useState(EMPTY_FORM);
@@ -43,7 +43,7 @@ function NewsFormModal({ onSave, onClose }) {
     setSaving(true);
     setSaveError('');
     try {
-      await onSave({ ...form, title: form.title.trim(), summary: form.summary.trim() });
+      await onSave({ ...form, title: form.title.trim(), summary: form.summary.trim(), body: form.body.trim() });
     } catch (error) {
       setSaveError(error.message);
       setSaving(false);
@@ -124,6 +124,18 @@ function NewsFormModal({ onSave, onClose }) {
               isInvalid={!!errors.summary}
             />
             <Form.Control.Feedback type="invalid">{errors.summary}</Form.Control.Feedback>
+          </Form.Group>
+
+          <Form.Group className="mt-3" controlId="newsBody">
+            <Form.Label>Full text (optional)</Form.Label>
+            <Form.Control
+              as="textarea"
+              rows={4}
+              value={form.body}
+              onChange={(e) => handleChange('body', e.target.value)}
+              placeholder="Program, speakers, how to register…"
+              maxLength={3000}
+            />
             <Form.Text>All students will get a notification.</Form.Text>
           </Form.Group>
         </Modal.Body>

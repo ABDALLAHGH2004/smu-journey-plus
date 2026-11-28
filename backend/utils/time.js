@@ -5,12 +5,8 @@
 // They are stored as plain strings in MongoDB: no timezone surprises, easy to compare
 // ('2026-11-23' < '2026-11-24' works on strings) and easy to read in Compass.
 
-// The booking rules, in ONE place (the front end shows the same numbers).
-const RULES = {
-  MIN_HOURS_BEFORE: 2, // book or cancel at least 2 hours before the slot
-  MAX_UPCOMING_PER_PROFESSOR: 2, // max upcoming meetings of one student with one professor
-  DAYS_AHEAD: 14, // students can book in the next 2 weeks
-};
+// The booking rules live in config/rules.js (sent to the browser by GET /api/config).
+const { BOOKING_RULES: RULES } = require('../config/rules');
 
 // Rooms open 08:00–18:00, booked by the hour.
 const OPENING = { start: '08:00', end: '18:00', slotMinutes: 60 };

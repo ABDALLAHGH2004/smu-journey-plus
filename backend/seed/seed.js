@@ -2,7 +2,7 @@
 // Run with:  npm run seed
 //
 // Fills MongoDB with REFERENCE data only: what a university already has before the app
-// is used (staff accounts, rooms, courses). No students, no lost items, no bookings,
+// is used (staff accounts, rooms, this semester's courses, the curriculum). No students, no lost items, no bookings,
 // no requests: those are created live in the app by real users.
 //
 // Safe to run again: each record is found by its email / name / code and updated,
@@ -17,6 +17,7 @@ const connectDB = require('../config/db');
 const User = require('../models/User');
 const Room = require('../models/Room');
 const Course = require('../models/Course');
+const ProgramCourse = require('../models/ProgramCourse');
 
 // Starting passwords of the staff accounts (printed at the end).
 const ADMIN_PASSWORD = 'Admin@2026';
@@ -147,6 +148,45 @@ const courses = [
   },
 ];
 
+// ---------- Curriculum: every required course of the degree (180 credits) ----------
+// [code, name, credits, year]. The 6 courses of this semester (year 3) are part of it.
+const programCourses = [
+  ['MATH101', 'Calculus I', 6, 1],
+  ['CS101', 'Introduction to Programming', 6, 1],
+  ['PHYS101', 'Physics I', 6, 1],
+  ['ENG101', 'English I', 3, 1],
+  ['MATH111', 'Discrete Mathematics', 6, 1],
+  ['MATH102', 'Calculus II', 6, 1],
+  ['CS102', 'Object-Oriented Programming', 6, 1],
+  ['PHYS102', 'Physics II', 6, 1],
+  ['ENG102', 'English II', 3, 1],
+  ['CS110', 'Digital Logic', 3, 1],
+  ['CS201', 'Data Structures', 6, 2],
+  ['MATH201', 'Linear Algebra', 6, 2],
+  ['EE201', 'Electric Circuits', 6, 2],
+  ['COM201', 'Communication Skills', 3, 2],
+  ['CS202', 'Algorithms', 6, 2],
+  ['CS220', 'Computer Architecture', 6, 2],
+  ['MATH220', 'Probability and Statistics', 6, 2],
+  ['CS230', 'Operating Systems', 6, 2],
+  ['CS240', 'Software Engineering', 6, 2],
+  ['CS210', 'System Programming', 6, 3],
+  ['CS324', 'Web Software Development', 6, 3],
+  ['CS331', 'Database Management Systems', 6, 3],
+  ['GOV101', 'Governance and Citizenship', 3, 3],
+  ['MATH348', 'Graph Theory and Application', 6, 3],
+  ['MGMT101', 'Introduction to Management', 3, 3],
+  ['CS340', 'Computer Networks', 6, 4],
+  ['CS350', 'Artificial Intelligence', 6, 4],
+  ['ENT301', 'Entrepreneurship', 3, 4],
+  ['ETH301', 'Engineering Ethics', 3, 4],
+  ['CS410', 'Cloud Computing', 6, 4],
+  ['CS420', 'Cybersecurity', 6, 5],
+  ['INT400', 'Engineering Internship', 6, 5],
+  ['CS490', 'Capstone Project I', 6, 5],
+  ['CS491', 'Capstone Project II', 6, 5],
+];
+
 // Find a document with "filter": update it if it exists, create it otherwise.
 // onlyOnCreate: fields written only the first time (e.g. the password, so running the
 // seed again doesn't reset a password that was changed).
@@ -191,7 +231,14 @@ async function seed() {
   }
   console.log(`📚 Courses: ${courses.length}`);
 
-  // 4. Print the logins
+  // 4. Curriculum
+  for (const [code, name, credits, year] of programCourses) {
+    await upsert(ProgramCourse, { code }, { code, name, credits, year });
+  }
+  const total = programCourses.reduce((sum, c) => sum + c[2], 0);
+  console.log(`🎓 Curriculum: ${programCourses.length} courses, ${total} credits`);
+
+  // 5. Print the logins
   console.log('\n🔑 Logins (change these passwords before a real deployment):');
   console.log(`   admin      ${admin.email.padEnd(28)} ${ADMIN_PASSWORD}`);
   for (const professor of professors) {

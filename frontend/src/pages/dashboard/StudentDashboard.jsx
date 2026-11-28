@@ -4,25 +4,19 @@
 //   2. 4 stat cards: bookings, requests, absences, credits
 //   3. current average by course (bar chart)  | degree progress ring + attendance
 //   4. coming up                              | campus news
-// Every number comes from a service. Everything is loaded once, with Promise.all.
+// The numbers come from the server (GET /api/dashboard), the meetings and room bookings
+// from the agenda, the credits from the degree progress. Loaded once, with Promise.all.
 
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Row, Col } from 'react-bootstrap';
 import { CalendarCheck, FileEarmarkText, CalendarX, Mortarboard } from 'react-bootstrap-icons';
-import {
-  getCoursesByStudent,
-  needsAbsenceAlert,
-  getCurrentAverage,
-  PASS_GRADE,
-  FULL_CREDIT_GRADE,
-} from '../../services/courseService';
+import { needsAbsenceAlert, PASS_GRADE, FULL_CREDIT_GRADE } from '../../services/courseService';
+import { getDashboard } from '../../services/dashboardService';
 import { getAgenda, countNextDays } from '../../services/agendaService';
-import { getMyRequests } from '../../modules/requests/services/requestService';
 import { getDocLabel } from '../../modules/requests/constants';
-import { getUpcomingExams, getDegreeProgress, getFinalGoals, byRisk } from '../../modules/progress/services/progressService';
+import { getDegreeProgress, getFinalGoals, byRisk } from '../../modules/progress/services/progressService';
 import { formatDay } from '../../modules/progress/utils/dates';
-import { getLatestNews } from '../../modules/news/services/newsService';
 import StatCard from '../../components/StatCard';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import DashboardIntro from './DashboardIntro';
@@ -71,17 +65,9 @@ function StudentDashboard({ user }) {
   const [data, setData] = useState(null); // null = still loading
 
   useEffect(() => {
-    Promise.all([
-      getCoursesByStudent(user.id),
-      getAgenda(user),
-      getMyRequests(user.id),
-      getUpcomingExams(user.id),
-      getDegreeProgress(user),
-      getLatestNews(3),
-    ]).then(([courses, agenda, requests, exams, progress, news]) => {
-      // add the current average to every course once, here
-      const withAverage = courses.map((c) => ({ ...c, average: getCurrentAverage(c) }));
-      setData({ courses: withAverage, agenda, requests, exams, progress, news });
+    Promise.all([getDashboard(), getAgenda(user), getDegreeProgress(user)]).then(([dashboard, agenda, progress]) => {
+      // dashboard.courses already have their current average (computed by the server)
+      setData({ ...dashboard, agenda, progress });
     });
   }, [user]);
 

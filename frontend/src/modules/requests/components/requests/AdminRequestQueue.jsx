@@ -1,22 +1,19 @@
 // AdminRequestQueue.jsx
-// Admin view of /requests: all requests, filters (status, type), search by student name,
-// and a button for each next status allowed by the flow (REQUEST_TRANSITIONS in the service).
+// Admin view of /requests: all requests, filters (status, type), search by student name
+// (filtered by the SERVER), and a button for each next status allowed by the flow
+// (REQUEST_TRANSITIONS, sent by the server in /api/config).
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button, Form, InputGroup } from 'react-bootstrap';
 import { Search, FileEarmarkText } from 'react-bootstrap-icons';
-import { useAuth } from '../../../../context/AuthContext';
 import { useNotifications } from '../../../../context/NotificationContext';
 import LoadingSpinner from '../../../../components/LoadingSpinner';
 import EmptyState from '../../../../components/EmptyState';
-import { getUsers } from '../../../../services/userService';
 import {
   getAllRequests,
   changeRequestStatus,
   getAdminActions,
-  getStatusNotification,
   ACTION_LABELS,
-  OPEN_STATUSES,
   REQUEST_TRANSITIONS,
 } from '../../services/requestService';
 import { DOC_TYPES } from '../../constants';
@@ -25,7 +22,8 @@ import RequestDetailsModal from './RequestDetailsModal';
 import RequestActionModal from './RequestActionModal';
 
 // Every status of the flow ('pending', 'in_progress', ...), for the status filter.
-const ALL_STATUSES = Object.keys(REQUEST_TRANSITIONS);
+// A function, because the flow arrives from the server when the app starts.
+const allStatuses = () => Object.keys(REQUEST_TRANSITIONS);
 // "To process" (= still open) is the default: what the admin has to do.
 const EMPTY_FILTERS = { status: 'open', type: '', search: '' };
 
@@ -33,60 +31,38 @@ const EMPTY_FILTERS = { status: 'open', type: '', search: '' };
 const statusText = (status) => status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ');
 
 function AdminRequestQueue() {
-  const { user } = useAuth();
-  const { showToast, notify } = useNotifications();
+  const { showToast } = useNotifications();
 
   const [requests, setRequests] = useState([]);
-  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [selected, setSelected] = useState(null); // details modal
   const [action, setAction] = useState(null); // { request, newStatus } for the action modal
 
-  // Load requests and users at the same time (users = to show and search student names).
+  // Ask the server for the requests matching the filters, when the page opens and every time
+  // a filter changes. The search waits 300 ms after the last key (clearTimeout in the cleanup).
   useEffect(() => {
-    Promise.all([getAllRequests(), getUsers()]).then(([requestList, userList]) => {
-      setRequests(requestList);
-      setUsers(userList);
-      setLoading(false);
-    });
-  }, []);
+    const timer = setTimeout(() => {
+      getAllRequests(filters).then((list) => {
+        setRequests(list);
+        setLoading(false);
+      });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [filters]);
 
   const reload = useCallback(async () => {
-    setRequests(await getAllRequests());
-  }, []);
-
-  // 'u1' -> 'Abdallah Ghalleb'
-  const studentName = useCallback(
-    (id) => {
-      const student = users.find((u) => u.id === id);
-      return student ? `${student.firstName} ${student.lastName}` : 'Unknown student';
-    },
-    [users]
-  );
+    setRequests(await getAllRequests(filters));
+  }, [filters]);
 
   const handleFilterChange = (name, value) => {
     setFilters((current) => ({ ...current, [name]: value }));
   };
 
-  // The list shown, recomputed only when the requests, filters or users change.
-  const visibleRequests = useMemo(() => {
-    const search = filters.search.trim().toLowerCase();
-    return requests.filter((r) => {
-      if (filters.status === 'open' && !OPEN_STATUSES.includes(r.status)) return false;
-      if (filters.status !== 'open' && filters.status !== 'all' && r.status !== filters.status) return false;
-      if (filters.type && r.type !== filters.type) return false;
-      if (search && !studentName(r.studentId).toLowerCase().includes(search)) return false;
-      return true;
-    });
-  }, [requests, filters, studentName]);
-
-  // Called by RequestActionModal. If the service throws, the modal shows the error.
+  // Called by RequestActionModal. If the server refuses, the modal shows its message.
+  // The SERVER checks the flow, writes the history and notifies the student.
   const handleAction = async (note) => {
-    const updated = await changeRequestStatus(action.request.id, action.newStatus, note, user);
-    // Tell the student (saved notification, shown in their bell).
-    const { title, message } = getStatusNotification(updated);
-    notify(updated.studentId, title, message);
+    const updated = await changeRequestStatus(action.request.id, action.newStatus, note);
     showToast(`Request moved to "${statusText(updated.status)}". The student was notified.`, 'success');
     setAction(null);
     reload();
@@ -116,7 +92,7 @@ function AdminRequestQueue() {
         >
           <option value="open">To process</option>
           <option value="all">All statuses</option>
-          {ALL_STATUSES.map((status) => (
+          {allStatuses().map((status) => (
             <option key={status} value={status}>
               {statusText(status)}
             </option>
@@ -137,7 +113,7 @@ function AdminRequestQueue() {
         </Form.Select>
       </div>
 
-      {visibleRequests.length === 0 ? (
+      {requests.length === 0 ? (
         <EmptyState
           icon={FileEarmarkText}
           title="No requests found"
@@ -150,15 +126,15 @@ function AdminRequestQueue() {
         />
       ) : (
         <p className="text-muted-custom small mb-2">
-          {visibleRequests.length} request{visibleRequests.length > 1 ? 's' : ''}
+          {requests.length} request{requests.length > 1 ? 's' : ''}
         </p>
       )}
 
-      {visibleRequests.map((request) => (
+      {requests.map((request) => (
         <RequestCard
           key={request.id}
           request={request}
-          studentName={studentName(request.studentId)}
+          studentName={request.studentName}
           onDetails={() => setSelected(request)}
         >
           {/* One button per next status allowed by the flow */}
@@ -178,7 +154,7 @@ function AdminRequestQueue() {
       {selected && (
         <RequestDetailsModal
           request={selected}
-          studentName={studentName(selected.studentId)}
+          studentName={selected.studentName}
           onClose={() => setSelected(null)}
         />
       )}
@@ -187,7 +163,7 @@ function AdminRequestQueue() {
         <RequestActionModal
           request={action.request}
           newStatus={action.newStatus}
-          studentName={studentName(action.request.studentId)}
+          studentName={action.request.studentName}
           onConfirm={handleAction}
           onClose={() => setAction(null)}
         />

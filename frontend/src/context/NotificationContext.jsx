@@ -6,6 +6,7 @@
 //     server again every 30 seconds, so a new notification appears without a refresh.
 //
 // Usage:  const { showToast, notifications, unreadCount, markAllAsRead } = useNotifications();
+//         (notifications are created by the SERVER; the browser only reads them)
 //         showToast('Request sent!', 'success');   // variants: success, danger, warning, info
 
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
@@ -86,18 +87,7 @@ export function NotificationProvider({ children }) {
     loadNotifications();
   }, [user, loadNotifications]);
 
-  // TEMPORARY (step 3 removes it): Requests and Absences are not on the server yet, so they
-  // still notify people from the browser. Lost & Found and Bookings don't use this any more:
-  // their notifications are created by the server.
-  const notify = useCallback(
-    async (userId, title, message) => {
-      await notificationService.addNotification(userId, title, message);
-      if (user && userId === user.id) loadNotifications();
-    },
-    [user, loadNotifications]
-  );
-
-  const value = { showToast, notifications, unreadCount, markAsRead, markAllAsRead, notify };
+  const value = { showToast, notifications, unreadCount, markAsRead, markAllAsRead, refreshNotifications: loadNotifications };
 
   return (
     <NotificationContext.Provider value={value}>

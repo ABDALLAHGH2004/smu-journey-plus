@@ -80,3 +80,20 @@
 .news-card--announcement .news-card__tag {
   background-color: #ffffff;
 }
+
+/* "Read more": the full text of a news item (a <details> element) */
+.news-card__more {
+  margin-bottom: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.news-card__more summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.news-card__more p {
+  margin: 0.5rem 0 0;
+  white-space: pre-line; /* keep the line breaks the admin typed */
+}

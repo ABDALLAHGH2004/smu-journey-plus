@@ -1,0 +1,25 @@
+// models/AbsenceJustification.js  (Module 3 – Absences)
+// A student sends a proof (medical certificate...) for one absence in one course.
+// When the admin approves it, that enrollment loses one absence.
+
+const mongoose = require('mongoose');
+const toJSON = require('../utils/toJSON');
+
+const absenceJustificationSchema = new mongoose.Schema(
+  {
+    student: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+    course: { type: mongoose.Schema.Types.ObjectId, ref: 'Course', required: true },
+    date: { type: String, required: true }, // day of the absence, 'YYYY-MM-DD'
+    reason: { type: String, enum: ['medical', 'family', 'university', 'other'], required: true },
+    details: { type: String, trim: true, maxlength: 500, default: '' }, // optional explanation
+    proofUrl: { type: String, required: true }, // '/uploads/....pdf' (image or PDF, max 1 MB)
+    proofName: { type: String, default: '' }, // original file name, shown to the admin
+    status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
+    rejectReason: { type: String, trim: true, default: '' },
+    reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }, // the admin
+    reviewedAt: { type: Date, default: null },
+  },
+  { timestamps: true, toJSON }
+);
+
+module.exports = mongoose.model('AbsenceJustification', absenceJustificationSchema);

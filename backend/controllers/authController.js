@@ -6,6 +6,7 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const enrollInAllCourses = require('../utils/enroll');
 
 const MEDTECH_EMAIL = /^[^\s@]+@medtech\.tn$/;
 const MIN_PASSWORD_LENGTH = 8;
@@ -79,7 +80,10 @@ async function signup(req, res) {
     creditsRequired: DEGREE_CREDITS,
   });
 
-  // 5. 201 = created. We send a token so the student is logged in right away.
+  // 5. Enroll the new student in this semester's courses (no scores, 0 absences).
+  await enrollInAllCourses(user._id);
+
+  // 6. 201 = created. We send a token so the student is logged in right away.
   res.status(201).json({ token: createToken(user), user });
 }
 

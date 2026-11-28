@@ -27,7 +27,8 @@ function headline({ pass, full }) {
 
 function CourseRiskCard({ course, selected, onSelect }) {
   const { pass, full } = course.goals;
-  const variant = riskVariant(course.goals);
+  // No grade yet: a neutral card (the calculator needs at least one grade).
+  const variant = course.graded ? riskVariant(course.goals) : 'muted';
 
   return (
     <button
@@ -40,10 +41,16 @@ function CourseRiskCard({ course, selected, onSelect }) {
         {course.code} – {course.name}
       </span>
       <span className="pg-small">{course.professor}</span>
-      <span className={`pg-text--${variant} fw-semibold`}>{headline(course.goals)}</span>
-      <span className="pg-small">
-        Pass ({PASS_GRADE}): {shortAnswer(pass)} · Full credit ({FULL_CREDIT_GRADE}): {shortAnswer(full)}
-      </span>
+      {course.graded ? (
+        <>
+          <span className={`pg-text--${variant} fw-semibold`}>{headline(course.goals)}</span>
+          <span className="pg-small">
+            Pass ({PASS_GRADE}): {shortAnswer(pass)} · Full credit ({FULL_CREDIT_GRADE}): {shortAnswer(full)}
+          </span>
+        </>
+      ) : (
+        <span className="pg-small fw-semibold">No grade yet</span>
+      )}
     </button>
   );
 }

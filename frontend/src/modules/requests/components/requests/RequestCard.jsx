@@ -1,5 +1,6 @@
 // RequestCard.jsx
 // One document request in a list (cards instead of a table, so it fits on a phone).
+// Shows the status clearly with RequestProgress (steps, or the rejection reason).
 // Props:
 //   request     - the request to show
 //   studentName - shown to the admin (optional)
@@ -9,6 +10,7 @@
 import { Button } from 'react-bootstrap';
 import StatusBadge from '../../../../components/StatusBadge';
 import { getDocLabel, labelOf, LANGUAGES, formatDate } from '../../constants';
+import RequestProgress from './RequestProgress';
 
 function RequestCard({ request, studentName, onDetails, children }) {
   return (
@@ -23,7 +25,10 @@ function RequestCard({ request, studentName, onDetails, children }) {
           {labelOf(LANGUAGES, request.language)} · {request.copies} cop{request.copies > 1 ? 'ies' : 'y'} · Sent{' '}
           {formatDate(request.createdAt)}
         </div>
-        {request.adminNote && <div className="small text-muted-custom">Note: {request.adminNote}</div>}
+        {request.adminNote && request.status !== 'rejected' && (
+          <div className="small text-muted-custom">Note from the administration: {request.adminNote}</div>
+        )}
+        <RequestProgress request={request} />
       </div>
 
       <div className="rq-row__actions">

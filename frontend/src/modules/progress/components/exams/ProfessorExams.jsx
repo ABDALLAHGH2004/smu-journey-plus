@@ -17,7 +17,7 @@ function ProfessorExams() {
   const [exams, setExams] = useState(null); // null = still loading
 
   useEffect(() => {
-    getProfessorExams(user.id).then(setExams);
+    getProfessorExams().then(setExams);
   }, [user.id]);
 
   const upcoming = useMemo(() => (exams ? exams.filter(isUpcomingExam) : []), [exams]);

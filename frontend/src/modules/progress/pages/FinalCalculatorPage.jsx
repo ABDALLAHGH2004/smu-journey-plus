@@ -28,7 +28,7 @@ function FinalCalculatorPage() {
   const detailsRef = useRef(null);
 
   useEffect(() => {
-    getCalculatorData(user.id).then((list) => {
+    getCalculatorData().then((list) => {
       setCourses(list);
       // Start with the most at-risk course (the list is sorted, so it's the first one).
       if (list.length > 0) setSelectedId(list[0].id);
@@ -87,23 +87,39 @@ function FinalCalculatorPage() {
         </div>
 
         <GradeBreakdown course={course} />
-        <RequiredResult course={course} />
 
-        <Row xs={1} md={2} className="g-4">
-          <Col>
-            <h3 className="pg-section-title mt-0">Aim higher</h3>
-            <AimHigher course={course} />
-          </Col>
-          <Col>
-            <h3 className="pg-section-title mt-0">What if</h3>
-            {/* key: a new course = a new, empty WhatIf */}
-            <WhatIf key={course.id} course={course} />
-          </Col>
-        </Row>
+        {/* No grade yet: nothing to calculate (missing scores would count as 0). */}
+        {!course.graded && (
+          <div className="pg-result">
+            <strong>No grade yet in {course.code}.</strong>
+            <div className="pg-small">
+              As soon as {course.professor || 'your professor'} enters your first grade, this page shows the score
+              you need on the final to pass ({PASS_GRADE}) and to get full credit ({FULL_CREDIT_GRADE}).
+            </div>
+          </div>
+        )}
+
+        {course.graded && (
+          <>
+            <RequiredResult course={course} />
+
+            <Row xs={1} md={2} className="g-4">
+              <Col>
+                <h3 className="pg-section-title mt-0">Aim higher</h3>
+                <AimHigher course={course} />
+              </Col>
+              <Col>
+                <h3 className="pg-section-title mt-0">What if</h3>
+                {/* key: a new course = a new, empty WhatIf */}
+                <WhatIf key={course.id} course={course} />
+              </Col>
+            </Row>
+          </>
+        )}
       </div>
 
       {/* ---------- Overview of all courses ---------- */}
-      <h3 className="pg-section-title">All my courses (most at risk first)</h3>
+      <h3 className="pg-section-title">All my courses (most at risk first, not graded yet last)</h3>
       <Row xs={1} sm={2} xl={3} className="g-3">
         {courses.map((c) => (
           <Col key={c.id}>

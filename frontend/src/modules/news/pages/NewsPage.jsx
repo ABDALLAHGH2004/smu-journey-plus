@@ -29,7 +29,7 @@ function NewsPage() {
   }, []);
 
   const handleSave = async (data) => {
-    await addNews(data);
+    await addNews(data); // the server notifies every student
     setShowForm(false);
     showToast('News published. All students were notified.', 'success');
     setNews(await getNews());

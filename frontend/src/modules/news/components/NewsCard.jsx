@@ -20,6 +20,13 @@ function NewsCard({ news, onDelete }) {
         <div className="news-card__date">{formatNewsDate(news)}</div>
         <h3 className="news-card__title">{news.title}</h3>
         <p className="news-card__summary">{news.summary}</p>
+        {/* The full text, folded: <details> opens and closes without any JavaScript */}
+        {news.body && (
+          <details className="news-card__more">
+            <summary>Read more</summary>
+            <p>{news.body}</p>
+          </details>
+        )}
         {onDelete && (
           <Button variant="outline-danger" size="sm" className="mt-auto align-self-start" onClick={() => onDelete(news)}>
             <Trash /> Delete

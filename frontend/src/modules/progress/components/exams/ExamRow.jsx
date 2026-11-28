@@ -4,14 +4,15 @@
 //   for a professor: number of students
 // Past exams are greyed out.
 // Props:
-//   exam - an exam from progressService (getStudentExams or getProfessorExams)
+//   exam     - an exam from progressService (getStudentExams, getProfessorExams, getAllExams)
+//   children - optional buttons on the right (the admin's actions)
 
 import { Clock, GeoAlt, Grid3x3Gap, People, Person } from 'react-bootstrap-icons';
 import ExamTypeBadge from './ExamTypeBadge';
 import { isUpcomingExam } from '../../services/progressService';
 import { toDateTime, formatDay } from '../../utils/dates';
 
-function ExamRow({ exam }) {
+function ExamRow({ exam, children }) {
   const date = toDateTime(exam.date, '00:00');
   const past = !isUpcomingExam(exam);
 
@@ -57,6 +58,7 @@ function ExamRow({ exam }) {
           )}
         </div>
       </div>
+      {children && <div className="pg-exam__actions">{children}</div>}
     </div>
   );
 }

@@ -5,8 +5,17 @@
 //   node src/modules/progress/services/checkCalculator.js
 // It prints PASS or FAIL for each check. It is NOT part of the app (no page imports it).
 
+import { createRequire } from 'module';
 import { getRequiredFinalScore, getFinalTotal } from './calculator.js';
 import { PASS_GRADE, FULL_CREDIT_GRADE, getLetterGrade, getGradeStatus } from '../../../services/courseService.js';
+import { setConfig } from '../../../services/config.js';
+
+// The rules live in ONE file on the server: backend/config/rules.js (sent to the browser by
+// GET /api/config). This script reads that same file, so it tests the REAL rule.
+// createRequire lets this ES module load the server's CommonJS file (module.exports).
+const require = createRequire(import.meta.url);
+const rules = require('../../../../../backend/config/rules.js');
+setConfig({ passGrade: rules.PASS_GRADE, fullCreditGrade: rules.FULL_CREDIT_GRADE, gradeScale: rules.GRADE_SCALE });
 
 let failures = 0;
 let count = 0;

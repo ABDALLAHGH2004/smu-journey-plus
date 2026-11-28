@@ -23,7 +23,7 @@ function StudentExams() {
   const [selectedDate, setSelectedDate] = useState('');
 
   useEffect(() => {
-    getStudentExams(user.id).then((list) => {
+    getStudentExams().then((list) => {
       setExams(list);
       // Select the day of the next exam, so the calendar opens on something useful.
       const next = list.find(isUpcomingExam);

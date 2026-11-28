@@ -1,43 +1,38 @@
 // newsService.js  (News)
-// Campus news shown on the dashboards and on the /news page.
-// Everyone can read the news; only the admin adds or deletes them.
+// Campus news, through the API (backend/controllers/newsController.js).
+// Everyone reads; only the admin adds (the SERVER notifies every student) or deletes.
 //
-// Collection "news": { id, title, category, startDate, endDate, summary, createdAt }
+// News shape: { id, title, category, date, endDate ('' = one day), summary, body, createdAt }
+// The cards call the first day "startDate", so we add it.
 
-import { readCollection, writeCollection, fakeDelay, generateId } from '../../../services/storage';
-import { addNotification } from '../../../services/notificationService';
-import { getUsersByRole } from '../../../services/userService';
+import { api } from '../../../services/api';
 
-// Newest first (by the date of the event).
+function toNews(news) {
+  return { ...news, startDate: news.date };
+}
+
+// Newest event first.
 export async function getNews() {
-  await fakeDelay();
-  return readCollection('news').sort((a, b) => b.startDate.localeCompare(a.startDate));
+  const { news } = await api.get('/news');
+  return news.map(toNews);
 }
 
 // The "count" most recent news (for the dashboard).
 export async function getLatestNews(count = 3) {
-  const news = await getNews();
-  return news.slice(0, count);
+  const { news } = await api.get(`/news?limit=${count}`);
+  return news.map(toNews);
 }
 
-// Admin: add a news item, then notify every student.
-// data: { title, category, startDate, endDate, summary } (already checked by the form)
+// Admin: data: { title, category, startDate, endDate, summary, body }
+// -> { news, notified (how many students were notified) }
 export async function addNews(data) {
-  await fakeDelay();
-  const news = { id: generateId('news'), ...data, createdAt: new Date().toISOString() };
-  writeCollection('news', [...readCollection('news'), news]);
-
-  // One notification per student (the students are real accounts from the API).
-  // Promise.all waits for all of them.
-  const students = await getUsersByRole('student');
-  await Promise.all(students.map((s) => addNotification(s.id, 'Campus news', news.title)));
-  return news;
+  const { news, notified } = await api.post('/news', { ...data, date: data.startDate });
+  return { news: toNews(news), notified };
 }
 
 // Admin: delete a news item.
 export async function deleteNews(id) {
-  await fakeDelay();
-  writeCollection('news', readCollection('news').filter((n) => n.id !== id));
+  await api.del(`/news/${id}`);
 }
 
 // Pure helper: the date line of a news item.

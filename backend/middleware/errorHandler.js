@@ -37,7 +37,7 @@ function errorHandler(err, req, res, next) {
   // 5. Upload errors from multer (middleware/upload.js)
   if (err.name === 'MulterError') {
     const message =
-      err.code === 'LIMIT_FILE_SIZE' ? 'The photo is too big (max 1 MB).' : `Upload error: ${err.message}`;
+      err.code === 'LIMIT_FILE_SIZE' ? 'The file is too big (max 1 MB).' : `Upload error: ${err.message}`;
     return res.status(400).json({ message });
   }
 

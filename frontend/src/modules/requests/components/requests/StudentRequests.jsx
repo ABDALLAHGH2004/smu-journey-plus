@@ -1,5 +1,7 @@
 // StudentRequests.jsx
-// Student view of /requests: "New request" button, list of my requests, details, cancel.
+// Student view of /requests: "New request" button, list of my requests with their status
+// (steps or rejection reason), details with the timeline, cancel while pending.
+// Everything comes from MongoDB; the server notifies the admins of a new request.
 
 import { useState, useEffect, useCallback } from 'react';
 import { Button } from 'react-bootstrap';
@@ -9,7 +11,6 @@ import { useNotifications } from '../../../../context/NotificationContext';
 import LoadingSpinner from '../../../../components/LoadingSpinner';
 import EmptyState from '../../../../components/EmptyState';
 import ConfirmModal from '../../../../components/ConfirmModal';
-import { getUsersByRole } from '../../../../services/userService';
 import { getMyRequests, createRequest, cancelRequest, canMoveTo } from '../../services/requestService';
 import { getDocLabel } from '../../constants';
 import RequestCard from './RequestCard';
@@ -18,7 +19,7 @@ import RequestDetailsModal from './RequestDetailsModal';
 
 function StudentRequests() {
   const { user } = useAuth();
-  const { showToast, notify } = useNotifications();
+  const { showToast } = useNotifications();
 
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -28,24 +29,19 @@ function StudentRequests() {
 
   // Load my requests when the page opens.
   useEffect(() => {
-    getMyRequests(user.id).then((list) => {
+    getMyRequests().then((list) => {
       setRequests(list);
       setLoading(false);
     });
   }, [user.id]);
 
   const reload = useCallback(async () => {
-    setRequests(await getMyRequests(user.id));
-  }, [user.id]);
+    setRequests(await getMyRequests());
+  }, []);
 
   // Called by RequestFormModal. If the service throws, the form shows the error.
   const handleSave = async (data) => {
-    const request = await createRequest(data, user.id);
-    // Tell every admin that a new request is waiting.
-    const admins = await getUsersByRole('admin');
-    admins.forEach((admin) =>
-      notify(admin.id, 'New document request', `${user.firstName} ${user.lastName} requested: ${getDocLabel(request)}.`)
-    );
+    await createRequest(data); // the server notifies every admin
     showToast('Request sent!', 'success');
     setShowForm(false);
     reload();
@@ -54,7 +50,7 @@ function StudentRequests() {
   // "Yes, cancel" in the ConfirmModal
   const handleCancel = async () => {
     try {
-      await cancelRequest(toCancel.id, user.id);
+      await cancelRequest(toCancel.id);
       showToast('Request cancelled.', 'success');
       reload();
     } catch (error) {
@@ -82,7 +78,7 @@ function StudentRequests() {
 
       {requests.map((request) => (
         <RequestCard key={request.id} request={request} onDetails={() => setSelected(request)}>
-          {/* Cancel only while pending: the service's status flow says so */}
+          {/* Cancel only while pending: the server's status flow (REQUEST_TRANSITIONS) says so */}
           {canMoveTo(request, 'cancelled') && (
             <Button variant="outline-danger" size="sm" onClick={() => setToCancel(request)}>
               Cancel

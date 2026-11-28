@@ -14,6 +14,10 @@ const Availability = require('../models/Availability');
 const DayOff = require('../models/DayOff');
 const OfficeHourBooking = require('../models/OfficeHourBooking');
 const RoomReservation = require('../models/RoomReservation');
+const Enrollment = require('../models/Enrollment');
+const DocumentRequest = require('../models/DocumentRequest');
+const AbsenceJustification = require('../models/AbsenceJustification');
+const ExamSeat = require('../models/ExamSeat');
 const notify = require('../utils/notify');
 const httpError = require('../utils/httpError');
 const { removeUpload } = require('../utils/files');
@@ -79,6 +83,16 @@ async function deleteUser(req, res) {
   await Notification.deleteMany({ user: user._id });
   await Availability.deleteMany({ professor: user._id });
   await DayOff.deleteMany({ professor: user._id });
+
+  // 2b. Their courses, document requests, absence proofs (and the files) and exam seats.
+  const proofs = await AbsenceJustification.find({ student: user._id });
+  proofs.forEach((proof) => removeUpload(proof.proofUrl));
+  await Promise.all([
+    Enrollment.deleteMany({ student: user._id }),
+    DocumentRequest.deleteMany({ student: user._id }),
+    AbsenceJustification.deleteMany({ student: user._id }),
+    ExamSeat.deleteMany({ student: user._id }),
+  ]);
 
   // 3. Their upcoming meetings are cancelled; the other person is notified.
   const meetings = await OfficeHourBooking.find({

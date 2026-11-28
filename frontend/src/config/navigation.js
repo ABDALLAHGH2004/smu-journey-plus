@@ -17,6 +17,7 @@ import {
   Calculator,
   Mortarboard,
   CalendarEvent,
+  JournalBookmark,
 } from 'react-bootstrap-icons';
 
 export const ROLES = {
@@ -60,7 +61,8 @@ export const NAV_GROUPS = [
     links: [
       { path: '/calculator', label: 'Final calculator', icon: Calculator, roles: [ROLES.STUDENT] },
       { path: '/progress', label: 'Degree progress', icon: Mortarboard, roles: [ROLES.STUDENT] },
-      { path: '/exams', label: 'Exams', icon: CalendarEvent, roles: [ROLES.STUDENT, ROLES.PROFESSOR] },
+      { path: '/my-courses', label: 'My courses', icon: JournalBookmark, roles: [ROLES.PROFESSOR] },
+      { path: '/exams', label: 'Exams', icon: CalendarEvent, roles: ALL },
     ],
   },
 ];
@@ -77,7 +79,7 @@ export const BOTTOM_TABS = {
     { path: '/', label: 'Home', icon: HouseDoor },
     { path: '/schedule', label: 'Schedule', icon: Calendar3 },
     { path: '/office-hours', label: 'Bookings', icon: PersonVideo3 },
-    { path: '/exams', label: 'Exams', icon: CalendarEvent },
+    { path: '/my-courses', label: 'Courses', icon: JournalBookmark },
   ],
   admin: [
     { path: '/', label: 'Home', icon: HouseDoor },

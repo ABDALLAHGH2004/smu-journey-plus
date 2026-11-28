@@ -13,9 +13,8 @@ import { useState, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Offcanvas } from 'react-bootstrap';
 import { useAuth } from '../../context/AuthContext';
-import { getCoursesByStudent, needsAbsenceAlert } from '../../services/courseService';
-import { getMyRequests, getAllRequests } from '../../modules/requests/services/requestService';
-import { getAllJustifications } from '../../modules/requests/services/absenceService';
+import { needsAbsenceAlert } from '../../services/courseService';
+import { getDashboard } from '../../services/dashboardService';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 import BottomNav from './BottomNav';
@@ -23,22 +22,17 @@ import BottomNav from './BottomNav';
 // { requests, absences } for the sidebar badges.
 //   student: requests still waiting (pending / in progress), "!" if a course has an absence alert
 //   admin:   new requests to process, absence proofs to review
+// One call to GET /api/dashboard gives everything the badges need.
 async function loadBadges(user) {
+  if (user.role === 'professor') return {}; // professors have no badges
+  const data = await getDashboard();
   if (user.role === 'student') {
-    const [requests, courses] = await Promise.all([getMyRequests(user.id), getCoursesByStudent(user.id)]);
     return {
-      requests: requests.filter((r) => r.status === 'pending' || r.status === 'in_progress').length,
-      absences: courses.some(needsAbsenceAlert) ? '!' : '',
+      requests: data.requests.filter((r) => r.status === 'pending' || r.status === 'in_progress').length,
+      absences: data.courses.some(needsAbsenceAlert) ? '!' : '',
     };
   }
-  if (user.role === 'admin') {
-    const [requests, proofs] = await Promise.all([getAllRequests(), getAllJustifications()]);
-    return {
-      requests: requests.filter((r) => r.status === 'pending').length,
-      absences: proofs.filter((j) => j.status === 'pending').length,
-    };
-  }
-  return {}; // professors have no badges
+  return { requests: data.requestsByStatus.pending, absences: data.proofsToReview };
 }
 
 function AppLayout() {
@@ -49,7 +43,9 @@ function AppLayout() {
 
   // Reload the badges when the page changes (e.g. after sending a request).
   useEffect(() => {
-    loadBadges(user).then(setBadges);
+    loadBadges(user)
+      .then(setBadges)
+      .catch(() => setBadges({})); // no badges rather than a crash if the server is busy
   }, [user, pathname]);
 
   return (

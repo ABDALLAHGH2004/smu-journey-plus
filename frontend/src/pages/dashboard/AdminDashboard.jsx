@@ -9,12 +9,8 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Row, Col } from 'react-bootstrap';
 import { People, FileEarmarkText, CalendarX, Search } from 'react-bootstrap-icons';
-import { getUsers } from '../../services/userService';
+import { getDashboard } from '../../services/dashboardService';
 import { getAgenda } from '../../services/agendaService';
-import { getItems } from '../../modules/lostfound/services/lostFoundService';
-import { getAllRequests, OPEN_STATUSES } from '../../modules/requests/services/requestService';
-import { getAllJustifications } from '../../modules/requests/services/absenceService';
-import { getLatestNews } from '../../modules/news/services/newsService';
 import StatCard from '../../components/StatCard';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import DashboardIntro from './DashboardIntro';
@@ -27,7 +23,7 @@ const QUICK_ACTIONS = [
   { label: 'Process requests', to: '/requests' },
   { label: 'Review absence proofs', to: '/absences' },
   { label: 'Add news', to: '/news' },
-  { label: 'Moderate Lost & Found', to: '/admin' },
+  { label: 'Plan exams', to: '/exams' },
 ];
 
 // Bars of the "Requests by status" chart, in the order of the request life cycle.
@@ -43,23 +39,15 @@ function AdminDashboard({ user }) {
   const [data, setData] = useState(null); // null = still loading
 
   useEffect(() => {
-    Promise.all([getUsers(), getAllRequests(), getAllJustifications(), getItems(), getAgenda(user), getLatestNews(3)]).then(
-      ([users, requests, proofs, items, agenda, news]) => setData({ users, requests, proofs, items, agenda, news })
-    );
+    // Every number is counted by MongoDB (GET /api/dashboard).
+    Promise.all([getDashboard(), getAgenda(user)]).then(([dashboard, agenda]) => setData({ ...dashboard, agenda }));
   }, [user]);
 
   if (!data) return <LoadingSpinner />;
 
-  const { users, requests, proofs, items, agenda, news } = data;
-
-  const newRequests = requests.filter((r) => r.status === 'pending').length;
-  const openRequests = requests.filter((r) => OPEN_STATUSES.includes(r.status)).length;
-  const readyRequests = requests.filter((r) => r.status === 'ready').length;
-  const proofsToReview = proofs.filter((j) => j.status === 'pending').length;
-  const foundWaiting = items.filter((i) => i.type === 'found' && i.status === 'open').length;
-  const lostCount = items.filter((i) => i.type === 'lost').length;
-  const studentCount = users.filter((u) => u.role === 'student').length;
-  const professorCount = users.filter((u) => u.role === 'professor').length;
+  const { requestsByStatus, openRequests, proofsToReview, proofsTotal, foundWaiting, lostCount, agenda, news } = data;
+  const newRequests = requestsByStatus.pending;
+  const readyRequests = requestsByStatus.ready;
 
   // "2 new requests, 3 absence proofs and 1 found item are waiting for you."
   const waitingParts = [];
@@ -70,7 +58,7 @@ function AdminDashboard({ user }) {
     waitingParts.length > 0 ? `${joinWithAnd(waitingParts)} waiting for you.` : 'Nothing is waiting for you. Well done!';
 
   const chartRows = REQUEST_STATUSES.map((s) => {
-    const count = requests.filter((r) => r.status === s.value).length;
+    const count = requestsByStatus[s.value];
     return { label: s.label, value: count, text: String(count) };
   });
   const maxCount = Math.max(1, ...chartRows.map((row) => row.value)); // at least 1 (no division by 0)
@@ -109,9 +97,9 @@ function AdminDashboard({ user }) {
         <Col>
           <StatCard
             label="Users"
-            value={users.length}
+            value={data.totalUsers}
             icon={People}
-            caption={`${plural(studentCount, 'student')} · ${plural(professorCount, 'professor')}`}
+            caption={`${plural(data.students, 'student')} · ${plural(data.professors, 'professor')}`}
           />
         </Col>
         <Col>
@@ -132,7 +120,7 @@ function AdminDashboard({ user }) {
             value={proofsToReview}
             icon={CalendarX}
             variant="danger"
-            caption={`${proofs.length} received in total`}
+            caption={`${proofsTotal} received in total`}
             to="/absences"
           />
         </Col>

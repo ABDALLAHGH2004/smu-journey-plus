@@ -3,7 +3,7 @@
 // That is why the small test script (checkCalculator.js) can run them with plain node.
 // The pages use them through progressService.js.
 //
-// A course looks like this (from courseService / seed.js). weight is in %, score is /100:
+// A course looks like this (from courseService, i.e. GET /api/enrollments/me). weight is in %, score is /100:
 //   { components: [ { name: 'Quizzes', weight: 20, score: 78 },
 //                   { name: 'Midterm', weight: 30, score: 71 },
 //                   { name: 'Project', weight: 10, score: 85 },
@@ -16,7 +16,7 @@
 //     target = earned + needed × finalWeight / 100
 //   =>  needed = (target − earned) ÷ (finalWeight / 100)
 //
-// MedTech rule: PASS at 45/100, FULL CREDIT at 50/100 (constants in courseService.js).
+// MedTech rule: PASS at 45/100, FULL CREDIT at 50/100 (backend/config/rules.js, sent by GET /api/config).
 // The calculator runs the formula TWICE: once with target = 45, once with target = 50.
 //
 // Worked example (MATH348: Homework 30 (20%), Midterm 22 (35%), Final 45%):

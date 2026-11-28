@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search } from 'react-bootstrap-icons';
 import { useAuth } from '../../context/AuthContext';
 import { ALL_LINKS, rolesFor } from '../../config/navigation';
-import { getCoursesByStudent, getAllCourses } from '../../services/courseService';
+import { getMyCourses, getTeachingCourses } from '../../services/courseService';
 import { getUsersByRole } from '../../services/userService';
 import { getRooms } from '../../modules/bookings/services/roomService';
 
@@ -18,17 +18,10 @@ async function loadSearchItems(user) {
 
   let courses = [];
   if (user.role === 'student') {
-    courses = (await getCoursesByStudent(user.id)).map((c) => ({ text: `${c.code} · ${c.name}`, kind: 'Course', path: '/calculator' }));
+    courses = (await getMyCourses()).map((c) => ({ text: `${c.code} · ${c.name}`, kind: 'Course', path: '/calculator' }));
   }
   if (user.role === 'professor') {
-    // One record per student in "courses": keep each course code once.
-    const taught = (await getAllCourses()).filter((c) => c.professorId === user.id);
-    const codes = [...new Set(taught.map((c) => c.code))];
-    courses = codes.map((code) => ({
-      text: `${code} · ${taught.find((c) => c.code === code).name}`,
-      kind: 'Course',
-      path: '/exams',
-    }));
+    courses = (await getTeachingCourses()).map((c) => ({ text: `${c.code} · ${c.name}`, kind: 'Course', path: '/my-courses' }));
   }
 
   return [

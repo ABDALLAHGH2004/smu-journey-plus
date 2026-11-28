@@ -157,6 +157,7 @@
 .pg-risk-card--success { border-left-color: var(--color-success); }
 .pg-risk-card--warning { border-left-color: var(--color-warning); }
 .pg-risk-card--danger { border-left-color: var(--color-danger); }
+.pg-risk-card--muted { border-left-color: var(--color-border); } /* no grade yet */
 
 .pg-risk-card:hover,
 .pg-risk-card:focus-visible,
@@ -451,4 +452,50 @@
   .pg-cal__day {
     font-size: 0.8rem;
   }
+}
+
+/* Admin buttons on the right of an exam (ExamRow children) */
+.pg-exam__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-left: auto;
+}
+
+/* Admin: "New exam" form */
+.pg-exam-form {
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+/* ---------- "My courses" (professor grade entry) ---------- */
+.pg-grades {
+  padding: 0.5rem;
+}
+
+.pg-grades td {
+  vertical-align: middle;
+}
+
+.pg-score-input {
+  width: 4.75rem;
+  margin-left: auto;
+  text-align: right;
+}
+
+.pg-absences {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+/* On a phone the table scrolls sideways: keep the student's name visible (sticky column) */
+.pg-grades th:first-child,
+.pg-grades td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: var(--color-surface);
 }

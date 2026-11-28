@@ -4,15 +4,15 @@
 
 const express = require('express');
 const auth = require('../middleware/auth');
-const upload = require('../middleware/upload');
+const { uploadPhoto } = require('../middleware/upload');
 const c = require('../controllers/lostItemController');
 
 const router = express.Router();
 router.use(auth);
 
 router.get('/', c.listItems); //                                list + filters
-router.post('/', upload.single('photo'), c.createItem); //      post (optional photo)
-router.patch('/:id', upload.single('photo'), c.updateItem); //  edit (owner)
+router.post('/', uploadPhoto.single('photo'), c.createItem); //      post (optional photo)
+router.patch('/:id', uploadPhoto.single('photo'), c.updateItem); //  edit (owner)
 router.patch('/:id/return', c.markReturned); //                 mark returned (owner)
 router.delete('/:id', c.deleteItem); //                         delete (owner or admin)
 

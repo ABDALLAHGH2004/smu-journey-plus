@@ -22,10 +22,3 @@ export async function markAsRead(notificationId) {
 export async function markAllAsRead() {
   await api.patch('/notifications/read-all');
 }
-
-// TEMPORARY (step 3 removes it): Requests, Absences and News are not on the server yet,
-// so they still ask the API to notify someone from the browser.
-export async function addNotification(userId, title, message) {
-  const { notification } = await api.post('/notifications', { userId, title, message });
-  return toNotification(notification);
-}

@@ -10,7 +10,8 @@
 import { useState, useRef } from 'react';
 import { Modal, Form, Button, Alert, Spinner, Row, Col } from 'react-bootstrap';
 import { FileEarmarkPdf } from 'react-bootstrap-icons';
-import { ABSENCE_REASONS, MAX_PROOF_SIZE, todayString } from '../../constants';
+import { ABSENCE_REASONS, todayString } from '../../constants';
+import { MAX_UPLOAD_SIZE } from '../../../../services/config';
 
 function JustifyAbsenceModal({ courses, initialCourseId, onSave, onClose }) {
   const [form, setForm] = useState({
@@ -18,7 +19,7 @@ function JustifyAbsenceModal({ courses, initialCourseId, onSave, onClose }) {
     absenceDate: todayString(),
     reason: '',
     details: '',
-    proof: null, // { name, type, data }
+    proof: null, // { name, type, data (for the preview), file (sent to the server) }
   });
   const [errors, setErrors] = useState({});
   const [saveError, setSaveError] = useState('');
@@ -42,7 +43,7 @@ function JustifyAbsenceModal({ courses, initialCourseId, onSave, onClose }) {
       event.target.value = '';
       return;
     }
-    if (file.size > MAX_PROOF_SIZE) {
+    if (file.size > MAX_UPLOAD_SIZE) {
       setErrors((current) => ({ ...current, proof: 'The file is too big (max 1 MB).' }));
       event.target.value = ''; // clear the input so the same file can be picked again later
       return;
@@ -51,7 +52,7 @@ function JustifyAbsenceModal({ courses, initialCourseId, onSave, onClose }) {
     const reader = new FileReader();
     // onload runs when the file has been read (reading is asynchronous)
     reader.onload = () => {
-      handleChange('proof', { name: file.name, type: file.type, data: reader.result });
+      handleChange('proof', { name: file.name, type: file.type, data: reader.result, file });
       setErrors((current) => ({ ...current, proof: undefined }));
     };
     reader.readAsDataURL(file);

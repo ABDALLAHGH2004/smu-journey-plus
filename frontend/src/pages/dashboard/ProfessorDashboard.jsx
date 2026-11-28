@@ -8,12 +8,10 @@
 import { useState, useEffect } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { PersonVideo3, CalendarEvent, DoorOpen, People } from 'react-bootstrap-icons';
-import { getAllCourses, getCurrentAverage, needsAbsenceAlert, PASS_GRADE, FULL_CREDIT_GRADE } from '../../services/courseService';
-import { getUsersByRole } from '../../services/userService';
+import { PASS_GRADE, FULL_CREDIT_GRADE } from '../../services/courseService';
+import { getDashboard } from '../../services/dashboardService';
 import { getAgenda, countNextDays } from '../../services/agendaService';
-import { getProfessorExams, isUpcomingExam } from '../../modules/progress/services/progressService';
 import { formatDay } from '../../modules/progress/utils/dates';
-import { getLatestNews } from '../../modules/news/services/newsService';
 import StatCard from '../../components/StatCard';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import DashboardIntro from './DashboardIntro';
@@ -21,12 +19,12 @@ import NextExamHero from './NextExamHero';
 import BarChart from './BarChart';
 import ComingUpCard from './ComingUpCard';
 import NewsPreview from './NewsPreview';
-import { weekSummary, whenAndWho, plural, average } from './dashboardHelpers';
+import { weekSummary, whenAndWho, plural } from './dashboardHelpers';
 
 const QUICK_ACTIONS = [
   { label: 'Set office hours', to: '/office-hours' },
   { label: 'Book a room', to: '/rooms' },
-  { label: 'Exam schedule', to: '/exams' },
+  { label: 'Enter grades', to: '/my-courses' },
   { label: 'Post a lost item', to: '/lost-found' },
 ];
 
@@ -34,53 +32,26 @@ function ProfessorDashboard({ user }) {
   const [data, setData] = useState(null); // null = still loading
 
   useEffect(() => {
-    Promise.all([getAllCourses(), getUsersByRole('student'), getAgenda(user), getProfessorExams(user.id), getLatestNews(3)]).then(
-      ([allCourses, students, agenda, exams, news]) => {
-        // One record per student and course: keep the ones of the courses this professor teaches.
-        const records = allCourses
-          .filter((c) => c.professorId === user.id)
-          .map((c) => ({ ...c, average: getCurrentAverage(c) }));
-        setData({ records, students, agenda, exams: exams.filter(isUpcomingExam), news });
-      }
-    );
+    // The class averages, the students to follow and the exams are computed by the server.
+    Promise.all([getDashboard(), getAgenda(user)]).then(([dashboard, agenda]) => setData({ ...dashboard, agenda }));
   }, [user]);
 
   if (!data) return <LoadingSpinner />;
 
-  const { records, students, agenda, exams, news } = data;
+  const { classAverages, toFollow, studentCount, exams, agenda, news } = data;
 
   const meetings = agenda.filter((item) => item.kind === 'meeting');
   const rooms = agenda.filter((item) => item.kind === 'room');
   const nextExam = exams[0] || null;
-  const studentCount = new Set(records.map((r) => r.studentId)).size; // a Set removes duplicates
-  const codes = [...new Set(records.map((r) => r.code))];
 
-  // Class average per course = average of the students' current averages.
-  const chartRows = codes
-    .map((code) => {
-      const averages = records.filter((r) => r.code === code && r.average !== null).map((r) => r.average);
-      return { code, value: average(averages) };
-    })
-    .sort((a, b) => (b.value ?? -1) - (a.value ?? -1))
+  // Class average per course, highest first; red under the pass mark.
+  const chartRows = [...classAverages]
+    .sort((a, b) => (b.average ?? -1) - (a.average ?? -1))
     .map((row) => ({
       label: row.code,
-      value: row.value ?? 0,
-      text: row.value === null ? '—' : row.value.toFixed(1),
-      danger: row.value !== null && row.value < PASS_GRADE,
-    }));
-
-  // Students to follow: 1 absence from elimination, or under the pass mark (PASS_GRADE = 45).
-  const studentName = (id) => {
-    const s = students.find((u) => u.id === id);
-    return s ? `${s.firstName} ${s.lastName}` : id;
-  };
-  const toFollow = records
-    .filter((r) => needsAbsenceAlert(r) || (r.average !== null && r.average < PASS_GRADE))
-    .map((r) => ({
-      id: r.id,
-      name: studentName(r.studentId),
-      code: r.code,
-      reason: needsAbsenceAlert(r) ? `${r.absences}/${r.maxAbsences} absences` : `Average ${r.average.toFixed(1)}`,
+      value: row.average ?? 0,
+      text: row.average === null ? '—' : row.average.toFixed(1),
+      danger: row.average !== null && row.average < PASS_GRADE,
     }));
 
   return (
@@ -133,7 +104,7 @@ function ProfessorDashboard({ user }) {
             value={studentCount}
             icon={People}
             variant="danger"
-            caption={toFollow.length > 0 ? `${plural(toFollow.length, 'student')} to follow` : `In ${plural(codes.length, 'course')}`}
+            caption={toFollow.length > 0 ? `${plural(toFollow.length, 'student')} to follow` : `In ${plural(classAverages.length, 'course')}`}
             captionDanger={toFollow.length > 0}
           />
         </Col>

@@ -1,146 +1,77 @@
 // absenceService.js  (Module 3 – Requests & Absences)
-// Absence justifications: the student sends a proof, the admin approves or rejects it.
-// The absence COUNTS live in the shared courseService: approving a justification calls
-// updateAbsences() there to remove one absence.
+// Absence justifications, through the API (backend/controllers/justificationController.js).
+// The student sends a proof (image or PDF, max 1 MB, saved in backend/uploads/); the admin
+// approves it (the server removes one absence) or rejects it with a reason.
 //
-// Justification shape:
-// { id, studentId, courseId, absenceDate ('YYYY-MM-DD'), reason, details,
-//   proof: { name, type, data }, status: 'pending' | 'approved' | 'rejected',
-//   createdAt (ISO), decisionNote, reviewedAt (ISO or null) }
+// Justification shape used by the pages:
+// { id, studentId, studentName, courseId, course: { code, name }, absenceDate, reason, details,
+//   proof: { name, url, data, type }, status: 'pending' | 'approved' | 'rejected',
+//   decisionNote (the reject reason), reviewedAt, createdAt }
 
-import { readCollection, writeCollection, fakeDelay, generateId } from '../../../services/storage';
-import { getAllCourses, getCourseById, updateAbsences } from '../../../services/courseService';
-import { todayString } from '../constants';
+import { api } from '../../../services/api';
+import { fullName, idOf } from '../../../services/userService';
 
-const COLLECTION = 'absenceJustifications';
-
-// Proofs are saved as base64 text, and localStorage is small (about 5 MB):
-// if it is full the browser throws, and we replace that with a clear message.
-function saveJustifications(list) {
-  try {
-    writeCollection(COLLECTION, list);
-  } catch {
-    throw new Error('Storage is full. Try a smaller proof file.');
-  }
-}
-
-function sortNewestFirst(list) {
-  return list.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-}
-
-// Adds the course info to each justification (like a JOIN in SQL), so the pages can show
-// "CS331 – Database Management Systems" without loading the courses themselves.
-async function withCourses(list) {
-  const courses = await getAllCourses();
-  return list.map((j) => {
-    const course = courses.find((c) => c.id === j.courseId);
-    return { ...j, course: course ? { code: course.code, name: course.name } : { code: '?', name: 'Unknown course' } };
-  });
-}
-
-// Only an admin may approve or reject, and only a pending justification.
-// Returns the list and the justification so the caller can update it.
-function findForReview(id, actingUser) {
-  if (actingUser.role !== 'admin') {
-    throw new Error('Only an administrator can review justifications.');
-  }
-  const list = readCollection(COLLECTION);
-  const justification = list.find((j) => j.id === id);
-  if (!justification) throw new Error('This justification no longer exists.');
-  if (justification.status !== 'pending') throw new Error('This justification was already reviewed.');
-  return { list, justification };
+// One API justification -> one page justification.
+function toJustification(j) {
+  return {
+    ...j,
+    studentId: idOf(j.student),
+    studentName: typeof j.student === 'object' && j.student ? fullName(j.student) : 'Unknown student',
+    courseId: idOf(j.course),
+    course: j.course && typeof j.course === 'object' ? { code: j.course.code, name: j.course.name } : { code: '?', name: 'Unknown course' },
+    absenceDate: j.date,
+    decisionNote: j.rejectReason,
+    // data = the URL, type = what kind of file: the review modal shows an image, opens a PDF
+    proof: {
+      name: j.proofName,
+      url: j.proofUrl,
+      data: j.proofUrl,
+      type: j.proofUrl.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/*',
+    },
+  };
 }
 
 // ---------- Student ----------
 
-export async function getMyJustifications(studentId) {
-  const mine = readCollection(COLLECTION).filter((j) => j.studentId === studentId);
-  return sortNewestFirst(await withCourses(mine));
+export async function getMyJustifications() {
+  const { justifications } = await api.get('/justifications/mine');
+  return justifications.map(toJustification);
 }
 
-// data: { courseId, absenceDate, reason, details, proof }
-export async function submitJustification(data, studentId) {
-  await fakeDelay();
-  // 'YYYY-MM-DD' texts can be compared directly.
-  if (!data.absenceDate || data.absenceDate > todayString()) {
-    throw new Error('The date of the absence cannot be in the future.');
-  }
-  if (!data.proof) throw new Error('Please add a proof (image or PDF).');
-
-  const course = await getCourseById(data.courseId);
-  if (!course || course.studentId !== studentId) throw new Error('Choose one of your courses.');
-  if (course.absences === 0) throw new Error(`You have no absence to justify in ${course.code}.`);
-
-  const list = readCollection(COLLECTION);
-  // Same course + same date already sent (and not rejected) -> refuse the duplicate.
-  const duplicate = list.some(
-    (j) =>
-      j.studentId === studentId &&
-      j.courseId === data.courseId &&
-      j.absenceDate === data.absenceDate &&
-      j.status !== 'rejected'
-  );
-  if (duplicate) throw new Error('You already sent a justification for this course and date.');
-
-  const justification = {
-    ...data,
-    id: generateId('just'),
-    studentId,
-    status: 'pending',
-    createdAt: new Date().toISOString(),
-    decisionNote: '',
-    reviewedAt: null,
-  };
-  saveJustifications([...list, justification]);
-  return justification;
+// data: { courseId, absenceDate, reason, details, proofFile (a File) }
+// Sent as FormData because it contains a file.
+export async function submitJustification(data) {
+  const form = new FormData();
+  form.append('courseId', data.courseId);
+  form.append('date', data.absenceDate);
+  form.append('reason', data.reason);
+  form.append('details', data.details || '');
+  if (data.proofFile) form.append('proof', data.proofFile);
+  const { justification } = await api.post('/justifications', form);
+  return toJustification(justification);
 }
 
 // ---------- Admin ----------
 
 export async function getAllJustifications() {
-  return sortNewestFirst(await withCourses(readCollection(COLLECTION)));
+  const { justifications } = await api.get('/justifications');
+  return justifications.map(toJustification);
 }
 
-// Approve: the student loses one absence in that course (updateAbsences never goes below 0).
-// Returns { justification, course } so the page can show the new count.
-export async function approveJustification(id, note, actingUser) {
-  await fakeDelay();
-  const { list, justification } = findForReview(id, actingUser);
-
-  const course = await getCourseById(justification.courseId);
-  const updatedCourse = await updateAbsences(course.id, course.absences - 1);
-
-  const updated = {
-    ...justification,
-    status: 'approved',
-    decisionNote: note.trim(),
-    reviewedAt: new Date().toISOString(),
-  };
-  saveJustifications(list.map((j) => (j.id === id ? updated : j)));
-  return { justification: updated, course: updatedCourse };
+// The server removes one absence (never below 0) and notifies the student.
+// -> { justification, absences (the new count) }
+export async function approveJustification(id) {
+  const { justification, absences } = await api.patch(`/justifications/${id}/approve`);
+  return { justification: toJustification(justification), absences };
 }
 
-// Reject: a reason is required (the student reads it in the notification).
-export async function rejectJustification(id, reason, actingUser) {
-  await fakeDelay();
-  if (!reason.trim()) throw new Error('Please give a reason for the rejection.');
-  const { list, justification } = findForReview(id, actingUser);
-
-  const updated = {
-    ...justification,
-    status: 'rejected',
-    decisionNote: reason.trim(),
-    reviewedAt: new Date().toISOString(),
-  };
-  saveJustifications(list.map((j) => (j.id === id ? updated : j)));
-  return updated;
+// A reason is required (the student reads it in the notification).
+export async function rejectJustification(id, reason) {
+  const { justification } = await api.patch(`/justifications/${id}/reject`, { reason });
+  return toJustification(justification);
 }
 
-// ---------- Open a proof in a new tab ----------
-// Chrome blocks opening a "data:" PDF directly in a new tab. So we turn the file into a Blob
-// (fetch() can read both a "data:..." text and a normal path) and open a temporary blob: URL.
-export async function openProof(proof) {
-  const response = await fetch(proof.data);
-  const blob = await response.blob();
-  window.open(URL.createObjectURL(blob), '_blank');
+// Open the proof in a new tab (it's a normal file served by the API: /uploads/...).
+export function openProof(proof) {
+  window.open(proof.url, '_blank', 'noopener');
 }

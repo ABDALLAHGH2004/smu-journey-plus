@@ -54,6 +54,7 @@ function RequestDetailsModal({ request, studentName, onClose }) {
             >
               <StatusBadge status={step.status} />
               <div className="rq-timeline__date">{formatDateTime(step.date)}</div>
+              {step.byName && <div className="rq-timeline__by">by {step.byName}</div>}
               {step.note && <div className="rq-timeline__note">{step.note}</div>}
             </li>
           ))}

@@ -1487,3 +1487,11 @@ a.stat-card:hover {
   font-size: 0.8rem;
   color: var(--color-muted);
 }
+
+/* ========== Server unreachable (main.jsx, before the app starts) ========== */
+.server-down {
+  max-width: 520px;
+  margin: 15vh auto 0;
+  padding: 2rem;
+  text-align: center;
+}

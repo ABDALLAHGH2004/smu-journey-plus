@@ -12,33 +12,36 @@ One login, three roles (**student**, **professor**, **admin**) and four modules:
 | 3 | **Requests & Absences** | Request official documents and track their status; upload proof to justify an absence (admin approves/rejects); absence alerts. |
 | 4 | **Academic Progress** | Final exam calculator, degree progress tracker (credits done/left), exams calendar (date, room, seat, countdown). |
 
-There is **no backend yet**: all data is fake and saved in the browser's `localStorage`, behind a service layer that behaves like a real API.
+This folder is the **React front end**. Every piece of data lives in **MongoDB** and goes through the
+**Express API** in [`../backend`](../backend/README.md). There is no fake data: at first start the
+database only has the reference data of the backend seed (staff accounts, rooms, courses, curriculum).
+The browser keeps **only the login token** in `localStorage`.
 
 ---
 
 ## Install and run
 
-You need Node.js 20 or newer.
+You need Node.js 20 or newer and MongoDB running locally (see [`../backend/README.md`](../backend/README.md)).
+From the **project root** (`webproject/`):
 
 ```bash
-npm install       # once, after cloning
-npm run dev       # start the dev server -> http://localhost:5173
-npm run build     # production build (must pass before merging)
-npm run lint      # check the code
+npm run install:all   # once: root + backend + frontend packages
+npm run seed          # reference data (staff, rooms, courses, curriculum)
+npm run dev           # API on :5001 + this app on http://localhost:5173
+npm run build         # production build of the front end (must pass before merging)
+npm run lint          # check the code
 ```
 
-## Demo accounts
+## Accounts
 
-Password is **`1234`** for every account. The login page also has **quick login** buttons.
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | admin@medtech.tn | `Admin@2026` |
+| Professor | sami.benali@medtech.tn, leila.mansour@medtech.tn, karim.haddad@medtech.tn | `Prof@2026` |
+| Student | create your own account on **/signup** (a `@medtech.tn` email) | your choice |
 
-| Role | Name | Email |
-|------|------|-------|
-| Student | Abdallah Ghalleb | abdallah.ghalleb@medtech.tn |
-| Student | Souha Gharsalli | souha.gharsalli@medtech.tn |
-| Professor | Dr. Sami Ben Ali | professor@medtech.tn |
-| Admin | Admin Demo | admin@medtech.tn |
-
-To start over with the original data: user menu (top right) → **Reset demo data**.
+A new student is enrolled in the 6 courses of the semester with no grades and 0 absences.
+Professors enter grades and absences on **My courses**.
 
 ---
 
@@ -46,25 +49,23 @@ To start over with the original data: user menu (top right) → **Reset demo dat
 
 ```
 src/
-  main.jsx                 # entry: loads CSS, seeds fake data, wraps App with Router + contexts
+  main.jsx                 # entry: loads CSS, loads the rules (GET /api/config), wraps App with Router + contexts
   App.jsx                  # routes only
   config/navigation.js     # list of pages: path, sidebar label, icon, allowed roles
   styles/global.css        # colors (CSS variables) + all global styles
   context/
     AuthContext.jsx        # useAuth(): user, login(), logout(), hasRole()
-    NotificationContext.jsx# useNotifications(): showToast(), notifications, unreadCount, markAllAsRead(), notify()
-  services/                # the ONLY place that reads/writes data
-    storage.js             # localStorage helpers + fakeDelay + generateId
-    seed.js                # initial fake data (users, courses, notifications)
-    authService.js
-    userService.js
-    courseService.js       # courses, grades, absences (shared by modules 3 and 4)
-    notificationService.js
+    NotificationContext.jsx# useNotifications(): showToast(), notifications (read from the API every 30 s), unreadCount
+  services/                # the ONLY place that talks to the API
+    api.js                 # fetch helper: adds the token, parses JSON, throws the server's message (+ the token in localStorage)
+    config.js              # the rules from GET /api/config (pass 45 / full credit 50, request flow, booking rules)
+    authService.js  userService.js  notificationService.js  dashboardService.js  agendaService.js
+    courseService.js       # courses, grades, absences (shared by modules 3 and 4, and "My courses")
   components/              # shared UI used by every module
     layout/                # AppLayout, Sidebar, TopBar
     ProtectedRoute.jsx     # login + role check
     PageHeader.jsx  StatCard.jsx  EmptyState.jsx  ConfirmModal.jsx  StatusBadge.jsx  LoadingSpinner.jsx
-  pages/                   # LoginPage, DashboardPage, NotFoundPage
+  pages/                   # LoginPage, SignupPage, DashboardPage (+ dashboard/), SchedulePage, NotFoundPage
   modules/                 # one folder per team member
     lostfound/  { pages/, components/, services/ }
     bookings/   { pages/, components/, services/ }
@@ -75,16 +76,18 @@ src/
 ### How data flows
 
 ```
-Page  ──calls──▶  service (async, returns a Promise)  ──▶  storage.js  ──▶  localStorage
+Page  ──calls──▶  service  ──▶  api.js (fetch + token)  ──▶  Vite proxy /api  ──▶  Express  ──▶  MongoDB
 ```
 
-Pages never touch `localStorage`. Later we only rewrite the **inside** of the services with `fetch()` calls to a real backend, and no page has to change.
+Pages never call `fetch()` and never touch `localStorage`: they call a service. The rules
+(who can do what, pass mark, double booking...) are checked **on the server**; the notifications are
+created **by the server** too.
 
 ```jsx
 // Example in a page
 const [items, setItems] = useState([]);
 useEffect(() => {
-  getItems().then(setItems);
+  getItems().then(setItems);   // GET /api/lost-items
 }, []);
 ```
 
@@ -92,10 +95,10 @@ useEffect(() => {
 
 ```jsx
 const { user, hasRole } = useAuth();               // who is logged in
-const { showToast, notify } = useNotifications();  // feedback
+const { showToast } = useNotifications();          // feedback
 
 showToast('Booking saved!', 'success');            // success | danger | warning | info
-notify(studentId, 'Request ready', 'Your transcript is ready.'); // saved, shows in the bell
+// (bell notifications are created by the server, e.g. utils/notify.js in the backend)
 
 <PageHeader title="My bookings" actions={<Button>New</Button>} />
 <StatCard label="Pending" value={3} icon={Clock} variant="warning" />
@@ -128,8 +131,8 @@ Steps 2 and 3 edit shared files, so tell the team first.
 ## Team rules
 
 1. **Only edit your own module folder** (`src/modules/<your-module>/`).
-2. **Shared files** (`components/`, `context/`, `services/`, `config/`, `styles/`, `App.jsx`, `seed.js`) change **only after telling the team**.
-3. **Always go through services.** Never use `localStorage` in a page or component.
+2. **Shared files** (`components/`, `context/`, `services/`, `config/`, `styles/`, `App.jsx`) change **only after telling the team**.
+3. **Always go through services.** Never call `fetch()` or use `localStorage` in a page or component.
 4. **One Git branch per person**: `feature/lost-found`, `feature/bookings`, `feature/requests`, `feature/progress`.
 5. **Merge into `main` only through pull requests**, after `npm run build` passes. Pull `main` into your branch often to avoid big conflicts.
 6. Keep the code simple and commented: every line must be explainable at the defense.

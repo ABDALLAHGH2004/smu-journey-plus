@@ -5,14 +5,11 @@
 //            (the menu is in the bottom bar, see BottomNav).
 // (The page title is not repeated here: each page already shows it with PageHeader.)
 
-import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Dropdown, Button } from 'react-bootstrap';
-import { Bell, BoxArrowRight, ArrowCounterclockwise } from 'react-bootstrap-icons';
+import { Bell, BoxArrowRight } from 'react-bootstrap-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
-import { resetDemoData } from '../../services/seed';
-import ConfirmModal from '../ConfirmModal';
 import TopBarSearch from './TopBarSearch';
 import { getRoleText, getInitials } from '../../services/userService';
 
@@ -28,8 +25,7 @@ function formatDate(isoDate) {
 
 function TopBar() {
   const { user, logout } = useAuth();
-  const { notifications, unreadCount, markAsRead, markAllAsRead, showToast } = useNotifications();
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
   const navigate = useNavigate();
 
   // Click on a notification: mark it as read, then open its page (if it has one).
@@ -41,12 +37,6 @@ function TopBar() {
   // No navigate() needed: once the user is null, ProtectedRoute sends us to /login.
   const handleLogout = async () => {
     await logout();
-  };
-
-  const handleReset = async () => {
-    resetDemoData();
-    await logout();
-    showToast('Demo data was reset. Please log in again.', 'info');
   };
 
   return (
@@ -124,10 +114,6 @@ function TopBar() {
               <div className="small text-muted-custom">{getRoleText(user)}</div>
             </Dropdown.Header>
             <Dropdown.Divider />
-            <Dropdown.Item onClick={() => setShowResetConfirm(true)}>
-              <ArrowCounterclockwise className="me-2" />
-              Reset demo data
-            </Dropdown.Item>
             <Dropdown.Item onClick={handleLogout} className="text-danger-custom">
               <BoxArrowRight className="me-2" />
               Log out
@@ -135,16 +121,6 @@ function TopBar() {
           </Dropdown.Menu>
         </Dropdown>
       </div>
-
-      <ConfirmModal
-        show={showResetConfirm}
-        title="Reset demo data"
-        message="This reloads the demo data of the modules not yet on the server (Requests, Absences, Progress, News). Accounts, Lost & Found and Bookings are in MongoDB and are not touched. You will be logged out."
-        confirmText="Reset"
-        variant="danger"
-        onConfirm={handleReset}
-        onClose={() => setShowResetConfirm(false)}
-      />
     </header>
   );
 }
