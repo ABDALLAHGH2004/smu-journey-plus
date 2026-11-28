@@ -2,6 +2,7 @@
 // One document = one account (student, professor or admin) in the "users" collection.
 
 const mongoose = require('mongoose');
+const toJSON = require('../utils/toJSON');
 
 // Every MedTech email ends with @medtech.tn, e.g. firstname.lastname@medtech.tn
 const MEDTECH_EMAIL = /^[^\s@]+@medtech\.tn$/;
@@ -35,13 +36,10 @@ const userSchema = new mongoose.Schema(
   {
     timestamps: true, // adds createdAt and updatedAt automatically
 
-    // toJSON runs every time a user is sent with res.json().
-    // It decides what the browser receives.
+    // toJSON runs every time a user is sent with res.json(): it decides what the browser receives.
     toJSON: {
       transform(doc, ret) {
-        ret.id = ret._id.toString(); // the front end uses user.id
-        delete ret._id;
-        delete ret.__v; // internal Mongoose version number
+        toJSON.transform(doc, ret); // _id -> id, remove __v (utils/toJSON.js)
         delete ret.passwordHash; // the hash never leaves the server
         return ret;
       },

@@ -1,6 +1,6 @@
 // StudentOfficeHours.jsx
 // Everything the student sees on /office-hours: "Book" tab (professors -> slots -> form)
-// and "My bookings" tab.
+// and "My bookings" tab. The rules are checked and the notifications sent by the SERVER.
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Tabs, Tab } from 'react-bootstrap';
@@ -9,9 +9,8 @@ import { useNotifications } from '../../../../context/NotificationContext';
 import LoadingSpinner from '../../../../components/LoadingSpinner';
 import ConfirmModal from '../../../../components/ConfirmModal';
 import { getUsersByRole } from '../../../../services/userService';
-import { getCoursesByStudent } from '../../../../services/courseService';
 import {
-  getAllAvailability,
+  getProgramCourses,
   getStudentBookings,
   bookSlot,
   cancelBooking,
@@ -25,11 +24,10 @@ import MyBookingsList from './MyBookingsList';
 
 function StudentOfficeHours() {
   const { user } = useAuth();
-  const { showToast, notify } = useNotifications();
+  const { showToast } = useNotifications();
 
   const [professors, setProfessors] = useState([]);
-  const [availability, setAvailability] = useState([]);
-  const [courses, setCourses] = useState([]);
+  const [courses, setCourses] = useState([]); // the program's courses, with their professor
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -41,52 +39,42 @@ function StudentOfficeHours() {
 
   // Load everything once, in parallel.
   useEffect(() => {
-    Promise.all([
-      getUsersByRole('professor'),
-      getAllAvailability(),
-      getCoursesByStudent(user.id),
-      getStudentBookings(user.id),
-    ]).then(([profs, avail, myCourses, myBookings]) => {
-      setProfessors(profs);
-      setAvailability(avail);
-      setCourses(myCourses);
-      setBookings(myBookings);
-      setLoading(false);
-    });
+    Promise.all([getUsersByRole('professor'), getProgramCourses(), getStudentBookings()]).then(
+      ([profs, programCourses, myBookings]) => {
+        setProfessors(profs);
+        setCourses(programCourses);
+        setBookings(myBookings);
+        setLoading(false);
+      }
+    );
   }, [user.id]);
 
   const reloadBookings = useCallback(async () => {
-    setBookings(await getStudentBookings(user.id));
-  }, [user.id]);
+    setBookings(await getStudentBookings());
+  }, []);
 
-  // Add to each professor: their office and the codes of MY courses they teach.
+  // Add to each professor the codes of the program courses they teach.
+  // (Their office already comes from the API.)
   const professorsWithInfo = useMemo(
     () =>
       professors.map((p) => ({
         ...p,
-        office: availability.find((a) => a.professorId === p.id)?.office || '',
         myCourses: courses.filter((c) => c.professorId === p.id).map((c) => c.code),
       })),
-    [professors, availability, courses]
+    [professors, courses]
   );
 
-  // Called by BookSlotModal. The SERVICE checks the rules and throws if one is broken.
+  // Called by BookSlotModal. The SERVER checks the rules and the service throws its message
+  // if one is broken. The server also notifies the professor.
   const handleBook = async (form) => {
     const professor = selectedProfessor;
     try {
       const booking = await bookSlot({
-        studentId: user.id,
         professorId: professor.id,
         date: slotToBook.date,
         start: slotToBook.start,
         ...form,
       });
-      // Saved notification for the professor (they see it in their bell).
-      notify(
-        professor.id,
-        'New booking',
-        `${user.firstName} ${user.lastName} booked ${formatDay(booking.date)} at ${booking.start} (${booking.course}).`
-      );
       showToast(`Booked: ${formatDay(booking.date)} at ${booking.start}.`, 'success');
       setSlotToBook(null);
       reloadBookings();
@@ -99,12 +87,7 @@ function StudentOfficeHours() {
   const handleCancel = async () => {
     const booking = bookingToCancel;
     try {
-      await cancelBooking(booking.id, user);
-      notify(
-        booking.professorId,
-        'Meeting cancelled',
-        `${user.firstName} ${user.lastName} cancelled the meeting of ${formatDay(booking.date)} at ${booking.start}.`
-      );
+      await cancelBooking(booking.id); // the server notifies the professor
       showToast('Meeting cancelled.', 'success');
       reloadBookings();
       setRefreshKey((k) => k + 1);

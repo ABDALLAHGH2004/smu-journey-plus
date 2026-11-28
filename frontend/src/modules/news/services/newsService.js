@@ -6,6 +6,7 @@
 
 import { readCollection, writeCollection, fakeDelay, generateId } from '../../../services/storage';
 import { addNotification } from '../../../services/notificationService';
+import { getUsersByRole } from '../../../services/userService';
 
 // Newest first (by the date of the event).
 export async function getNews() {
@@ -26,8 +27,9 @@ export async function addNews(data) {
   const news = { id: generateId('news'), ...data, createdAt: new Date().toISOString() };
   writeCollection('news', [...readCollection('news'), news]);
 
-  // One notification per student. Promise.all waits for all of them.
-  const students = readCollection('users').filter((u) => u.role === 'student');
+  // One notification per student (the students are real accounts from the API).
+  // Promise.all waits for all of them.
+  const students = await getUsersByRole('student');
   await Promise.all(students.map((s) => addNotification(s.id, 'Campus news', news.title)));
   return news;
 }

@@ -34,12 +34,19 @@ function errorHandler(err, req, res, next) {
     return res.status(400).json({ message: 'The request body is not valid JSON.' });
   }
 
-  // 5. Errors that already carry an HTTP status (e.g. an error object with status 413).
+  // 5. Upload errors from multer (middleware/upload.js)
+  if (err.name === 'MulterError') {
+    const message =
+      err.code === 'LIMIT_FILE_SIZE' ? 'The photo is too big (max 1 MB).' : `Upload error: ${err.message}`;
+    return res.status(400).json({ message });
+  }
+
+  // 6. Errors we threw on purpose with a status: throw httpError(404, "Item not found.")
   if (err.status) {
     return res.status(err.status).json({ message: err.message });
   }
 
-  // 6. Anything else is a bug on our side: log it, send a generic message.
+  // 7. Anything else is a bug on our side: log it, send a generic message.
   console.error('💥 Server error:', err);
   res.status(500).json({ message: 'Something went wrong on the server.' });
 }

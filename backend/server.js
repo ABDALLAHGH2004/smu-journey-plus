@@ -12,6 +12,15 @@ const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
+const lostItemRoutes = require('./routes/lostItemRoutes');
+const userRoutes = require('./routes/userRoutes');
+const adminRoutes = require('./routes/adminRoutes');
+const professorRoutes = require('./routes/professorRoutes');
+const courseRoutes = require('./routes/courseRoutes');
+const officeHoursRoutes = require('./routes/officeHoursRoutes');
+const roomRoutes = require('./routes/roomRoutes');
+const roomReservationRoutes = require('./routes/roomReservationRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
@@ -38,6 +47,15 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/lost-items', lostItemRoutes); //               Module 1 – Lost & Found
+app.use('/api/users', userRoutes); //                        users (directory + admin)
+app.use('/api/admin', adminRoutes); //                       admin dashboard numbers
+app.use('/api/professors', professorRoutes); //              Module 2 – professors + free slots
+app.use('/api/courses', courseRoutes); //                    program courses (reference data)
+app.use('/api/office-hours', officeHoursRoutes); //          Module 2 – office hours
+app.use('/api/rooms', roomRoutes); //                        Module 2 – rooms
+app.use('/api/room-reservations', roomReservationRoutes); // Module 2 – room reservations
+app.use('/api/notifications', notificationRoutes); //        the bell
 
 // Uploaded files (photos, proofs...) are served as static files: /uploads/<file name>
 app.use('/uploads', express.static(path.join(__dirname, 'uploads')));

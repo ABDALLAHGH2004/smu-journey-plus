@@ -4,7 +4,7 @@
 //   item    - the item to show
 //   onClick - called when the card is clicked
 
-import { Image, GeoAlt, Calendar3 } from 'react-bootstrap-icons';
+import { Image, GeoAlt, Calendar3, PersonCheck } from 'react-bootstrap-icons';
 import StatusBadge from '../../../components/StatusBadge';
 import { getCategoryLabel, formatDate } from '../constants';
 
@@ -41,6 +41,12 @@ function ItemCard({ item, onClick }) {
             <Calendar3 /> {formatDate(item.date)}
           </span>
         </div>
+        {/* Who found it: known for a found post, and for a lost post once it's returned */}
+        {item.finderName && (
+          <div className="lf-card__finder">
+            <PersonCheck /> Found by {item.finderName}
+          </div>
+        )}
       </div>
     </button>
   );

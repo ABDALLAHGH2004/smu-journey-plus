@@ -5,7 +5,6 @@
 //  - "History":  done / no-show / cancelled
 // Props:
 //   meetings - the professor's bookings
-//   students - all students (to show names)
 //   onStatus - onStatus(meeting, 'done' | 'no_show')
 //   onCancel - onCancel(meeting)
 
@@ -18,11 +17,7 @@ import { formatDay, hoursUntil } from '../../utils/dates';
 
 const reasonLabel = (value) => REASONS.find((r) => r.value === value)?.label || value;
 
-function MeetingsList({ meetings, students, onStatus, onCancel }) {
-  const studentName = (id) => {
-    const s = students.find((st) => st.id === id);
-    return s ? `${s.firstName} ${s.lastName}` : 'Unknown student';
-  };
+function MeetingsList({ meetings, onStatus, onCancel }) {
 
   if (meetings.length === 0) {
     return <EmptyState icon={CalendarCheck} title="No meetings yet" message="Students will appear here when they book." />;
@@ -41,7 +36,8 @@ function MeetingsList({ meetings, students, onStatus, onCancel }) {
             {formatDay(m.date)}, {m.start} – {m.end}
             <StatusBadge status={m.status} />
           </div>
-          <div className="small fw-semibold">{studentName(m.studentId)}</div>
+          {/* the server sends the student's name with each meeting */}
+          <div className="small fw-semibold">{m.studentName || 'Unknown student'}</div>
           <div className="small text-muted-custom">
             {m.course} · {reasonLabel(m.reason)}
           </div>

@@ -6,7 +6,7 @@
 // (The page title is not repeated here: each page already shows it with PageHeader.)
 
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { Dropdown, Button } from 'react-bootstrap';
 import { Bell, BoxArrowRight, ArrowCounterclockwise } from 'react-bootstrap-icons';
 import { useAuth } from '../../context/AuthContext';
@@ -30,6 +30,13 @@ function TopBar() {
   const { user, logout } = useAuth();
   const { notifications, unreadCount, markAsRead, markAllAsRead, showToast } = useNotifications();
   const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const navigate = useNavigate();
+
+  // Click on a notification: mark it as read, then open its page (if it has one).
+  const handleNotificationClick = (n) => {
+    if (!n.read) markAsRead(n.id);
+    if (n.link) navigate(n.link);
+  };
 
   // No navigate() needed: once the user is null, ProtectedRoute sends us to /login.
   const handleLogout = async () => {
@@ -86,7 +93,7 @@ function TopBar() {
                 key={n.id}
                 as="div"
                 className={`notif-item ${n.read ? '' : 'notif-item--unread'}`}
-                onClick={() => !n.read && markAsRead(n.id)}
+                onClick={() => handleNotificationClick(n)}
               >
                 <div className="notif-item__title">{n.title}</div>
                 <div className="notif-item__message">{n.message}</div>
@@ -132,7 +139,7 @@ function TopBar() {
       <ConfirmModal
         show={showResetConfirm}
         title="Reset demo data"
-        message="This erases all changes and reloads the original fake data. You will be logged out."
+        message="This reloads the demo data of the modules not yet on the server (Requests, Absences, Progress, News). Accounts, Lost & Found and Bookings are in MongoDB and are not touched. You will be logged out."
         confirmText="Reset"
         variant="danger"
         onConfirm={handleReset}

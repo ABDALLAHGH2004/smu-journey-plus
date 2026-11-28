@@ -1,16 +1,16 @@
 // roomService.js  (Module 2 – Bookings: rooms)
-// Rooms (labs, club rooms, amphitheaters) and their reservations.
+// Rooms (labs, club rooms, amphitheaters) and their reservations, through the API
+// (backend/controllers/roomController.js).
 //
-// Collections:
-//   rooms            - { id, name, type: 'lab' | 'club' | 'amphitheater', capacity, building, equipment: [] }
-//   roomReservations - { id, roomId, userId, date, start, end, purpose, people,
-//                        status: 'booked' | 'cancelled', cancelledBy, createdAt }
+// Reservation shape used by the pages:
+//   { id, roomId, roomName, roomBuilding, userId, userName, date, start, end, purpose, people,
+//     status: 'booked' | 'cancelled' }
 //
-// Like office hours, the hours of a room are NOT stored: opening hours (08:00–18:00)
-// are split into 1-hour slots and the reservations are checked against them.
+// Like office hours, the hours of a room are NOT stored: the server splits the opening
+// hours (08:00–18:00) into 1-hour slots and checks the reservations against them.
 
-import { readCollection, writeCollection, fakeDelay, generateId } from '../../../services/storage';
-import { splitIntoSlots } from './bookingService';
+import { api } from '../../../services/api';
+import { fullName, idOf } from '../../../services/userService';
 import { hoursUntil, addMinutes, todayString, toDateString, addDays, weekdayOf, formatLongDay } from '../utils/dates';
 
 export const OPENING = { start: '08:00', end: '18:00', slotMinutes: 60 };
@@ -21,27 +21,28 @@ export const ROOM_TYPES = [
   { value: 'amphitheater', label: 'Amphitheaters' },
 ];
 
-export async function getRooms() {
-  await fakeDelay();
-  return readCollection('rooms');
+// One API reservation -> one page reservation (room and user can be an id or an object).
+function toReservation(r) {
+  return {
+    ...r,
+    roomId: idOf(r.room),
+    roomName: typeof r.room === 'object' ? r.room.name : '',
+    roomBuilding: typeof r.room === 'object' ? r.room.building : '',
+    userId: idOf(r.user),
+    userName: typeof r.user === 'object' ? fullName(r.user) : '',
+  };
 }
 
-// Every room with its hours on one date:
-// [{ ...room, hours: [{ start, end, reservation (or null), past (true/false) }] }]
-export async function getRoomSchedule(date) {
-  await fakeDelay();
-  const reservations = readCollection('roomReservations').filter((r) => r.date === date && r.status === 'booked');
+export async function getRooms() {
+  const { rooms } = await api.get('/rooms');
+  return rooms;
+}
 
-  return readCollection('rooms').map((room) => ({
-    ...room,
-    hours: splitIntoSlots(OPENING.start, OPENING.end, OPENING.slotMinutes).map((start) => ({
-      start,
-      end: addMinutes(start, OPENING.slotMinutes),
-      // the reservation of this room at this hour, or null if free
-      reservation: reservations.find((r) => r.roomId === room.id && r.start === start) || null,
-      past: hoursUntil(date, start) <= 0,
-    })),
-  }));
+// Every room with its hours on one date (calculated by the server):
+// [{ ...room, hours: [{ start, end, reservation: { id, userId } or null, past }] }]
+export async function getRoomSchedule(date) {
+  const { rooms } = await api.get(`/rooms/availability?date=${date}`);
+  return rooms;
 }
 
 // ---------- Which day to show when the page opens ----------
@@ -83,56 +84,18 @@ export function defaultBookingDay() {
   return { date, note };
 }
 
-// data: { roomId, userId, date, start, purpose, people }
+// data: { roomId, date, start, purpose, people }
+// The server checks capacity, opening hours, past hours and double booking.
 export async function bookRoom(data) {
-  await fakeDelay();
-  const room = readCollection('rooms').find((r) => r.id === data.roomId);
-  const reservations = readCollection('roomReservations'); // read now, not an old copy
-
-  if (!room) throw new Error('Room not found.');
-  if (!data.purpose.trim()) throw new Error('Please give the purpose of the reservation.');
-  if (data.people < 1 || data.people > room.capacity) {
-    throw new Error(`Number of people must be between 1 and ${room.capacity}.`);
-  }
-  if (!splitIntoSlots(OPENING.start, OPENING.end, OPENING.slotMinutes).includes(data.start)) {
-    throw new Error('Rooms are open from 08:00 to 18:00.');
-  }
-  if (data.date < todayString() || hoursUntil(data.date, data.start) <= 0) {
-    throw new Error('This hour is already past.');
-  }
-  // No double booking.
-  const taken = reservations.some(
-    (r) => r.roomId === data.roomId && r.date === data.date && r.start === data.start && r.status === 'booked'
-  );
-  if (taken) throw new Error('Sorry, this room was just booked for this hour.');
-
-  const reservation = {
-    ...data,
-    purpose: data.purpose.trim(),
-    id: generateId('rr'),
-    end: addMinutes(data.start, OPENING.slotMinutes),
-    status: 'booked',
-    createdAt: new Date().toISOString(),
-  };
-  writeCollection('roomReservations', [...reservations, reservation]);
-  return reservation;
+  const { reservation } = await api.post('/room-reservations', data);
+  return toReservation(reservation);
 }
 
 // The owner or an admin can cancel a reservation that hasn't started.
-export async function cancelReservation(reservationId, user) {
-  await fakeDelay();
-  const reservations = readCollection('roomReservations');
-  const reservation = reservations.find((r) => r.id === reservationId);
-
-  if (!reservation || reservation.status !== 'booked') throw new Error('This reservation cannot be cancelled.');
-  if (reservation.userId !== user.id && user.role !== 'admin') {
-    throw new Error('You can only cancel your own reservations.');
-  }
-  if (hoursUntil(reservation.date, reservation.start) <= 0) throw new Error('This reservation has already started.');
-
-  const updated = { ...reservation, status: 'cancelled', cancelledBy: user.id };
-  writeCollection('roomReservations', reservations.map((r) => (r.id === reservationId ? updated : r)));
-  return updated;
+// When an admin cancels someone else's reservation, the server notifies that person.
+export async function cancelReservation(reservationId) {
+  const { reservation } = await api.patch(`/room-reservations/${reservationId}/cancel`);
+  return toReservation(reservation);
 }
 
 // A reservation that is still booked and hasn't ended (used by the dashboard).
@@ -140,18 +103,14 @@ export function isUpcomingReservation(r) {
   return r.status === 'booked' && hoursUntil(r.date, r.end) > 0;
 }
 
-// Newest date first.
-function byDateTimeDesc(a, b) {
-  return `${b.date} ${b.start}`.localeCompare(`${a.date} ${a.start}`);
+// The logged-in user's reservations, newest first.
+export async function getMyReservations() {
+  const { reservations } = await api.get('/room-reservations/mine');
+  return reservations.map(toReservation);
 }
 
-export async function getMyReservations(userId) {
-  await fakeDelay();
-  return readCollection('roomReservations').filter((r) => r.userId === userId).sort(byDateTimeDesc);
-}
-
-// Admin only.
+// Admin only: everyone's reservations, with who booked them.
 export async function getAllReservations() {
-  await fakeDelay();
-  return readCollection('roomReservations').sort(byDateTimeDesc);
+  const { reservations } = await api.get('/room-reservations');
+  return reservations.map(toReservation);
 }

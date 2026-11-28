@@ -3,6 +3,7 @@
 // Reference data: created by the seed, not by users.
 
 const mongoose = require('mongoose');
+const toJSON = require('../utils/toJSON');
 
 const roomSchema = new mongoose.Schema(
   {
@@ -14,14 +15,7 @@ const roomSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-    toJSON: {
-      transform(doc, ret) {
-        ret.id = ret._id.toString();
-        delete ret._id;
-        delete ret.__v;
-        return ret;
-      },
-    },
+    toJSON, // _id -> id (see utils/toJSON.js)
   }
 );
 

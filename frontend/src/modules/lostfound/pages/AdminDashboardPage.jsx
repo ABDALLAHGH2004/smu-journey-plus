@@ -1,8 +1,8 @@
 // AdminDashboardPage.jsx  (Module 1 – Admin dashboard, admin only)
-// Real statistics from the services, a bar chart of items per category,
+// Statistics counted by MongoDB (GET /api/admin/stats), a bar chart of items per category,
 // user management and moderation of Lost & Found posts.
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import {
   Mortarboard,
@@ -19,79 +19,81 @@ import StatCard from '../../../components/StatCard';
 import EmptyState from '../../../components/EmptyState';
 import LoadingSpinner from '../../../components/LoadingSpinner';
 import ConfirmModal from '../../../components/ConfirmModal';
-import { getUsers, updateUser, deleteUser } from '../../../services/userService';
-import { getItems, deleteItem } from '../services/lostFoundService';
+import { getUsers, updateUserRole, deleteUser } from '../../../services/userService';
+import { getItems, deleteItem, getAdminStats } from '../services/lostFoundService';
 import CategoryBarChart from '../components/CategoryBarChart';
 import UsersTable from '../components/UsersTable';
 import PostsModerationTable from '../components/PostsModerationTable';
 import '../lostfound.css';
 
-// true if the ISO date is in the current month of the current year
-function isThisMonth(isoDate) {
-  const date = new Date(isoDate);
-  const now = new Date();
-  return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
-}
-
 function AdminDashboardPage() {
   const { user } = useAuth();
-  const { showToast, notify } = useNotifications();
+  const { showToast } = useNotifications();
 
   const [users, setUsers] = useState([]);
   const [items, setItems] = useState([]);
+  const [stats, setStats] = useState(null); // the numbers of the StatCards
   const [loading, setLoading] = useState(true);
   const [userToDelete, setUserToDelete] = useState(null);
   const [itemToDelete, setItemToDelete] = useState(null);
 
-  // Load users and items at the same time (Promise.all waits for both).
+  // Load users, items and stats at the same time (Promise.all waits for all three).
   useEffect(() => {
-    Promise.all([getUsers(), getItems()]).then(([userList, itemList]) => {
+    Promise.all([getUsers(), getItems(), getAdminStats()]).then(([userList, itemList, numbers]) => {
       setUsers(userList);
       setItems(itemList);
+      setStats(numbers);
       setLoading(false);
     });
   }, []);
 
-  const reloadUsers = useCallback(async () => setUsers(await getUsers()), []);
-  const reloadItems = useCallback(async () => setItems(await getItems()), []);
-
-  // All the numbers of the StatCards, recomputed only when users or items change.
-  const stats = useMemo(
-    () => ({
-      students: users.filter((u) => u.role === 'student').length,
-      professors: users.filter((u) => u.role === 'professor').length,
-      admins: users.filter((u) => u.role === 'admin').length,
-      openLost: items.filter((i) => i.type === 'lost' && i.status === 'open').length,
-      openFound: items.filter((i) => i.type === 'found' && i.status === 'open').length,
-      returnedThisMonth: items.filter((i) => i.status === 'returned' && isThisMonth(i.returnedAt)).length,
-    }),
-    [users, items]
-  );
+  // After a change: reload the list that changed AND the numbers.
+  const reloadUsers = useCallback(async () => {
+    const [userList, numbers] = await Promise.all([getUsers(), getAdminStats()]);
+    setUsers(userList);
+    setStats(numbers);
+  }, []);
+  const reloadItems = useCallback(async () => {
+    const [itemList, numbers] = await Promise.all([getItems(), getAdminStats()]);
+    setItems(itemList);
+    setStats(numbers);
+  }, []);
 
   // ---------- Users ----------
+  // The server refuses changes to your own account; the error is shown as a toast.
   const handleRoleChange = async (target, newRole) => {
-    await updateUser(target.id, { role: newRole });
-    showToast(`${target.firstName} ${target.lastName} is now ${newRole}.`, 'success');
+    try {
+      await updateUserRole(target.id, newRole);
+      showToast(`${target.firstName} ${target.lastName} is now ${newRole}.`, 'success');
+    } catch (error) {
+      showToast(error.message, 'danger');
+    }
     reloadUsers();
   };
 
+  // The server also removes their posts and cancels their upcoming bookings.
   const handleDeleteUser = async () => {
     const target = userToDelete;
-    await deleteUser(target.id);
-    showToast(`${target.firstName} ${target.lastName} was deleted.`, 'success');
+    try {
+      await deleteUser(target.id);
+      showToast(`${target.firstName} ${target.lastName} was deleted.`, 'success');
+    } catch (error) {
+      showToast(error.message, 'danger');
+    }
     reloadUsers();
+    reloadItems(); // their posts are gone too
   };
 
   // ---------- Posts ----------
   const handleDeleteItem = async () => {
     const item = itemToDelete;
-    await deleteItem(item.id);
-    // Tell the poster (saved notification, they see it in their bell).
-    // No need to notify the admin about their own post.
-    if (item.postedBy !== user.id) {
-      notify(item.postedBy, 'Post removed', `Your post "${item.title}" was removed by an administrator.`);
+    try {
+      // The SERVER notifies the poster (when it's not the admin's own post).
+      await deleteItem(item.id);
+      showToast(`"${item.title}" deleted.`, 'success');
+    } catch (error) {
+      showToast(error.message, 'danger');
     }
-    showToast(`"${item.title}" deleted.`, 'success');
     reloadItems();
   };
 
@@ -154,7 +156,10 @@ function AdminDashboardPage() {
       <ConfirmModal
         show={userToDelete !== null}
         title="Delete user"
-        message={userToDelete && `Delete ${userToDelete.firstName} ${userToDelete.lastName}? This cannot be undone.`}
+        message={
+          userToDelete &&
+          `Delete ${userToDelete.firstName} ${userToDelete.lastName}? Their posts are deleted and their upcoming bookings cancelled. This cannot be undone.`
+        }
         confirmText="Delete"
         variant="danger"
         onConfirm={handleDeleteUser}

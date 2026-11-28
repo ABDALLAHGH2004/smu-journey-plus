@@ -1,90 +1,20 @@
 // seed.js
-// Initial fake data. It is written to localStorage the FIRST time the app runs.
-// After that, the services read and write localStorage and this file is not used again.
+// Initial fake data for the modules that are NOT on the server yet
+// (Requests & Absences, Academic Progress, News). It is written to localStorage the FIRST
+// time the app runs. Accounts, Lost & Found, Bookings and Notifications are now real data
+// in MongoDB (see backend/), so they are not here any more.
 //
 // To start over with fresh data, call resetDemoData() (there's a button in the user menu),
 // or bump SEED_VERSION below after you change this file.
 
-import { readValue, writeValue, writeCollection } from './storage';
-import { lostItemsSeed } from '../modules/lostfound/services/lostFoundSeed';
-import {
-  officeHoursSeed,
-  officeBookingsSeed,
-  roomsSeed,
-  roomReservationsSeed,
-} from '../modules/bookings/services/bookingSeed';
+import { readValue, writeValue, writeCollection, removeValue } from './storage';
 import { requestsSeed, justificationsSeed } from '../modules/requests/services/requestSeed';
 // Module 4 – Academic Progress
 import { examsSeed, programCoursesSeed, completedCoursesSeed } from '../modules/progress/services/progressSeed';
 // Campus news
 import { newsSeed } from '../modules/news/services/newsSeed';
 
-const SEED_VERSION = 8; // 2: Lost & Found items, 3: Bookings + 2 professors, 4: item photos + professor name, 5: Requests & Absences, 6: exams + degree progress, 7: campus news, 8: MedTech rule (pass 45 / full credit 50) demo scores
-
-// ---------- Users (password is "1234" for everyone) ----------
-// Note: storing plain passwords is only OK because this is fake data.
-// A real backend would store hashed passwords and never send them to the browser.
-const users = [
-  {
-    id: 'u1',
-    firstName: 'Abdallah',
-    lastName: 'Ghalleb',
-    email: 'abdallah.ghalleb@medtech.tn',
-    password: '1234',
-    role: 'student',
-    program: 'Computer Systems Engineering',
-    year: 3,
-    creditsCompleted: 96,
-    creditsRequired: 180,
-  },
-  {
-    id: 'u2',
-    firstName: 'Souha',
-    lastName: 'Gharsalli',
-    email: 'souha.gharsalli@medtech.tn',
-    password: '1234',
-    role: 'student',
-    program: 'Computer Systems Engineering',
-    year: 3,
-    creditsCompleted: 102,
-    creditsRequired: 180,
-  },
-  {
-    id: 'u3',
-    firstName: 'Dr. Sami',
-    lastName: 'Ben Ali',
-    email: 'professor@medtech.tn',
-    password: '1234',
-    role: 'professor',
-    department: 'Computer Science',
-  },
-  {
-    id: 'u4',
-    firstName: 'Admin',
-    lastName: 'Demo',
-    email: 'admin@medtech.tn',
-    password: '1234',
-    role: 'admin',
-  },
-  {
-    id: 'u5',
-    firstName: 'Dr. Leila',
-    lastName: 'Mansour',
-    email: 'leila.mansour@medtech.tn',
-    password: '1234',
-    role: 'professor',
-    department: 'Computer Science',
-  },
-  {
-    id: 'u6',
-    firstName: 'Dr. Karim',
-    lastName: 'Haddad',
-    email: 'karim.haddad@medtech.tn',
-    password: '1234',
-    role: 'professor',
-    department: 'Management & Social Sciences',
-  },
-];
+const SEED_VERSION = 9; // ... 8: MedTech rule demo scores, 9: users, notifications, Lost & Found and Bookings moved to MongoDB
 
 // ---------- Courses (shared by module 3 "Requests & Absences" and module 4 "Progress") ----------
 // One record = one course taken by one student this semester.
@@ -204,11 +134,6 @@ function futureDate(daysFromNow, hour) {
   return date.toISOString();
 }
 
-// Returns an ISO date string "hoursAgo" hours in the past.
-function pastDate(hoursAgo) {
-  return new Date(Date.now() - hoursAgo * 60 * 60 * 1000).toISOString();
-}
-
 const courses = [
   // Abdallah (u1)
   // Abdallah's demo shows every case of the Final exam calculator (pass 45 / full credit 50):
@@ -232,35 +157,13 @@ const courses = [
   makeCourse('c12', 'u2', MGMT101, 0, [76, 84, null], { date: futureDate(22, 14), room: 'Room 204', seat: '13' }),
 ];
 
-// ---------- Notifications (2–3 per user) ----------
-const notifications = [
-  { id: 'n1', userId: 'u1', title: 'Absence warning', message: 'CS331: 1 more absence and you will be eliminated.', date: pastDate(2), read: false },
-  { id: 'n2', userId: 'u1', title: 'Request ready', message: 'Your enrollment certificate is ready for pickup.', date: pastDate(26), read: false },
-  { id: 'n3', userId: 'u1', title: 'Exam scheduled', message: 'CS210 final exam: Amphi A, seat A-14.', date: pastDate(72), read: true },
-  { id: 'n4', userId: 'u2', title: 'Absence warning', message: 'MATH348: 1 more absence and you will be eliminated.', date: pastDate(5), read: false },
-  { id: 'n5', userId: 'u2', title: 'Booking confirmed', message: 'Office hours with Dr. Sami Ben Ali on Thursday at 10:15.', date: pastDate(30), read: true },
-  { id: 'n6', userId: 'u3', title: 'New booking', message: 'Abdallah Ghalleb booked your office hours (Tuesday 14:00).', date: pastDate(3), read: false },
-  { id: 'n7', userId: 'u3', title: 'Room confirmed', message: 'Lab 2 is booked for your CS324 extra session.', date: pastDate(48), read: true },
-  { id: 'n8', userId: 'u4', title: 'Pending absence proofs', message: '3 absence justifications are waiting for review.', date: pastDate(1), read: false },
-  { id: 'n9', userId: 'u4', title: 'Lost item reported', message: 'A new found item was posted: black backpack (Library).', date: pastDate(8), read: false },
-  { id: 'n11', userId: 'u5', title: 'New booking', message: 'Abdallah Ghalleb booked your office hours (CS331).', date: pastDate(6), read: false },
-  { id: 'n12', userId: 'u5', title: 'Room confirmed', message: 'Amphitheater B is booked for your MATH348 review.', date: pastDate(60), read: true },
-  { id: 'n13', userId: 'u6', title: 'Welcome', message: 'Set your weekly office hours so students can book.', date: pastDate(20), read: false },
-  { id: 'n14', userId: 'u6', title: 'Exam schedule', message: 'GOV101 final exam room: Room 105.', date: pastDate(80), read: true },
-  { id: 'n10', userId: 'u4', title: 'Document requests', message: 'New document requests are waiting in the queue.', date: pastDate(50), read: true },
-];
+// Write all the fake data of the modules not yet on the server.
+// The collections that moved to MongoDB: removed from the browser so no old copy stays there.
+const MOVED_TO_SERVER = ['users', 'notifications', 'lostItems', 'officeHours', 'officeBookings', 'rooms', 'roomReservations', 'currentUser'];
 
-// Write all the fake data. Each module can add its own collections here later
-// (e.g. writeCollection('lostItems', [...])) — tell the team before editing this file.
 function writeSeedData() {
-  writeCollection('users', users);
+  MOVED_TO_SERVER.forEach((name) => removeValue(name));
   writeCollection('courses', courses);
-  writeCollection('notifications', notifications);
-  writeCollection('lostItems', lostItemsSeed); // Module 1 – Lost & Found
-  writeCollection('officeHours', officeHoursSeed); // Module 2 – Bookings
-  writeCollection('officeBookings', officeBookingsSeed);
-  writeCollection('rooms', roomsSeed);
-  writeCollection('roomReservations', roomReservationsSeed);
   writeCollection('requests', requestsSeed); // Module 3 – Requests & Absences
   writeCollection('absenceJustifications', justificationsSeed);
   writeCollection('exams', examsSeed); // Module 4 – Academic Progress

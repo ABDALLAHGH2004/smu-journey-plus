@@ -7,7 +7,7 @@
 //
 // What it does for every request:
 //   1. adds "/api" in front of the path (Vite's proxy forwards /api to the server)
-//   2. sends the body as JSON
+//   2. sends the body as JSON (or as a FormData form when it contains a file, e.g. a photo)
 //   3. adds the login token:  Authorization: Bearer <token>
 //   4. reads the JSON answer
 //   5. if the status is an error (400, 401, 409, 500...), throws an Error with the
@@ -31,12 +31,17 @@ export function clearToken() {
 }
 
 // ---------- The request helper ----------
-// method: 'GET' | 'POST' | 'PUT' | 'DELETE'.  body: a JS object (or undefined).
+// method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'.
+// body: a JS object (sent as JSON), a FormData (sent as a form, for files), or undefined.
 async function request(method, path, body) {
   const headers = {};
 
-  // Only send a Content-Type when there is a body to send.
-  if (body !== undefined) {
+  // FormData = a form with a file. The browser sets the Content-Type itself
+  // ("multipart/form-data" + a separator), so we must NOT set it, and NOT JSON.stringify it.
+  const isForm = body instanceof FormData;
+
+  // A JS object: tell the server it's JSON.
+  if (body !== undefined && !isForm) {
     headers['Content-Type'] = 'application/json';
   }
 
@@ -51,7 +56,7 @@ async function request(method, path, body) {
     response = await fetch(`/api${path}`, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined || isForm ? body : JSON.stringify(body),
     });
   } catch {
     // fetch() itself fails only when the server can't be reached at all.
@@ -77,5 +82,6 @@ export const api = {
   get: (path) => request('GET', path),
   post: (path, body) => request('POST', path, body),
   put: (path, body) => request('PUT', path, body),
+  patch: (path, body) => request('PATCH', path, body),
   del: (path) => request('DELETE', path),
 };

@@ -1,12 +1,12 @@
 // ProfessorOfficeHours.jsx
 // Everything the professor sees on /office-hours: "My meetings", "Weekly hours", "Days off".
+// The server always works on the LOGGED-IN professor, and notifies the students itself.
 
 import { useState, useEffect, useCallback } from 'react';
 import { Tabs, Tab } from 'react-bootstrap';
 import { useAuth } from '../../../../context/AuthContext';
 import { useNotifications } from '../../../../context/NotificationContext';
 import LoadingSpinner from '../../../../components/LoadingSpinner';
-import { getUsersByRole } from '../../../../services/userService';
 import {
   getAvailability,
   getProfessorBookings,
@@ -16,7 +16,6 @@ import {
   cancelBooking,
   setMeetingStatus,
 } from '../../services/bookingService';
-import { formatDay } from '../../utils/dates';
 import MeetingsList from './MeetingsList';
 import WeeklyHoursForm from './WeeklyHoursForm';
 import ExceptionsManager from './ExceptionsManager';
@@ -24,31 +23,25 @@ import CancelReasonModal from './CancelReasonModal';
 
 function ProfessorOfficeHours() {
   const { user } = useAuth();
-  const { showToast, notify } = useNotifications();
+  const { showToast } = useNotifications();
 
   const [availability, setAvailability] = useState(null);
-  const [meetings, setMeetings] = useState([]);
-  const [students, setStudents] = useState([]);
+  const [meetings, setMeetings] = useState([]); // each meeting comes with the student's name
   const [tab, setTab] = useState('meetings');
   const [meetingToCancel, setMeetingToCancel] = useState(null);
 
   useEffect(() => {
-    Promise.all([getAvailability(user.id), getProfessorBookings(user.id), getUsersByRole('student')]).then(
-      ([avail, myMeetings, studentList]) => {
-        setAvailability(avail);
-        setMeetings(myMeetings);
-        setStudents(studentList);
-      }
-    );
+    Promise.all([getAvailability(), getProfessorBookings()]).then(([avail, myMeetings]) => {
+      setAvailability(avail);
+      setMeetings(myMeetings);
+    });
   }, [user.id]);
 
   const reload = useCallback(async () => {
-    const [avail, myMeetings] = await Promise.all([getAvailability(user.id), getProfessorBookings(user.id)]);
+    const [avail, myMeetings] = await Promise.all([getAvailability(), getProfessorBookings()]);
     setAvailability(avail);
     setMeetings(myMeetings);
-  }, [user.id]);
-
-  const professorName = `${user.firstName} ${user.lastName}`;
+  }, []);
 
   // ---------- Meetings ----------
   const handleStatus = async (meeting, status) => {
@@ -64,12 +57,7 @@ function ProfessorOfficeHours() {
   // Called by CancelReasonModal (errors are shown in the modal).
   const handleCancel = async (reason) => {
     const meeting = meetingToCancel;
-    await cancelBooking(meeting.id, user, reason);
-    notify(
-      meeting.studentId,
-      'Meeting cancelled',
-      `${professorName} cancelled your meeting of ${formatDay(meeting.date)} at ${meeting.start}. Reason: ${reason.trim()}`
-    );
+    await cancelBooking(meeting.id, reason); // the server notifies the student
     showToast('Meeting cancelled. The student was notified.', 'success');
     setMeetingToCancel(null);
     reload();
@@ -77,35 +65,26 @@ function ProfessorOfficeHours() {
 
   // ---------- Weekly hours ----------
   const handleSaveHours = async (office, rows) => {
-    await saveWeeklyHours(user.id, office, rows);
+    await saveWeeklyHours(office, rows);
     showToast('Office hours saved.', 'success');
     reload();
   };
 
   // ---------- Days off ----------
   const handleAddException = async (date, reason) => {
-    const cancelled = await addException(user.id, date, reason);
-    // Tell every student whose meeting was cancelled.
-    cancelled.forEach((meeting) => {
-      notify(
-        meeting.studentId,
-        'Meeting cancelled',
-        `${professorName} is not available on ${formatDay(meeting.date)}. Your meeting at ${meeting.start} was cancelled.${
-          reason.trim() ? ' Reason: ' + reason.trim() : ''
-        }`
-      );
-    });
+    // The server cancels that day's meetings, notifies the students and tells us how many.
+    const cancelledCount = await addException(date, reason);
     showToast(
-      cancelled.length > 0
-        ? `Day off added. ${cancelled.length} meeting(s) cancelled and the students notified.`
+      cancelledCount > 0
+        ? `Day off added. ${cancelledCount} meeting(s) cancelled and the students notified.`
         : 'Day off added.',
-      cancelled.length > 0 ? 'warning' : 'success'
+      cancelledCount > 0 ? 'warning' : 'success'
     );
     reload();
   };
 
   const handleRemoveException = async (date) => {
-    await removeException(user.id, date);
+    await removeException(date);
     showToast('Day off removed.', 'success');
     reload();
   };
@@ -116,7 +95,7 @@ function ProfessorOfficeHours() {
     <>
       <Tabs activeKey={tab} onSelect={(key) => setTab(key)} className="mb-3 bk-tabs" fill>
         <Tab eventKey="meetings" title="My meetings">
-          <MeetingsList meetings={meetings} students={students} onStatus={handleStatus} onCancel={setMeetingToCancel} />
+          <MeetingsList meetings={meetings} onStatus={handleStatus} onCancel={setMeetingToCancel} />
         </Tab>
         <Tab eventKey="hours" title="Weekly hours">
           <WeeklyHoursForm availability={availability} onSave={handleSaveHours} />

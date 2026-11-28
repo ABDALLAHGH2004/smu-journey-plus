@@ -2,6 +2,8 @@
 // Modal form to post a new item OR edit an existing one.
 // The page shows it with {showForm && <ItemFormModal ... />}, so the component is created
 // fresh each time it opens and useState starts from the right values.
+// The photo is sent as a real file to the server (saved in backend/uploads/).
+// For a FOUND item we also ask who found it: "I found it" (default) or someone else's name.
 // Props:
 //   item    - the item to edit, or null to post a new one
 //   onSave  - async onSave(data). If it throws, the error is shown in the form.
@@ -22,10 +24,16 @@ function ItemFormModal({ item, onSave, onClose }) {
     category: item ? item.category : '',
     place: item ? item.place : '',
     date: item ? item.date : todayString(),
-    photo: item ? item.photo : null,
+    // Who found it (FOUND items only): 'me' or 'other' + the name typed in finderText.
+    finderChoice: item && item.type === 'found' && !item.finderIsPoster ? 'other' : 'me',
+    finderText: item && item.type === 'found' && !item.finderIsPoster ? item.finderName : '',
   });
+  // Photo: photoFile = the new file chosen (sent to the server),
+  // preview = what we show (the current photo's URL, or the new file read as an image).
+  const [photoFile, setPhotoFile] = useState(null);
+  const [preview, setPreview] = useState(item ? item.photo : null);
   const [errors, setErrors] = useState({}); // one message per invalid field
-  const [saveError, setSaveError] = useState(''); // error from the service (e.g. storage full)
+  const [saveError, setSaveError] = useState(''); // error from the server (e.g. photo too big)
   const [saving, setSaving] = useState(false);
   const fileInputRef = useRef(null); // lets us clear the file input
 
@@ -34,8 +42,8 @@ function ItemFormModal({ item, onSave, onClose }) {
     setForm((current) => ({ ...current, [name]: value }));
   };
 
-  // Photo: read the file and turn it into a base64 text ("data:image/png;base64,...")
-  // so it can be saved like any other text.
+  // Photo: check it, keep the File for the upload, and read it to show a preview.
+  // (The server checks the type and the 1 MB limit again: the browser can be bypassed.)
   const handlePhotoChange = (event) => {
     const file = event.target.files[0];
     if (!file) return;
@@ -51,17 +59,19 @@ function ItemFormModal({ item, onSave, onClose }) {
       return;
     }
 
+    setPhotoFile(file);
+    setErrors((current) => ({ ...current, photo: undefined }));
+
+    // FileReader turns the file into a "data:image/png;base64,..." text an <img> can show.
+    // onload runs when the file has been read (reading is asynchronous).
     const reader = new FileReader();
-    // onload runs when the file has been read (reading is asynchronous)
-    reader.onload = () => {
-      handleChange('photo', reader.result);
-      setErrors((current) => ({ ...current, photo: undefined }));
-    };
+    reader.onload = () => setPreview(reader.result);
     reader.readAsDataURL(file);
   };
 
   const removePhoto = () => {
-    handleChange('photo', null);
+    setPhotoFile(null);
+    setPreview(null);
     fileInputRef.current.value = '';
   };
 
@@ -73,6 +83,9 @@ function ItemFormModal({ item, onSave, onClose }) {
     if (!form.date) newErrors.date = 'Date is required.';
     // 'YYYY-MM-DD' texts can be compared directly
     else if (form.date > todayString()) newErrors.date = 'The date cannot be in the future.';
+    if (form.type === 'found' && form.finderChoice === 'other' && !form.finderText.trim()) {
+      newErrors.finderText = 'Who found it? (name or MedTech email)';
+    }
     return newErrors;
   };
 
@@ -85,7 +98,18 @@ function ItemFormModal({ item, onSave, onClose }) {
     setSaving(true);
     setSaveError('');
     try {
-      await onSave({ ...form, title: form.title.trim(), description: form.description.trim() });
+      await onSave({
+        type: form.type,
+        title: form.title.trim(),
+        description: form.description.trim(),
+        category: form.category,
+        place: form.place,
+        date: form.date,
+        // '' = "I found it" (the server then records the poster as the finder)
+        finder: form.type === 'found' && form.finderChoice === 'other' ? form.finderText.trim() : '',
+        photoFile, // the new photo, or null
+        removePhoto: isEdit && item.photo && !preview, // the old photo was removed
+      });
     } catch (error) {
       setSaveError(error.message);
       setSaving(false);
@@ -121,6 +145,43 @@ function ItemFormModal({ item, onSave, onClose }) {
               onChange={() => handleChange('type', 'found')}
             />
           </Form.Group>
+
+          {/* Only for a FOUND item: who found it? */}
+          {form.type === 'found' && (
+            <Form.Group className="mb-3 lf-finder">
+              <Form.Label className="d-block">Who found it?</Form.Label>
+              <Form.Check
+                inline
+                type="radio"
+                id="finder-me"
+                label="I found it"
+                checked={form.finderChoice === 'me'}
+                onChange={() => handleChange('finderChoice', 'me')}
+              />
+              <Form.Check
+                inline
+                type="radio"
+                id="finder-other"
+                label="Someone else"
+                checked={form.finderChoice === 'other'}
+                onChange={() => handleChange('finderChoice', 'other')}
+              />
+              {form.finderChoice === 'other' && (
+                <>
+                  <Form.Control
+                    className="mt-2"
+                    value={form.finderText}
+                    onChange={(e) => handleChange('finderText', e.target.value)}
+                    placeholder="Name, or their @medtech.tn email"
+                    maxLength={100}
+                    isInvalid={!!errors.finderText}
+                    aria-label="Who found it"
+                  />
+                  <Form.Control.Feedback type="invalid">{errors.finderText}</Form.Control.Feedback>
+                </>
+              )}
+            </Form.Group>
+          )}
 
           <Form.Group className="mb-3" controlId="itemTitle">
             <Form.Label>Title *</Form.Label>
@@ -211,9 +272,9 @@ function ItemFormModal({ item, onSave, onClose }) {
             <Form.Control.Feedback type="invalid">{errors.photo}</Form.Control.Feedback>
           </Form.Group>
 
-          {form.photo && (
+          {preview && (
             <div className="lf-photo-preview">
-              <img src={form.photo} alt="Preview" />
+              <img src={preview} alt="Preview" />
               <Button variant="outline-danger" size="sm" onClick={removePhoto}>
                 Remove photo
               </Button>

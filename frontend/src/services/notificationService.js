@@ -1,43 +1,31 @@
 // notificationService.js
-// Persistent notifications (the bell in the top bar).
-// Any module can call addNotification() to notify a user, e.g. "Your request was approved".
+// The bell in the top bar, through the API (backend/controllers/notificationController.js).
+// Notifications are created ON THE SERVER, right after the action that causes them
+// (new booking, post removed...).
 
-import { readCollection, writeCollection, fakeDelay, generateId } from './storage';
+import { api } from './api';
 
-// Newest first.
-export async function getNotifications(userId) {
-  await fakeDelay(200);
-  return readCollection('notifications')
-    .filter((n) => n.userId === userId)
-    .sort((a, b) => new Date(b.date) - new Date(a.date));
+// The API sends createdAt; the bell shows "date". Newest first (sorted by the server).
+function toNotification(n) {
+  return { ...n, date: n.createdAt };
 }
 
-export async function addNotification(userId, title, message) {
-  await fakeDelay(100);
-  const notification = {
-    id: generateId('n'),
-    userId,
-    title,
-    message,
-    date: new Date().toISOString(),
-    read: false,
-  };
-  writeCollection('notifications', [...readCollection('notifications'), notification]);
-  return notification;
+export async function getNotifications() {
+  const { notifications } = await api.get('/notifications');
+  return notifications.map(toNotification);
 }
 
 export async function markAsRead(notificationId) {
-  await fakeDelay(100);
-  const updated = readCollection('notifications').map((n) =>
-    n.id === notificationId ? { ...n, read: true } : n
-  );
-  writeCollection('notifications', updated);
+  await api.patch(`/notifications/${notificationId}/read`);
 }
 
-export async function markAllAsRead(userId) {
-  await fakeDelay(100);
-  const updated = readCollection('notifications').map((n) =>
-    n.userId === userId ? { ...n, read: true } : n
-  );
-  writeCollection('notifications', updated);
+export async function markAllAsRead() {
+  await api.patch('/notifications/read-all');
+}
+
+// TEMPORARY (step 3 removes it): Requests, Absences and News are not on the server yet,
+// so they still ask the API to notify someone from the browser.
+export async function addNotification(userId, title, message) {
+  const { notification } = await api.post('/notifications', { userId, title, message });
+  return toNotification(notification);
 }

@@ -4,6 +4,7 @@
 // (Each student's own scores and absences come in a later step.)
 
 const mongoose = require('mongoose');
+const toJSON = require('../utils/toJSON');
 
 // One grade component. _id: false -> no id needed for these small sub-objects.
 const componentSchema = new mongoose.Schema(
@@ -33,14 +34,7 @@ const courseSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
-    toJSON: {
-      transform(doc, ret) {
-        ret.id = ret._id.toString();
-        delete ret._id;
-        delete ret.__v;
-        return ret;
-      },
-    },
+    toJSON, // _id -> id (see utils/toJSON.js)
   }
 );
 

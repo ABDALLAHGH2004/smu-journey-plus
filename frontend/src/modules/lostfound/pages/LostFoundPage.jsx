@@ -1,15 +1,17 @@
 // LostFoundPage.jsx  (Module 1 – Lost & Found)
 // Everyone can see and post lost / found items. The person who posted an item can edit it,
-// mark it as returned or delete it.
+// mark it as returned (saying who found it / who got it back) or delete it.
+// The filters are applied by the SERVER (GET /api/lost-items?type=...&search=...).
 //
 // State in this page:
-//   items        - all items from the service
+//   items        - the items matching the filters (from the service)
 //   filters      - what the user chose in the filter bar
 //   selectedItem - the item open in the details modal (null = closed)
 //   showForm / editingItem - the post/edit form (editingItem null = new item)
+//   itemToReturn - the item in the "Mark as returned" modal (null = closed)
 //   itemToDelete - the item waiting for "Are you sure?" (null = no confirm open)
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Row, Col, Button } from 'react-bootstrap';
 import { PlusLg, Search } from 'react-bootstrap-icons';
 import { useAuth } from '../../../context/AuthContext';
@@ -23,6 +25,7 @@ import ItemFilters from '../components/ItemFilters';
 import ItemCard from '../components/ItemCard';
 import ItemFormModal from '../components/ItemFormModal';
 import ItemDetailsModal from '../components/ItemDetailsModal';
+import ReturnItemModal from '../components/ReturnItemModal';
 import '../lostfound.css';
 
 const EMPTY_FILTERS = { type: 'all', search: '', category: '', place: '', mineOnly: false };
@@ -37,42 +40,40 @@ function LostFoundPage() {
   const [selectedItem, setSelectedItem] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [editingItem, setEditingItem] = useState(null);
+  const [itemToReturn, setItemToReturn] = useState(null);
   const [itemToDelete, setItemToDelete] = useState(null);
+  const [loadError, setLoadError] = useState('');
 
-  // Load the items when the page opens.
+  // Load the items when the page opens AND every time a filter changes.
+  // The search box changes at every key press: we wait 300 ms after the last key before
+  // asking the server (setTimeout), and the cleanup cancels the previous wait (clearTimeout).
+  // So typing "backpack" sends 1 request, not 8.
   useEffect(() => {
-    getItems().then((list) => {
-      setItems(list);
-      setLoading(false);
-    });
-  }, []);
+    const timer = setTimeout(() => {
+      getItems(filters)
+        .then((list) => {
+          setItems(list);
+          setLoadError('');
+        })
+        .catch((error) => setLoadError(error.message))
+        .finally(() => setLoading(false));
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [filters]);
 
-  // Reload after a change (post, edit, delete...).
+  // Reload after a change (post, edit, delete...), with the current filters.
   const reloadItems = useCallback(async () => {
-    setItems(await getItems());
-  }, []);
+    setItems(await getItems(filters));
+  }, [filters]);
+
+  // Are any filters on? (to choose the empty-state message)
+  const hasFilters =
+    filters.type !== 'all' || filters.search.trim() !== '' || filters.category !== '' || filters.place !== '' || filters.mineOnly;
 
   // Change one filter, keep the others.
   const handleFilterChange = (name, value) => {
     setFilters((current) => ({ ...current, [name]: value }));
   };
-
-  // The list actually shown. useMemo: only recomputed when items or filters change.
-  // The service already sorts items (open first, newest first), and filter() keeps that order.
-  const visibleItems = useMemo(() => {
-    const search = filters.search.trim().toLowerCase();
-    return items.filter((item) => {
-      if (filters.type !== 'all' && item.type !== filters.type) return false;
-      if (filters.category && item.category !== filters.category) return false;
-      if (filters.place && item.place !== filters.place) return false;
-      if (filters.mineOnly && item.postedBy !== user.id) return false;
-      if (search) {
-        const text = `${item.title} ${item.description}`.toLowerCase();
-        if (!text.includes(search)) return false;
-      }
-      return true;
-    });
-  }, [items, filters, user.id]);
 
   // ---------- Actions ----------
   const openNewForm = () => {
@@ -91,7 +92,7 @@ function LostFoundPage() {
       await updateItem(editingItem.id, data);
       showToast('Item updated.', 'success');
     } else {
-      await createItem(data, user.id);
+      await createItem(data);
       showToast('Item posted!', 'success');
     }
     closeForm();
@@ -105,16 +106,19 @@ function LostFoundPage() {
     setShowForm(true);
   };
 
-  const handleMarkReturned = async () => {
-    const item = selectedItem;
+  // From the details modal -> open "Mark as returned" (it asks who found it / who got it back).
+  const handleMarkReturnedRequest = () => {
+    setItemToReturn(selectedItem);
     setSelectedItem(null);
-    try {
-      await markReturned(item.id);
-      showToast(`"${item.title}" marked as returned.`, 'success');
-      reloadItems();
-    } catch (error) {
-      showToast(error.message, 'danger');
-    }
+  };
+
+  // Called by ReturnItemModal with { finder } or { returnedTo }. Errors are shown in the modal.
+  const handleMarkReturned = async (people) => {
+    const item = itemToReturn;
+    await markReturned(item.id, people);
+    showToast(`"${item.title}" marked as returned.`, 'success');
+    setItemToReturn(null);
+    reloadItems();
   };
 
   // From the details modal -> ask "Are you sure?"
@@ -151,13 +155,15 @@ function LostFoundPage() {
 
       {loading && <LoadingSpinner />}
 
-      {!loading && visibleItems.length === 0 && (
+      {loadError && <EmptyState icon={Search} title="Could not load the items" message={loadError} />}
+
+      {!loading && !loadError && items.length === 0 && (
         <EmptyState
           icon={Search}
           title="No items found"
-          message={items.length === 0 ? 'Nothing has been posted yet.' : 'Try changing the filters.'}
+          message={hasFilters ? 'Try changing the filters.' : 'Nothing has been posted yet. Be the first!'}
           action={
-            items.length > 0 && (
+            hasFilters && (
               <Button variant="outline-primary" onClick={() => setFilters(EMPTY_FILTERS)}>
                 Clear filters
               </Button>
@@ -166,14 +172,14 @@ function LostFoundPage() {
         />
       )}
 
-      {!loading && visibleItems.length > 0 && (
+      {!loading && items.length > 0 && (
         <>
           <p className="text-muted-custom small mb-2">
-            {visibleItems.length} item{visibleItems.length > 1 ? 's' : ''}
+            {items.length} item{items.length > 1 ? 's' : ''}
           </p>
           {/* 1 card per row on phones, 2 on tablets, 3 on desktop */}
           <Row xs={1} sm={2} xl={3} className="g-3">
-            {visibleItems.map((item) => (
+            {items.map((item) => (
               <Col key={item.id}>
                 <ItemCard item={item} onClick={() => setSelectedItem(item)} />
               </Col>
@@ -188,13 +194,17 @@ function LostFoundPage() {
           item={selectedItem}
           isOwner={selectedItem.postedBy === user.id}
           onEdit={handleEdit}
-          onMarkReturned={handleMarkReturned}
+          onMarkReturned={handleMarkReturnedRequest}
           onDelete={handleDeleteRequest}
           onClose={() => setSelectedItem(null)}
         />
       )}
 
       {showForm && <ItemFormModal item={editingItem} onSave={handleSave} onClose={closeForm} />}
+
+      {itemToReturn && (
+        <ReturnItemModal item={itemToReturn} onConfirm={handleMarkReturned} onClose={() => setItemToReturn(null)} />
+      )}
 
       <ConfirmModal
         show={itemToDelete !== null}

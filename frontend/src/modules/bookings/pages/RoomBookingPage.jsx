@@ -1,6 +1,6 @@
 // RoomBookingPage.jsx  (Module 2 – Bookings: rooms, all roles)
 // Tabs: "Book a room" (type filter + date + hours of each room), "My reservations",
-// and for the admin "All reservations" (can cancel any, the user is notified).
+// and for the admin "All reservations" (can cancel any; the SERVER notifies the user).
 // Note: Study Boxes are not here, they are already in the SMU Journey app.
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
@@ -12,10 +12,8 @@ import PageHeader from '../../../components/PageHeader';
 import LoadingSpinner from '../../../components/LoadingSpinner';
 import EmptyState from '../../../components/EmptyState';
 import ConfirmModal from '../../../components/ConfirmModal';
-import { getUsers } from '../../../services/userService';
 import {
   ROOM_TYPES,
-  getRooms,
   getRoomSchedule,
   bookRoom,
   cancelReservation,
@@ -32,7 +30,7 @@ import '../bookings.css';
 
 function RoomBookingPage() {
   const { user } = useAuth();
-  const { showToast, notify } = useNotifications();
+  const { showToast } = useNotifications();
   const isAdmin = user.role === 'admin';
 
   // The day shown first: today, or the next weekday if today's hours are over / it's the weekend.
@@ -45,8 +43,6 @@ function RoomBookingPage() {
   const [schedule, setSchedule] = useState([]); // rooms with their hours on "date"
   const [loading, setLoading] = useState(true);
 
-  const [rooms, setRooms] = useState([]);
-  const [users, setUsers] = useState([]);
   const [myReservations, setMyReservations] = useState([]);
   const [allReservations, setAllReservations] = useState([]);
 
@@ -61,26 +57,20 @@ function RoomBookingPage() {
     });
   }, [date]);
 
-  // Load the lists once.
+  // Load the lists once (again if another user logs in: user.id).
   useEffect(() => {
-    Promise.all([getRooms(), getMyReservations(user.id)]).then(([roomList, mine]) => {
-      setRooms(roomList);
-      setMyReservations(mine);
-    });
+    getMyReservations().then(setMyReservations);
     if (isAdmin) {
-      Promise.all([getAllReservations(), getUsers()]).then(([all, userList]) => {
-        setAllReservations(all);
-        setUsers(userList);
-      });
+      getAllReservations().then(setAllReservations);
     }
   }, [user.id, isAdmin]);
 
   // Reload everything after a booking or a cancellation.
   const reload = useCallback(async () => {
     setSchedule(await getRoomSchedule(date));
-    setMyReservations(await getMyReservations(user.id));
+    setMyReservations(await getMyReservations());
     if (isAdmin) setAllReservations(await getAllReservations());
-  }, [date, user.id, isAdmin]);
+  }, [date, isAdmin]);
 
   const handleDateChange = (value) => {
     if (!value) return; // the user cleared the field
@@ -98,7 +88,7 @@ function RoomBookingPage() {
   const handleBook = async ({ purpose, people }) => {
     const { room, hour } = toBook;
     try {
-      await bookRoom({ roomId: room.id, userId: user.id, date, start: hour.start, purpose, people });
+      await bookRoom({ roomId: room.id, date, start: hour.start, purpose, people });
       showToast(`${room.name} booked: ${formatDay(date)} at ${hour.start}.`, 'success');
       setToBook(null);
     } finally {
@@ -109,16 +99,8 @@ function RoomBookingPage() {
   const handleCancel = async () => {
     const reservation = toCancel;
     try {
-      await cancelReservation(reservation.id, user);
-      // An admin cancelling someone else's reservation: tell that user.
-      if (reservation.userId !== user.id) {
-        const roomName = rooms.find((r) => r.id === reservation.roomId)?.name || 'a room';
-        notify(
-          reservation.userId,
-          'Reservation cancelled',
-          `Your reservation of ${roomName} on ${formatDay(reservation.date)} at ${reservation.start} was cancelled by an administrator.`
-        );
-      }
+      // An admin cancelling someone else's reservation: the SERVER notifies that user.
+      await cancelReservation(reservation.id);
       showToast('Reservation cancelled.', 'success');
       reload();
     } catch (error) {
@@ -180,18 +162,12 @@ function RoomBookingPage() {
         </Tab>
 
         <Tab eventKey="mine" title={`My reservations (${upcomingMine})`}>
-          <ReservationsList reservations={myReservations} rooms={rooms} onCancel={setToCancel} />
+          <ReservationsList reservations={myReservations} onCancel={setToCancel} />
         </Tab>
 
         {isAdmin && (
           <Tab eventKey="all" title="All reservations">
-            <ReservationsList
-              reservations={allReservations}
-              rooms={rooms}
-              users={users}
-              showOwner
-              onCancel={setToCancel}
-            />
+            <ReservationsList reservations={allReservations} showOwner onCancel={setToCancel} />
           </Tab>
         )}
       </Tabs>

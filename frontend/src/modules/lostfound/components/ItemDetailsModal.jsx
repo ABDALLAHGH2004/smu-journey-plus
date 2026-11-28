@@ -1,5 +1,6 @@
 // ItemDetailsModal.jsx
-// Full information about one item + who posted it (name and email to contact them).
+// Full information about one item: who posted it (name and email to contact them),
+// who found it, and who got it back once it's returned.
 // The person who posted it also sees: Edit, Mark as returned, Delete.
 // Props:
 //   item           - the item to show
@@ -7,21 +8,14 @@
 //   onEdit, onMarkReturned, onDelete - actions (only used when isOwner)
 //   onClose        - close the modal
 
-import { useState, useEffect } from 'react';
 import { Modal, Button } from 'react-bootstrap';
 import { Envelope, PencilSquare, CheckCircle, Trash } from 'react-bootstrap-icons';
 import StatusBadge from '../../../components/StatusBadge';
-import { getUserById } from '../../../services/userService';
 import { getCategoryLabel, formatDate } from '../constants';
 
 function ItemDetailsModal({ item, isOwner, onEdit, onMarkReturned, onDelete, onClose }) {
-  // undefined = still loading, null = user not found (e.g. deleted by an admin)
-  const [poster, setPoster] = useState(undefined);
-
-  // Load who posted the item (each time a different item is opened).
-  useEffect(() => {
-    getUserById(item.postedBy).then(setPoster);
-  }, [item.postedBy]);
+  // The server sends the poster with the item (null if the account was deleted).
+  const poster = item.poster;
 
   const isOpen = item.status === 'open';
 
@@ -50,16 +44,19 @@ function ItemDetailsModal({ item, isOwner, onEdit, onMarkReturned, onDelete, onC
           <dd>{formatDate(item.date)}</dd>
           <dt>Posted on</dt>
           <dd>{formatDate(item.createdAt)}</dd>
+          <dt>Found by</dt>
+          <dd>{item.finderName || <span className="text-muted-custom">Not found yet</span>}</dd>
           {item.returnedAt && (
             <>
+              <dt>Returned to</dt>
+              <dd>{item.returnedToName || '—'}</dd>
               <dt>Returned on</dt>
               <dd>{formatDate(item.returnedAt)}</dd>
             </>
           )}
           <dt>Posted by</dt>
           <dd>
-            {poster === undefined && 'Loading…'}
-            {poster === null && 'Unknown user'}
+            {!poster && 'Unknown user'}
             {poster && (
               <>
                 {poster.firstName} {poster.lastName}

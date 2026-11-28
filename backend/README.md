@@ -16,10 +16,12 @@ webproject/
 backend/
   server.js            starts Express, connects Mongoose, mounts the routes
   config/db.js         mongoose.connect() with clear logs
-  models/              one Mongoose model per file (User, Room, Course)
-  controllers/         the logic of each route (authController.js)
-  routes/              Express routers (authRoutes.js -> /api/auth)
-  middleware/          auth.js (checks the JWT), requireRole.js, errorHandler.js
+  models/              one Mongoose model per file: User, Room, Course, LostItem, Availability,
+                       DayOff, OfficeHourBooking, RoomReservation, Notification
+  controllers/         the logic of each route (one file per part of the app)
+  routes/              Express routers (one per URL prefix: /api/auth, /api/lost-items...)
+  middleware/          auth.js (checks the JWT), requireRole.js, upload.js (multer), errorHandler.js
+  utils/               small shared helpers: notify(), time/slot rules, httpError, toJSON, files
   seed/seed.js         reference data only (staff accounts, rooms, courses)
   uploads/             files uploaded through the API (not committed to git)
   .env                 secrets (not committed) — copy .env.example
@@ -115,20 +117,79 @@ Other commands (from the root): `npm run build`, `npm run lint`.
 
 ## Endpoints so far
 
-| Method | URL                | Auth           | Body                                                        | Success                | Errors |
-| ------ | ------------------ | -------------- | ----------------------------------------------------------- | ---------------------- | ------ |
-| GET    | `/api/health`      | —              | —                                                           | `200 { status: "ok" }` | — |
-| POST   | `/api/auth/signup` | —              | `firstName, lastName, email, password, program, year`       | `201 { token, user }`  | `400` invalid field (non-@medtech.tn email, password < 8, year not 1–5…), `409` email already used |
-| POST   | `/api/auth/login`  | —              | `email, password`                                           | `200 { token, user }`  | `400` missing field, `401` wrong email or password |
-| GET    | `/api/auth/me`     | Bearer token   | —                                                           | `200 { user }`         | `401` no token / invalid / expired token |
+Every route except signup / login / health needs `Authorization: Bearer <token>`.
+Errors are always `{ "message": "..." }` with the right status (400 invalid, 401 not logged in,
+403 not allowed, 404 not found, 409 conflict / already taken).
 
-Notes:
+### Auth
 
-- Signup always creates a **student**: a `role` sent in the body is ignored. Professors and admins
-  come from the seed.
-- `user` never contains `passwordHash`; its id is sent as `id`.
-- Any unknown `/api` URL answers `404 { message }`.
-- `requireRole('admin')` (403 for other roles) is ready for the next steps.
+| Method | URL                | Who          | Body / query                                          | Success |
+| ------ | ------------------ | ------------ | ----------------------------------------------------- | ------- |
+| GET    | `/api/health`      | anyone       | —                                                     | `{ status: "ok" }` |
+| POST   | `/api/auth/signup` | anyone       | `firstName, lastName, email, password, program, year` | `201 { token, user }` (always a student; 409 if the email exists) |
+| POST   | `/api/auth/login`  | anyone       | `email, password`                                     | `{ token, user }` (401 wrong email or password) |
+| GET    | `/api/auth/me`     | logged in    | —                                                     | `{ user }` |
+
+### Lost & Found (Module 1)
+
+| Method | URL                           | Who              | Body / query | Notes |
+| ------ | ----------------------------- | ---------------- | ------------ | ----- |
+| GET    | `/api/lost-items`             | logged in        | `?type=lost\|found&category&place&search&mine=true` | open first, newest first |
+| POST   | `/api/lost-items`             | logged in        | **multipart**: `type, title, description, category, place, date, finder, photo` | photo: images only, max 1 MB, saved in `uploads/`. FOUND post: `finder` empty = the poster found it |
+| PATCH  | `/api/lost-items/:id`         | poster           | multipart (same fields) + `removePhoto=true` | only while open; old photo file deleted |
+| PATCH  | `/api/lost-items/:id/return`  | poster           | LOST: `{ finder }` · FOUND: `{ returnedTo }` (a name or a @medtech.tn email) | a known email links the user and notifies them |
+| DELETE | `/api/lost-items/:id`         | poster or admin  | — | admin delete notifies the poster |
+
+### Users and admin
+
+| Method | URL                     | Who | Notes |
+| ------ | ----------------------- | --- | ----- |
+| GET    | `/api/users`            | admin | everyone |
+| GET    | `/api/users?role=…`     | see notes | admin: any role · professor: any role · student: `professor` / `admin` only |
+| PATCH  | `/api/users/:id/role`   | admin | `{ role }`, not your own |
+| DELETE | `/api/users/:id`        | admin | not yourself; also deletes their posts, notifications, hours, and cancels their upcoming bookings (the other person is notified) |
+| GET    | `/api/admin/stats`      | admin | users per role, open lost / found, returned this month, items per category |
+| GET    | `/api/courses`          | logged in | the 6 program courses with their professor |
+
+### Office hours (Module 2)
+
+Rules (checked on the server, `utils/time.js`): book or cancel **≥ 2 hours** before ·
+**max 2 upcoming** meetings per student per professor · students see the next **14 days** ·
+**no double booking** (server check + partial unique index on professor + date + start where status = booked).
+
+| Method | URL                                     | Who | Body / query | Notes |
+| ------ | --------------------------------------- | --- | ------------ | ----- |
+| GET    | `/api/professors`                       | logged in | — | name, department, office |
+| GET    | `/api/professors/:id/slots`             | logged in | `?from=YYYY-MM-DD&to=YYYY-MM-DD` | **calculated**: weekly rows − days off − booked − less than 2 h away |
+| POST   | `/api/office-hours`                     | student | `professorId, date, start, course, reason, message` | notifies the professor; 409 if just taken |
+| GET    | `/api/office-hours/mine`                | student | — | with the professor's name |
+| GET    | `/api/office-hours/meetings`            | professor | — | with the student's name |
+| PATCH  | `/api/office-hours/:id/cancel`          | the student or the professor | `{ reason }` (required for the professor) | notifies the other person |
+| PATCH  | `/api/office-hours/:id/status`          | professor | `{ status: "done" \| "no_show" }` | only after it started |
+| GET    | `/api/office-hours/availability`        | professor | — | `{ office, weekly, exceptions }` |
+| PUT    | `/api/office-hours/availability`        | professor | `{ office, rows: [{ day, start, end }] }` | replaces all the weekly rows |
+| POST   | `/api/office-hours/days-off`            | professor | `{ date, reason }` | cancels that day's meetings and notifies the students |
+| DELETE | `/api/office-hours/days-off/:date`      | professor | — | |
+
+### Rooms (Module 2)
+
+| Method | URL                                     | Who | Body / query | Notes |
+| ------ | --------------------------------------- | --- | ------------ | ----- |
+| GET    | `/api/rooms`                            | logged in | — | the 6 rooms |
+| GET    | `/api/rooms/availability`               | logged in | `?date=YYYY-MM-DD` | each room with its hours 08:00–18:00 (free / booked / past) |
+| POST   | `/api/room-reservations`                | logged in | `roomId, date, start, purpose, people` | capacity, opening hours, not past; 409 if taken (unique index) |
+| GET    | `/api/room-reservations/mine`           | logged in | — | |
+| GET    | `/api/room-reservations`                | admin | — | with who booked |
+| PATCH  | `/api/room-reservations/:id/cancel`     | owner or admin | — | admin cancel notifies the owner |
+
+### Notifications
+
+| Method | URL                              | Who | Notes |
+| ------ | -------------------------------- | --- | ----- |
+| GET    | `/api/notifications`             | logged in | my 50 latest, newest first (the bell asks every 30 s) |
+| PATCH  | `/api/notifications/:id/read`    | logged in | only my own |
+| PATCH  | `/api/notifications/read-all`    | logged in | |
+| POST   | `/api/notifications`             | logged in | **temporary until step 3**: `{ userId, title, message }`, used by Requests / Absences / News which are not on the server yet |
 
 ## Quick test with curl
 
