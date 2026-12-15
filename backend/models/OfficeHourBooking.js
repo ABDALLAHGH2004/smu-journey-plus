@@ -12,7 +12,7 @@ const officeHourBookingSchema = new mongoose.Schema(
     start: { type: String, required: true }, // '10:15'
     end: { type: String, required: true }, // '10:30' (start + slot length)
     office: { type: String, default: '' }, // copied from the professor's hours when booking
-    course: { type: String, required: [true, 'Choose a course.'], trim: true }, // 'CS324 – Web Software Development' or 'Other'
+    course: { type: String, required: [true, 'Choose a course.'], trim: true, maxlength: 120 }, // 'CS324 – Web Software Development' or 'Other'
     reason: {
       type: String,
       enum: ['course_question', 'grades', 'project', 'other'],
@@ -23,7 +23,7 @@ const officeHourBookingSchema = new mongoose.Schema(
     // booked -> cancelled (by the student or the professor)
     // booked -> done / no_show (set by the professor after the meeting)
     status: { type: String, enum: ['booked', 'cancelled', 'done', 'no_show'], default: 'booked' },
-    cancelReason: { type: String, trim: true, default: '' },
+    cancelReason: { type: String, trim: true, maxlength: 250, default: '' },
     cancelledBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: true, toJSON }

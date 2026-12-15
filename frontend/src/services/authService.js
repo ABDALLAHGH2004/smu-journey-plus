@@ -26,6 +26,17 @@ export async function login(email, password) {
   return user;
 }
 
+// My profile. data: { firstName, lastName, program, year } -> the updated user
+export async function updateProfile(data) {
+  const { user } = await api.patch('/auth/me', data);
+  return user;
+}
+
+// The server asks for the current password again before changing it.
+export async function changePassword(currentPassword, newPassword) {
+  await api.put('/auth/me/password', { currentPassword, newPassword });
+}
+
 // A token can't be "cancelled" on the server: logging out = forgetting it.
 export async function logout() {
   clearToken();

@@ -9,7 +9,7 @@ const dayOffSchema = new mongoose.Schema(
   {
     professor: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     date: { type: String, required: true }, // 'YYYY-MM-DD'
-    reason: { type: String, trim: true, default: '' }, // shown to the students
+    reason: { type: String, trim: true, maxlength: 100, default: '' }, // shown to the students
   },
   { timestamps: true, toJSON }
 );

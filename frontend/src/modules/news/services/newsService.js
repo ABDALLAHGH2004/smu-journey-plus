@@ -1,6 +1,6 @@
 // newsService.js  (News)
 // Campus news, through the API (backend/controllers/newsController.js).
-// Everyone reads; only the admin adds (the SERVER notifies every student) or deletes.
+// Everyone reads; only the admin adds (the SERVER notifies every student), edits or deletes.
 //
 // News shape: { id, title, category, date, endDate ('' = one day), summary, body, createdAt }
 // The cards call the first day "startDate", so we add it.
@@ -29,6 +29,12 @@ export async function getNewsItem(id) {
 export async function addNews(data) {
   const { news, notified } = await api.post('/news', { ...data, date: data.startDate });
   return { news: toNews(news), notified };
+}
+
+// Admin: correct a news item (same data). The students are not notified a second time.
+export async function updateNews(id, data) {
+  const { news } = await api.patch(`/news/${id}`, { ...data, date: data.startDate });
+  return toNews(news);
 }
 
 // Admin: delete a news item.

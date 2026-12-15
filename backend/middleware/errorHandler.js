@@ -3,6 +3,7 @@
 // so the browser always receives the same JSON shape:  { message: '...' }
 // (Express 5 sends errors thrown in async controllers here automatically.)
 
+const fs = require('fs');
 const { MAX_UPLOAD_MB } = require('../config/rules');
 
 // Unknown /api route -> 404 instead of Express's default HTML page.
@@ -13,6 +14,10 @@ function notFound(req, res) {
 // Express knows this is an error handler because it has 4 parameters (err first).
 // eslint-disable-next-line no-unused-vars
 function errorHandler(err, req, res, next) {
+  // 0. multer saves the photo or the proof BEFORE the checks. The request is refused: delete the
+  //    file, otherwise the folder fills up with files that belong to nothing.
+  if (req.file) fs.unlink(req.file.path, () => {});
+
   // 1. Mongoose validation failed (required field missing, bad email...) -> 400
   //    err.errors holds one error per field: we send the first message.
   if (err.name === 'ValidationError') {

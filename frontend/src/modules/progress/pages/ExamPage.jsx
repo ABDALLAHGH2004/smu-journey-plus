@@ -20,7 +20,7 @@ import ConfirmModal from '../../../components/ConfirmModal';
 import {
   getExam,
   getExamSeats,
-  autoAssignSeats,
+  assignSeats,
   deleteExam,
   isUpcomingExam,
   examStart,
@@ -59,7 +59,7 @@ function ExamPage() {
   const handleAutoSeats = async () => {
     setAssigning(true);
     try {
-      const assigned = await autoAssignSeats(exam.id);
+      const assigned = await assignSeats(exam.id);
       showToast(`${assigned} seat(s) assigned. The students were notified.`, 'success');
       reload();
     } catch (err) {

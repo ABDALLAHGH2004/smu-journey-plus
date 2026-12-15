@@ -16,9 +16,9 @@ export async function getNotifications() {
 }
 
 export async function markAsRead(notificationId) {
-  await api.patch(`/notifications/${notificationId}/read`);
+  await api.patch(`/notifications/${notificationId}`, { read: true });
 }
 
 export async function markAllAsRead() {
-  await api.patch('/notifications/read-all');
+  await api.patch('/notifications', { read: true });
 }

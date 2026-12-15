@@ -1,5 +1,5 @@
 // controllers/examController.js  (Module 4 – Exams)
-// Admin: create / delete exams and assign the seats.
+// Admin: create, edit and delete exams, and assign the seats.
 // Student: my exams with my seat.   Professor: the exams of the courses I teach.
 
 const Exam = require('../models/Exam');
@@ -7,11 +7,11 @@ const ExamSeat = require('../models/ExamSeat');
 const Course = require('../models/Course');
 const Room = require('../models/Room');
 const Enrollment = require('../models/Enrollment');
-const notify = require('../utils/notify');
+const { notifyMany } = require('../utils/notify');
 const httpError = require('../utils/httpError');
 const paginate = require('../utils/paginate');
 const seatCounts = require('../utils/seatCounts');
-const { DATE_PATTERN, TIME_PATTERN, formatDay, byDateTime, upcomingFilter, pastFilter } = require('../utils/time');
+const { formatDay, byDateTime, hoursUntil, upcomingFilter, pastFilter } = require('../utils/time');
 
 const TYPE_LABELS = { midterm: 'midterm', final: 'final', makeup: 'makeup' };
 
@@ -35,9 +35,10 @@ function examView(exam) {
     date: exam.date,
     start: exam.start,
     end: exam.end,
-    room: exam.room.name,
-    roomId: exam.room.id,
-    capacity: exam.room.capacity,
+    // the room of an old exam may have been deleted since
+    room: exam.room ? exam.room.name : 'Deleted room',
+    roomId: exam.room ? exam.room.id : null,
+    capacity: exam.room ? exam.room.capacity : 0,
   };
 }
 
@@ -113,35 +114,78 @@ async function listExams(req, res) {
   res.json({ ...result, items: await examViews(result.items) });
 }
 
-// POST /api/exams   body { courseId, type, date, start, end, roomId }
-// Rule: a room can't have two exams at overlapping times.
-async function createExam(req, res) {
-  const { courseId, type, date, start, end, roomId } = req.body;
-  if (!DATE_PATTERN.test(date || '')) throw httpError(400, 'Choose a date.');
-  if (!TIME_PATTERN.test(start || '') || !TIME_PATTERN.test(end || '') || start >= end) {
-    throw httpError(400, 'The exam must start before it ends.');
-  }
-  const [course, room] = await Promise.all([Course.findById(courseId), Room.findById(roomId)]);
-  if (!course) throw httpError(400, 'Choose a course.');
+// The rules of a new exam and of an edit:
+//   it starts before it ends, it is not in the past, the room is free.
+// exceptId: the exam being edited (it can't clash with itself). Returns the room.
+async function checkPlan({ date, start, end, roomId }, exceptId = null) {
+  if (start >= end) throw httpError(400, 'The exam must start before it ends.');
+  if (hoursUntil(date, start) <= 0) throw httpError(400, 'The exam cannot be in the past.');
+  const room = await Room.findById(roomId);
   if (!room) throw httpError(400, 'Choose a room.');
 
   // Two time ranges overlap when one starts before the other ends, and ends after it starts.
-  const clash = await Exam.findOne({ room: room._id, date, start: { $lt: end }, end: { $gt: start } }).populate('course', 'code');
+  const clash = await Exam.findOne({
+    _id: { $ne: exceptId },
+    room: room._id,
+    date,
+    start: { $lt: end },
+    end: { $gt: start },
+  }).populate('course', 'code');
   if (clash) {
     throw httpError(409, `${room.name} already has the ${clash.course.code} exam from ${clash.start} to ${clash.end}.`);
   }
-
-  const exam = await Exam.create({ course: course._id, type, date, start, end, room: room._id });
-  res.status(201).json({ exam: { ...examView(await withDetails(Exam.findById(exam._id))), studentCount: 0 } });
+  return room;
 }
 
-// DELETE /api/exams/:id   the seats are deleted too, and the seated students are told.
+// Sends the same kind of message to every student seated in an exam.
+// message: a function (seat) => text, because each student has another seat.
+function notifySeated(seats, title, message, link) {
+  return notifyMany(seats.map((s) => ({ user: s.student, title, message: message(s), link })));
+}
+
+// POST /api/exams   body { courseId, type, date, start, end, roomId }
+async function createExam(req, res) {
+  const { courseId, type, date, start, end } = req.body;
+  const course = await Course.findById(courseId);
+  if (!course) throw httpError(400, 'Choose a course.');
+  const room = await checkPlan(req.body);
+
+  const exam = await Exam.create({ course: course._id, type, date, start, end, room: room._id });
+  res.status(201).json({ exam: { ...examView(await findExamOr404(exam._id)), studentCount: 0 } });
+}
+
+// PATCH /api/exams/:id   body { type, date, start, end, roomId }, all optional.
+// The course can't change: the seats belong to its students. Seated students are told what is new.
+async function updateExam(req, res) {
+  const exam = await findExamOr404(req.params.id);
+  if (hoursUntil(exam.date, exam.start) <= 0) throw httpError(409, 'An exam that has started can no longer be edited.');
+
+  // The plan after the change: what was sent, and the current value for the rest.
+  const plan = { ...examView(exam), ...req.body };
+  const room = await checkPlan(plan, exam._id);
+  const seats = await ExamSeat.find({ exam: exam._id });
+  if (seats.length > room.capacity) {
+    throw httpError(409, `${room.name} has ${room.capacity} seats, but ${seats.length} students already have one.`);
+  }
+
+  exam.set({ type: plan.type, date: plan.date, start: plan.start, end: plan.end, room: room._id });
+  await exam.save();
+
+  const view = examView(await findExamOr404(exam._id));
+  await notifySeated(seats, 'Exam changed', (s) => `Now: ${examText(view)}. Your seat is still ${s.seat}.`, `/exams/${exam.id}`);
+  res.json({ exam: { ...view, studentCount: seats.length } });
+}
+
+// DELETE /api/exams/:id   the seats are deleted too, and the seated students are told
+// (not for an exam that is already over: it was not cancelled).
 async function deleteExam(req, res) {
   const exam = await findExamOr404(req.params.id);
   const view = examView(exam);
 
-  const seats = await ExamSeat.find({ exam: exam._id });
-  await Promise.all(seats.map((s) => notify(s.student, 'Exam cancelled', `The ${examText(view)} was cancelled.`, '/exams')));
+  if (hoursUntil(exam.date, exam.end) > 0) {
+    const seats = await ExamSeat.find({ exam: exam._id });
+    await notifySeated(seats, 'Exam cancelled', () => `The ${examText(view)} was cancelled.`, '/exams');
+  }
   await ExamSeat.deleteMany({ exam: exam._id });
   await exam.deleteOne();
   res.json({ message: 'Exam deleted.' });
@@ -158,12 +202,13 @@ async function listSeats(req, res) {
   res.json({ seats: seats.filter((s) => s.student) });
 }
 
-// POST /api/exams/:id/auto-seats
+// POST /api/exams/:id/seats   creates the whole seat plan
 // Gives a seat to EVERY student enrolled in the exam's course: 01, 02, ... in the order of
 // their last names. Refused if the room is too small. Running it again redoes the plan
 // (e.g. after new students signed up). Each student is notified of their seat.
-async function autoAssignSeats(req, res) {
+async function assignSeats(req, res) {
   const exam = await findExamOr404(req.params.id);
+  if (hoursUntil(exam.date, exam.start) <= 0) throw httpError(409, 'This exam has already started.');
 
   const enrollments = await Enrollment.find({ course: exam.course._id }).populate('student', 'firstName lastName');
   const students = enrollments
@@ -171,9 +216,9 @@ async function autoAssignSeats(req, res) {
     .filter(Boolean) // skip deleted accounts
     .sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName));
 
-  if (students.length === 0) throw httpError(400, 'No student is enrolled in this course yet.');
+  if (students.length === 0) throw httpError(409, 'No student is enrolled in this course yet.');
   if (students.length > exam.room.capacity) {
-    throw httpError(400, `${exam.room.name} has ${exam.room.capacity} seats for ${students.length} students. Choose a bigger room.`);
+    throw httpError(409, `${exam.room.name} has ${exam.room.capacity} seats for ${students.length} students. Choose a bigger room.`);
   }
 
   // Redo the plan from scratch: 1 -> '01', 12 -> '12'
@@ -184,10 +229,8 @@ async function autoAssignSeats(req, res) {
   );
 
   const view = examView(exam);
-  await Promise.all(
-    seats.map((s) => notify(s.student, 'Exam seat', `${examText(view)}: your seat is ${s.seat}.`, `/exams/${exam.id}`))
-  );
-  res.json({ assigned: seats.length });
+  await notifySeated(seats, 'Exam seat', (s) => `${examText(view)}: your seat is ${s.seat}.`, `/exams/${exam.id}`);
+  res.status(201).json({ assigned: seats.length });
 }
 
-module.exports = { myExams, teachingExams, getExam, listExams, createExam, deleteExam, listSeats, autoAssignSeats };
+module.exports = { myExams, teachingExams, getExam, listExams, createExam, updateExam, deleteExam, listSeats, assignSeats };

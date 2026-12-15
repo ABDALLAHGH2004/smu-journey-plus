@@ -26,8 +26,10 @@ function toReservation(r) {
   return {
     ...r,
     roomId: idOf(r.room),
-    roomName: typeof r.room === 'object' ? r.room.name : '',
-    roomBuilding: typeof r.room === 'object' ? r.room.building : '',
+    // r.room is null when the admin deleted the room since (old reservations stay in the history)
+    roomName: r.room ? r.room.name : 'Deleted room',
+    roomBuilding: r.room ? r.room.building : '',
+    roomCapacity: r.room ? r.room.capacity : 0,
     userId: idOf(r.user),
     userName: typeof r.user === 'object' ? fullName(r.user) : '',
   };
@@ -36,6 +38,22 @@ function toReservation(r) {
 export async function getRooms() {
   const { rooms } = await api.get('/rooms');
   return rooms;
+}
+
+// Admin: the list of rooms. data: { name, type, capacity, building, equipment: 'Projector, Whiteboard' }
+export async function createRoom(data) {
+  const { room } = await api.post('/rooms', data);
+  return room;
+}
+
+export async function updateRoom(id, data) {
+  const { room } = await api.patch(`/rooms/${id}`, data);
+  return room;
+}
+
+// Refused by the server while a reservation or an exam is planned in the room.
+export async function deleteRoom(id) {
+  await api.del(`/rooms/${id}`);
 }
 
 // Every room with its hours on one date (calculated by the server):
@@ -94,8 +112,19 @@ export async function bookRoom(data) {
 // The owner or an admin can cancel a reservation that hasn't started.
 // When an admin cancels someone else's reservation, the server notifies that person.
 export async function cancelReservation(reservationId) {
-  const { reservation } = await api.patch(`/room-reservations/${reservationId}/cancel`);
+  const { reservation } = await api.patch(`/room-reservations/${reservationId}`, { status: 'cancelled' });
   return toReservation(reservation);
+}
+
+// The owner corrects the purpose or the number of people, before it starts.
+export async function updateReservation(reservationId, changes) {
+  const { reservation } = await api.patch(`/room-reservations/${reservationId}`, changes);
+  return toReservation(reservation);
+}
+
+// The owner or an admin, only a cancelled or finished reservation.
+export async function deleteReservation(reservationId) {
+  await api.del(`/room-reservations/${reservationId}`);
 }
 
 // The logged-in user's reservations, latest date first.

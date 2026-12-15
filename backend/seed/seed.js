@@ -5,8 +5,11 @@
 // is used (staff accounts, rooms, this semester's courses, the curriculum). No students, no lost items, no bookings,
 // no requests: those are created live in the app by real users.
 //
-// Safe to run again: each record is found by its email / name / code and updated,
-// never duplicated. Nothing else in the database (e.g. students) is touched.
+// Safe to run again:
+//   staff and rooms    are only CREATED when missing. They are edited in the app (a profile, an
+//                      office, a room's capacity...): the seed must not undo those changes.
+//   courses, curriculum have no page in the app: found by their code and updated.
+// Nothing else in the database (e.g. students) is touched.
 
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
@@ -19,9 +22,13 @@ const Room = require('../models/Room');
 const Course = require('../models/Course');
 const ProgramCourse = require('../models/ProgramCourse');
 
-// Starting passwords of the staff accounts (printed at the end).
-const ADMIN_PASSWORD = 'Admin@2026';
-const PROFESSOR_PASSWORD = 'Prof@2026';
+// Starting passwords of the staff accounts: in backend/.env, never in the code (the code is on GitHub).
+const ADMIN_PASSWORD = process.env.SEED_ADMIN_PASSWORD;
+const PROFESSOR_PASSWORD = process.env.SEED_PROFESSOR_PASSWORD;
+if (!ADMIN_PASSWORD || !PROFESSOR_PASSWORD) {
+  console.error('❌ SEED_ADMIN_PASSWORD or SEED_PROFESSOR_PASSWORD is missing. See backend/.env.example');
+  process.exit(1);
+}
 
 // ---------- Staff accounts ----------
 const admin = {
@@ -187,16 +194,17 @@ const programCourses = [
   ['CS491', 'Capstone Project II', 6, 5],
 ];
 
-// Find a document with "filter": update it if it exists, create it otherwise.
-// onlyOnCreate: fields written only the first time (e.g. the password, so running the
-// seed again doesn't reset a password that was changed).
-async function upsert(Model, filter, data, onlyOnCreate = {}) {
+// Creates the document only if "filter" finds nothing. Returns the existing or the new one.
+async function createIfMissing(Model, filter, data) {
+  return (await Model.findOne(filter)) || Model.create(data);
+}
+
+// Updates the document if it exists, creates it otherwise.
+async function upsert(Model, filter, data) {
   const existing = await Model.findOne(filter);
-  if (existing) {
-    existing.set(data);
-    return existing.save(); // save() runs the schema validators
-  }
-  return Model.create({ ...data, ...onlyOnCreate });
+  if (!existing) return Model.create(data);
+  existing.set(data);
+  return existing.save(); // save() runs the schema validators
 }
 
 async function seed() {
@@ -206,22 +214,23 @@ async function seed() {
   const adminHash = await bcrypt.hash(ADMIN_PASSWORD, 10);
   const professorHash = await bcrypt.hash(PROFESSOR_PASSWORD, 10);
 
-  await upsert(User, { email: admin.email }, admin, { passwordHash: adminHash });
+  await createIfMissing(User, { email: admin.email }, { ...admin, passwordHash: adminHash });
 
   const professorIdByEmail = {}; // email -> MongoDB id, used for the courses
   for (const professor of professors) {
-    const saved = await upsert(User, { email: professor.email }, professor, {
-      passwordHash: professorHash,
-    });
+    const saved = await createIfMissing(
+      User,
+      { email: professor.email },
+      { ...professor, passwordHash: professorHash }
+    );
     professorIdByEmail[professor.email] = saved._id;
   }
   console.log(`👤 Staff: 1 admin + ${professors.length} professors`);
 
   // 2. Rooms
-  for (const room of rooms) {
-    await upsert(Room, { name: room.name }, room);
-  }
-  console.log(`🏫 Rooms: ${rooms.length}`);
+  //    Only for an empty list: a room the admin deleted or renamed must not come back.
+  if ((await Room.countDocuments()) === 0) await Room.insertMany(rooms);
+  console.log(`🏫 Rooms: ${await Room.countDocuments()}`);
 
   // 3. Courses (each linked to its professor's id)
   for (const course of courses) {
@@ -238,11 +247,11 @@ async function seed() {
   const total = programCourses.reduce((sum, c) => sum + c[2], 0);
   console.log(`🎓 Curriculum: ${programCourses.length} courses, ${total} credits`);
 
-  // 5. Print the logins
-  console.log('\n🔑 Logins (change these passwords before a real deployment):');
-  console.log(`   admin      ${admin.email.padEnd(28)} ${ADMIN_PASSWORD}`);
+  // 5. Print the logins (not the passwords: a terminal is often shared on a screen)
+  console.log('\n🔑 Logins. First password: see backend/.env (change it on the Profile page)');
+  console.log(`   admin      ${admin.email}   SEED_ADMIN_PASSWORD`);
   for (const professor of professors) {
-    console.log(`   professor  ${professor.email.padEnd(28)} ${PROFESSOR_PASSWORD}`);
+    console.log(`   professor  ${professor.email}   SEED_PROFESSOR_PASSWORD`);
   }
   console.log('   students   sign up on /signup with their @medtech.tn email\n');
 }

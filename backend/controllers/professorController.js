@@ -8,7 +8,7 @@ const Course = require('../models/Course');
 const OfficeHourBooking = require('../models/OfficeHourBooking');
 const httpError = require('../utils/httpError');
 const { loadHours, slotsOnDate } = require('../utils/officeHours');
-const { RULES, DATE_PATTERN, todayString, addDays, addMinutes, hoursUntil } = require('../utils/time');
+const { RULES, isRealDate, todayString, addDays, addMinutes, hoursUntil } = require('../utils/time');
 
 async function listProfessors(req, res) {
   const professors = await User.find({ role: 'professor' }).sort({ lastName: 1 });
@@ -40,9 +40,9 @@ async function getSlots(req, res) {
   const professor = await findProfessorOr404(req.params.id);
 
   const today = todayString();
-  const from = DATE_PATTERN.test(req.query.from || '') && req.query.from > today ? req.query.from : today;
+  const from = isRealDate(req.query.from) && req.query.from > today ? req.query.from : today;
   const lastDay = addDays(today, RULES.DAYS_AHEAD - 1); // students can't book further than 2 weeks
-  const to = DATE_PATTERN.test(req.query.to || '') && req.query.to < lastDay ? req.query.to : lastDay;
+  const to = isRealDate(req.query.to) && req.query.to < lastDay ? req.query.to : lastDay;
 
   const hours = await loadHours(professor._id);
   // All booked meetings of this professor in the period (one query, not one per day).

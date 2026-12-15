@@ -29,8 +29,8 @@ const documentRequestSchema = new mongoose.Schema(
     comment: { type: String, trim: true, maxlength: 500, default: '' }, // the student's note
     status: { type: String, enum: STATUSES, default: 'pending' },
     history: [historySchema], // every status change, oldest first
-    adminNote: { type: String, trim: true, default: '' }, // last note of the admin (e.g. "Office B, from 2 pm")
-    rejectReason: { type: String, trim: true, default: '' }, // why it was rejected
+    adminNote: { type: String, trim: true, maxlength: 200, default: '' }, // last note of the admin (e.g. "Office B, from 2 pm")
+    rejectReason: { type: String, trim: true, maxlength: 200, default: '' }, // why it was rejected
   },
   { timestamps: true, toJSON }
 );
@@ -41,3 +41,4 @@ documentRequestSchema.index({ status: 1, createdAt: -1 });
 
 module.exports = mongoose.model('DocumentRequest', documentRequestSchema);
 module.exports.DOC_TYPES = DOC_TYPES;
+module.exports.STATUSES = STATUSES;

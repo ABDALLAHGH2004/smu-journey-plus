@@ -3,8 +3,7 @@
 // The flow (which status can follow which) is config/rules.js -> REQUEST_TRANSITIONS.
 
 const DocumentRequest = require('../models/DocumentRequest');
-const notify = require('../utils/notify');
-const notifyAdmins = require('../utils/notifyAdmins');
+const { notify, notifyRole } = require('../utils/notify');
 const httpError = require('../utils/httpError');
 const paginate = require('../utils/paginate');
 const { findStudentIds } = require('../utils/findStudents');
@@ -46,7 +45,8 @@ function statusMessage(request) {
 // Moves a request to newStatus if the flow allows it, and adds a line to its history.
 function applyStatus(request, newStatus, note, userId) {
   if (!REQUEST_TRANSITIONS[request.status].includes(newStatus)) {
-    throw httpError(400, `A request that is "${request.status}" cannot become "${newStatus}".`);
+    // 409 = the request is correct, but the current state forbids it
+    throw httpError(409, `A request that is "${request.status}" cannot become "${newStatus}".`);
   }
   request.status = newStatus;
   request.history.push({ status: newStatus, date: new Date(), note, by: userId });
@@ -54,19 +54,21 @@ function applyStatus(request, newStatus, note, userId) {
 
 // ======================= STUDENT =======================
 
+// The text of "other" only makes sense for type = 'other'. Returns what to store.
+function otherTextFor(type, otherText) {
+  if (type !== 'other') return '';
+  if (!otherText) throw httpError(400, 'Describe the document you need.');
+  return otherText;
+}
+
 // POST /api/requests   body { type, otherText, language, copies, comment }
+// (Types, lengths and 1 to 3 copies are already checked by validate(), see requestRoutes.js.)
 async function createRequest(req, res) {
-  const { type, language, comment } = req.body;
-  const otherText = (req.body.otherText || '').trim();
-  const copies = Number(req.body.copies || 1);
-
-  if (type === 'other' && !otherText) throw httpError(400, 'Describe the document you need.');
-  if (!Number.isInteger(copies) || copies < 1 || copies > 3) throw httpError(400, 'You can ask for 1 to 3 copies.');
-
+  const { type, otherText, language, copies, comment } = req.body;
   const request = await DocumentRequest.create({
     student: req.user._id,
     type,
-    otherText: type === 'other' ? otherText : '',
+    otherText: otherTextFor(type, otherText),
     language,
     copies,
     comment,
@@ -74,7 +76,8 @@ async function createRequest(req, res) {
     history: [{ status: 'pending', date: new Date(), note: '', by: req.user._id }],
   });
 
-  await notifyAdmins(
+  await notifyRole(
+    'admin',
     'New document request',
     `${fullName(req.user)} requested: ${docLabel(request)}.`,
     `/requests/${request.id}` // the bell opens this exact request
@@ -88,26 +91,73 @@ async function myRequests(req, res) {
   res.json(await paginate(req, DocumentRequest, mine, (q) => withDetails(q.sort({ createdAt: -1 }))));
 }
 
-// PATCH /api/requests/:id/cancel   only the student who made it, only while pending
-async function cancelRequest(req, res) {
-  const request = await DocumentRequest.findById(req.params.id);
-  if (!request || !request.student.equals(req.user._id)) {
-    throw httpError(403, 'You can only cancel your own requests.');
-  }
-  applyStatus(request, 'cancelled', 'Cancelled by the student.', req.user._id);
-  await request.save();
+// ======================= STUDENT (owner) or ADMIN =======================
+
+// Finds a request its student or an admin may read; stops with 404 or 403 otherwise.
+async function findReadable(id, user) {
+  const request = await withDetails(DocumentRequest.findById(id));
+  if (!request) throw httpError(404, 'This request no longer exists.');
+  const isOwner = !!request.student && request.student.id === user.id;
+  if (!isOwner && user.role !== 'admin') throw httpError(403, 'You can only see your own requests.');
+  return { request, isOwner };
+}
+
+// GET /api/requests/:id   one request with its timeline
+async function getRequest(req, res) {
+  const { request } = await findReadable(req.params.id, req.user);
   res.json({ request });
 }
 
-// ======================= STUDENT (owner) or ADMIN =======================
+// PATCH /api/requests/:id   one URL, two uses:
+//   body { status, note }                                   -> change the status
+//   body { type, otherText, language, copies, comment }     -> its student corrects it (pending only)
+async function updateRequest(req, res) {
+  const { request, isOwner } = await findReadable(req.params.id, req.user);
+  if (req.body.status) await changeStatus(request, req.body, req.user, isOwner);
+  else await editRequest(request, req.body, isOwner);
+  res.json({ request: await withDetails(DocumentRequest.findById(request._id)) });
+}
 
-// GET /api/requests/:id   one request with its timeline: its student or an admin
-async function getRequest(req, res) {
-  const request = await withDetails(DocumentRequest.findById(req.params.id));
-  if (!request) throw httpError(404, 'This request no longer exists.');
-  const isOwner = request.student && request.student.id === req.user.id;
-  if (!isOwner && req.user.role !== 'admin') throw httpError(403, 'You can only see your own requests.');
-  res.json({ request });
+async function editRequest(request, changes, isOwner) {
+  if (!isOwner) throw httpError(403, 'Only the student can edit a request.');
+  if (request.status !== 'pending') throw httpError(409, 'This request is already being processed: it can no longer be edited.');
+
+  request.set(changes); // only the fields that were sent (see validate)
+  request.otherText = otherTextFor(request.type, request.otherText);
+  await request.save();
+}
+
+// Who can do what: the STUDENT cancels; the ADMIN does every other change.
+// The note is optional, except for a rejection (it is the reason the student reads).
+async function changeStatus(request, { status, note = '' }, user, isOwner) {
+  if (status === 'cancelled') {
+    if (!isOwner) throw httpError(403, 'Only the student can cancel a request.');
+    applyStatus(request, 'cancelled', 'Cancelled by the student.', user._id);
+    await request.save();
+    return;
+  }
+
+  if (user.role !== 'admin') throw httpError(403, 'Only an administrator can change this status.');
+  if (status === 'rejected' && !note) throw httpError(400, 'Please give a reason for the rejection.');
+  applyStatus(request, status, note, user._id);
+  if (status === 'rejected') request.rejectReason = note;
+  else request.adminNote = note;
+  await request.save();
+
+  if (!request.student) return; // the account was deleted: nobody to notify
+  const [title, message] = statusMessage(request);
+  await notify(request.student._id, title, message, `/requests/${request.id}`);
+}
+
+// DELETE /api/requests/:id   its student or an admin, only once it is closed:
+// a request somebody is still working on can't disappear.
+async function deleteRequest(req, res) {
+  const { request } = await findReadable(req.params.id, req.user);
+  if (OPEN_STATUSES.includes(request.status)) {
+    throw httpError(409, 'Only a closed request (collected, rejected or cancelled) can be deleted.');
+  }
+  await request.deleteOne();
+  res.json({ message: 'Request deleted.' });
 }
 
 // ======================= ADMIN =======================
@@ -128,27 +178,4 @@ async function listRequests(req, res) {
   res.json(await paginate(req, DocumentRequest, filter, (q) => withDetails(q.sort({ createdAt: -1 }))));
 }
 
-// PATCH /api/requests/:id/status   body { status, note }
-// The note is optional, except for a rejection (it is the reason the student reads).
-async function changeStatus(req, res) {
-  const { status } = req.body;
-  const note = (req.body.note || '').trim();
-
-  if (status === 'cancelled') throw httpError(400, 'Only the student can cancel a request.');
-  if (status === 'rejected' && !note) throw httpError(400, 'Please give a reason for the rejection.');
-
-  const request = await DocumentRequest.findById(req.params.id);
-  if (!request) throw httpError(404, 'This request no longer exists.');
-
-  applyStatus(request, status, note, req.user._id);
-  if (status === 'rejected') request.rejectReason = note;
-  else request.adminNote = note;
-  await request.save();
-
-  const [title, message] = statusMessage(request);
-  await notify(request.student, title, message, `/requests/${request.id}`);
-
-  res.json({ request: await withDetails(DocumentRequest.findById(request._id)) });
-}
-
-module.exports = { createRequest, myRequests, cancelRequest, getRequest, listRequests, changeStatus };
+module.exports = { createRequest, myRequests, getRequest, updateRequest, deleteRequest, listRequests };

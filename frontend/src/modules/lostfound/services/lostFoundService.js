@@ -69,7 +69,7 @@ export async function updateItem(id, changes) {
 // LOST item:  { finder }      who found it (a name or a @medtech.tn email)
 // FOUND item: { returnedTo }  who got it back
 export async function markReturned(id, people) {
-  const { item } = await api.patch(`/lost-items/${id}/return`, people);
+  const { item } = await api.patch(`/lost-items/${id}`, { status: 'returned', ...people });
   return toItem(item);
 }
 

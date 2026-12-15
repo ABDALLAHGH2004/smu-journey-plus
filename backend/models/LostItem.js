@@ -30,14 +30,14 @@ const lostItemSchema = new mongoose.Schema(
 
     // Who found it: a user, or a name.
     foundBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
-    foundByName: { type: String, trim: true, default: '' },
+    foundByName: { type: String, trim: true, maxlength: 100, default: '' },
 
     // 'open' = still looking / waiting for the owner, 'returned' = back with its owner
     status: { type: String, enum: ['open', 'returned'], default: 'open' },
 
     // Who got it back: a user, or a name. Filled when it's marked returned.
     returnedTo: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
-    returnedToName: { type: String, trim: true, default: '' },
+    returnedToName: { type: String, trim: true, maxlength: 100, default: '' },
     returnedAt: { type: Date, default: null }, // used for "returned this month"
   },
   { timestamps: true, toJSON } // createdAt = posted on
@@ -52,4 +52,5 @@ lostItemSchema.index({ status: 1, createdAt: -1 });
 lostItemSchema.index({ postedBy: 1, createdAt: -1 });
 
 module.exports = mongoose.model('LostItem', lostItemSchema);
+module.exports.CATEGORIES = CATEGORIES;
 module.exports.CATEGORIES = CATEGORIES;

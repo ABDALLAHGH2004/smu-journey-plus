@@ -90,18 +90,18 @@ export async function getMyCourses() {
 // [{ id, code, name, components, maxAbsences,
 //    students: [{ id (enrollment), student: { firstName, lastName, email }, scores, absences, average }] }]
 export async function getTeachingCourses() {
-  const { courses } = await api.get('/professor/courses');
+  const { courses } = await api.get('/courses/teaching');
   return courses;
 }
 
 // scores: [{ name: 'Midterm', score: 71 }] (score '' or null = not graded).
 // The server checks 0–100 and notifies the student. -> { enrollment, average }
 export async function saveScores(enrollmentId, scores) {
-  return api.put(`/professor/enrollments/${enrollmentId}/scores`, { scores });
+  return api.put(`/enrollments/${enrollmentId}/scores`, { scores });
 }
 
 // change: +1 (record an absence, the student is notified) or -1 (correct a mistake).
 export async function changeAbsences(enrollmentId, change) {
-  const { enrollment } = await api.patch(`/professor/enrollments/${enrollmentId}/absences`, { change });
+  const { enrollment } = await api.patch(`/enrollments/${enrollmentId}/absences`, { change });
   return enrollment;
 }

@@ -8,6 +8,11 @@
 
 import { api } from './api';
 
+// { requests, absences }: the two small numbers of the menu (0 or '' = nothing to show).
+export async function getBadges() {
+  return api.get('/dashboard/badges');
+}
+
 export async function getDashboard() {
   const data = await api.get('/dashboard');
   // News cards call the first day "startDate" (see newsService).

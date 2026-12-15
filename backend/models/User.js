@@ -9,8 +9,8 @@ const MEDTECH_EMAIL = /^[^\s@]+@medtech\.tn$/;
 
 const userSchema = new mongoose.Schema(
   {
-    firstName: { type: String, required: [true, 'First name is required.'], trim: true },
-    lastName: { type: String, required: [true, 'Last name is required.'], trim: true },
+    firstName: { type: String, required: [true, 'First name is required.'], trim: true, maxlength: 50 },
+    lastName: { type: String, required: [true, 'Last name is required.'], trim: true, maxlength: 50 },
     email: {
       type: String,
       required: [true, 'Email is required.'],
@@ -24,14 +24,14 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ['student', 'professor', 'admin'], default: 'student' },
 
     // Students
-    program: { type: String, trim: true },
+    program: { type: String, trim: true, maxlength: 80 },
     year: { type: Number, min: 1, max: 5 },
     creditsCompleted: { type: Number, min: 0 }, // set to 0 at signup
     creditsRequired: { type: Number, min: 0 }, // set to 180 at signup (MedTech degree)
 
     // Professors
-    department: { type: String, trim: true },
-    office: { type: String, trim: true },
+    department: { type: String, trim: true, maxlength: 80 },
+    office: { type: String, trim: true, maxlength: 30 },
   },
   {
     timestamps: true, // adds createdAt and updatedAt automatically

@@ -5,12 +5,12 @@
 
 const LostItem = require('../models/LostItem');
 const User = require('../models/User');
-const notify = require('../utils/notify');
+const { notify } = require('../utils/notify');
 const httpError = require('../utils/httpError');
 const paginate = require('../utils/paginate');
 const { fullName, escapeRegex, queryText } = require('../utils/text');
 const { removeUpload } = require('../utils/files');
-const { DATE_PATTERN, todayString } = require('../utils/time');
+const { todayString } = require('../utils/time');
 
 // The user fields sent with an item (never the whole user).
 const PERSON_FIELDS = 'firstName lastName email role';
@@ -27,8 +27,7 @@ function withPeople(query) {
 // Turns what the user typed in "Who found it?" / "Who got it back?" into
 // { user, name }: a MedTech email of an existing account -> that user,
 // anything else -> kept as a plain name.
-async function resolvePerson(text) {
-  const value = (text || '').trim();
+async function resolvePerson(value) {
   if (value.toLowerCase().endsWith('@medtech.tn')) {
     const user = await User.findOne({ email: value.toLowerCase() });
     if (user) return { user: user._id, name: '' };
@@ -43,13 +42,9 @@ async function findItemOr404(id) {
   return item;
 }
 
-// Same rules for a new post and an edit. data = the text fields of the form.
-function checkFields(data) {
-  if (data.date !== undefined) {
-    if (!DATE_PATTERN.test(data.date)) throw httpError(400, 'Date is required.');
-    // 'YYYY-MM-DD' strings can be compared directly.
-    if (data.date > todayString()) throw httpError(400, 'The date cannot be in the future.');
-  }
+// 'YYYY-MM-DD' texts can be compared directly. (validate() already checked that the day exists.)
+function checkNotFuture(date) {
+  if (date && date > todayString()) throw httpError(400, 'The date cannot be in the future.');
 }
 
 // Sets foundBy / foundByName from the form for a FOUND post.
@@ -61,7 +56,7 @@ async function applyFinder(item, finderText, posterId) {
     item.foundByName = '';
     return;
   }
-  if (!finderText || !finderText.trim()) {
+  if (!finderText) {
     item.foundBy = posterId;
     item.foundByName = '';
     return;
@@ -112,82 +107,60 @@ async function getItem(req, res) {
 }
 
 // POST /api/lost-items   (multipart: type, title, description, category, place, date, finder, photo)
+// If anything is refused, middleware/errorHandler.js deletes the photo multer saved.
 async function createItem(req, res) {
-  try {
-    checkFields(req.body);
-    const item = new LostItem({
-      type: req.body.type,
-      title: req.body.title,
-      description: req.body.description,
-      category: req.body.category,
-      place: req.body.place,
-      date: req.body.date,
-      photoUrl: req.file ? `/uploads/${req.file.filename}` : '',
-      postedBy: req.user._id,
-    });
-    await applyFinder(item, req.body.finder, req.user._id);
-    await item.save(); // runs the model's validation (required fields, enums...)
-
-    res.status(201).json({ item: await withPeople(LostItem.findById(item._id)) });
-  } catch (error) {
-    // The post was refused: delete the photo multer already saved, then pass the error on.
-    if (req.file) removeUpload(`/uploads/${req.file.filename}`);
-    throw error;
-  }
+  const { finder, removePhoto, ...fields } = req.body; // fields = what is stored as it is
+  checkNotFuture(fields.date);
+  const item = new LostItem({
+    ...fields,
+    photoUrl: req.file ? `/uploads/${req.file.filename}` : '',
+    postedBy: req.user._id,
+  });
+  await applyFinder(item, finder, req.user._id);
+  await item.save();
+  res.status(201).json({ item: await withPeople(LostItem.findById(item._id)) });
 }
 
-// PATCH /api/lost-items/:id   (multipart, only the poster, only while the item is open)
-// removePhoto=true removes the photo; a new "photo" file replaces it.
+// PATCH /api/lost-items/:id   (only the poster, only while the item is open)   one URL, two uses:
+//   body { status: 'returned', finder or returnedTo }   -> the item is back with its owner
+//   multipart { title, place, photo, removePhoto... }   -> edit the post
 async function updateItem(req, res) {
-  try {
-    const item = await findItemOr404(req.params.id);
-    if (!item.postedBy.equals(req.user._id)) throw httpError(403, 'You can only edit your own posts.');
-    if (item.status !== 'open') throw httpError(400, 'A returned item cannot be edited.');
-    checkFields(req.body);
+  const item = await findItemOr404(req.params.id);
+  if (!item.postedBy.equals(req.user._id)) throw httpError(403, 'You can only change your own posts.');
+  if (item.status !== 'open') throw httpError(409, 'This item is already marked as returned.');
 
-    // Copy only the fields that were sent.
-    for (const field of ['type', 'title', 'description', 'category', 'place', 'date']) {
-      if (req.body[field] !== undefined) item[field] = req.body[field];
-    }
-
-    // Photo: replaced, removed, or unchanged. The old file is deleted from the disk.
-    if (req.file) {
-      removeUpload(item.photoUrl);
-      item.photoUrl = `/uploads/${req.file.filename}`;
-    } else if (req.body.removePhoto === 'true') {
-      removeUpload(item.photoUrl);
-      item.photoUrl = '';
-    }
-
-    await applyFinder(item, req.body.finder, item.postedBy);
-    await item.save();
-    res.json({ item: await withPeople(LostItem.findById(item._id)) });
-  } catch (error) {
-    if (req.file) removeUpload(`/uploads/${req.file.filename}`);
-    throw error;
-  }
+  if (req.body.status) await markReturned(item, req.body, req.user);
+  else await editItem(item, req.body, req.file);
+  res.json({ item: await withPeople(LostItem.findById(item._id)) });
 }
 
-// PATCH /api/lost-items/:id/return   (JSON, only the poster)
-//   LOST item  -> body { finder }      who found it (name or MedTech email). Returned to the poster.
-//   FOUND item -> body { returnedTo }  who got it back (name or MedTech email). Finder already known.
-async function markReturned(req, res) {
-  const item = await findItemOr404(req.params.id);
-  if (!item.postedBy.equals(req.user._id)) throw httpError(403, 'You can only update your own posts.');
-  if (item.status === 'returned') throw httpError(400, 'This item is already marked as returned.');
+// Only the fields that were sent are changed. removePhoto=true removes the photo; a new file replaces it.
+async function editItem(item, { finder, removePhoto, status, returnedTo, ...fields }, file) {
+  checkNotFuture(fields.date);
+  const oldPhoto = item.photoUrl;
+  item.set(fields);
+  if (file) item.photoUrl = `/uploads/${file.filename}`;
+  else if (removePhoto === 'true') item.photoUrl = '';
 
+  // The finder depends on the type: look at it again when one of the two was sent.
+  if (finder !== undefined || fields.type) await applyFinder(item, finder, item.postedBy);
+  await item.save();
+  if (item.photoUrl !== oldPhoto) removeUpload(oldPhoto); // after the save: never lose the old photo for nothing
+}
+
+//   LOST item  -> { finder }      who found it (name or MedTech email). Returned to the poster.
+//   FOUND item -> { returnedTo }  who got it back (name or MedTech email). Finder already known.
+async function markReturned(item, body, poster) {
   if (item.type === 'lost') {
-    if (!req.body.finder || !req.body.finder.trim()) throw httpError(400, 'Please tell us who found it.');
-    const finder = await resolvePerson(req.body.finder);
+    if (!body.finder) throw httpError(400, 'Please tell us who found it.');
+    const finder = await resolvePerson(body.finder);
     item.foundBy = finder.user;
     item.foundByName = finder.name;
     item.returnedTo = item.postedBy; // the person who lost it got it back
     item.returnedToName = '';
   } else {
-    if (!req.body.returnedTo || !req.body.returnedTo.trim()) {
-      throw httpError(400, 'Please tell us who got it back.');
-    }
-    const owner = await resolvePerson(req.body.returnedTo);
+    if (!body.returnedTo) throw httpError(400, 'Please tell us who got it back.');
+    const owner = await resolvePerson(body.returnedTo);
     item.returnedTo = owner.user;
     item.returnedToName = owner.name;
   }
@@ -196,7 +169,7 @@ async function markReturned(req, res) {
   item.returnedAt = new Date();
   await item.save();
 
-  const posterName = fullName(req.user);
+  const posterName = fullName(poster);
   const link = `/lost-found/${item.id}`; // the bell opens this exact item
   // Tell the other person when they have an account (and it's not the poster themself).
   if (item.type === 'lost' && item.foundBy && !item.foundBy.equals(item.postedBy)) {
@@ -205,8 +178,6 @@ async function markReturned(req, res) {
   if (item.type === 'found' && item.returnedTo && !item.returnedTo.equals(item.postedBy)) {
     await notify(item.returnedTo, 'Item returned', `${posterName} recorded that you got "${item.title}" back.`, link);
   }
-
-  res.json({ item: await withPeople(LostItem.findById(item._id)) });
 }
 
 // DELETE /api/lost-items/:id   (the poster, or an admin)
@@ -226,4 +197,4 @@ async function deleteItem(req, res) {
   res.json({ message: 'Item deleted.' });
 }
 
-module.exports = { listItems, getItem, createItem, updateItem, markReturned, deleteItem };
+module.exports = { listItems, getItem, createItem, updateItem, deleteItem };

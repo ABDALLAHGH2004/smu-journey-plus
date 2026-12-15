@@ -15,9 +15,9 @@ export async function getUsers(filters) {
   return api.get(`/users${toQuery(filters)}`);
 }
 
-// Admin: change someone's role (never your own: the server refuses it).
+// Admin: change someone's role. The server refuses your own role, and a professor who still teaches.
 export async function updateUserRole(id, role) {
-  const { user } = await api.patch(`/users/${id}/role`, { role });
+  const { user } = await api.patch(`/users/${id}`, { role });
   return user;
 }
 

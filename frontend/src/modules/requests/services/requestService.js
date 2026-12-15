@@ -59,9 +59,15 @@ export async function createRequest(data) {
   return toRequest(request);
 }
 
+// Correct my request while it is still pending. data: the same fields as createRequest.
+export async function updateRequest(requestId, data) {
+  const { request } = await api.patch(`/requests/${requestId}`, data);
+  return toRequest(request);
+}
+
 // Only my own request, only while it is pending (the server checks the flow).
 export async function cancelRequest(requestId) {
-  const { request } = await api.patch(`/requests/${requestId}/cancel`);
+  const { request } = await api.patch(`/requests/${requestId}`, { status: 'cancelled' });
   return toRequest(request);
 }
 
@@ -71,6 +77,11 @@ export async function cancelRequest(requestId) {
 export async function getRequest(id) {
   const { request } = await api.get(`/requests/${id}`);
   return toRequest(request);
+}
+
+// Only a closed request: collected, rejected or cancelled (the server refuses the others).
+export async function deleteRequest(id) {
+  await api.del(`/requests/${id}`);
 }
 
 // ---------- Admin ----------
@@ -83,6 +94,6 @@ export async function getAllRequests(filters) {
 
 // Move a request to its next status. note: optional, except for a rejection (the reason).
 export async function changeRequestStatus(requestId, newStatus, note) {
-  const { request } = await api.patch(`/requests/${requestId}/status`, { status: newStatus, note });
+  const { request } = await api.patch(`/requests/${requestId}`, { status: newStatus, note });
   return toRequest(request);
 }

@@ -92,8 +92,12 @@ export function getWhatIf(course, finalScore) {
 
 // =========================== B) Degree progress ===========================
 
+const NORMAL_PACE = 30; // credits per semester of a full-time student (60 per year)
+
 // Everything the Degree progress page needs, for the logged-in student.
 // user: the logged-in student (has creditsCompleted, creditsRequired and year).
+// loadedCourses: (optional) the student's courses, when the page already has them (the dashboard
+//   does): they are not asked to the server a second time.
 //
 // Real data only:
 //   - completed: this semester's courses whose EVERY component is graded (final grade known)
@@ -101,8 +105,11 @@ export function getWhatIf(course, finalScore) {
 //   - remaining: the curriculum courses that are neither of those
 //   - credits:   user.creditsCompleted (credits validated before, 0 for a new account)
 //                + the credits of the completed courses passed WITH FULL CREDIT (>= 50)
-export async function getDegreeProgress(user) {
-  const [myCourses, { courses: program }] = await Promise.all([getMyCourses(), api.get('/program-courses')]);
+export async function getDegreeProgress(user, loadedCourses = null) {
+  const [myCourses, { courses: program }] = await Promise.all([
+    loadedCourses || getMyCourses(),
+    api.get('/program-courses'),
+  ]);
   const thisSemester = semesterLabel(getSemesterOf(new Date()));
 
   // Completed courses with their final grade and outcome.
@@ -147,14 +154,15 @@ export async function getDegreeProgress(user) {
   const creditsRemaining = Math.max(0, creditsRequired - creditsCompleted - creditsInProgress);
 
   // ---------- Estimated graduation ----------
-  // 1. How many semesters are done: the different semesters in the completed list
-  //    From the year of study: year 3 = 4 semesters done.
+  // 1. How many semesters are done, from the year of study: year 3 = 4 semesters done.
   const semestersDone = (user.year - 1) * 2;
   // 2. Average credits per semester so far: 96 credits / 4 semesters = 24
-  //    No credits yet (e.g. a new account): use the normal pace of 30 credits per semester.
-  //    Without this, 0 credits / 2 semesters = 0, and step 3 would divide by 0 (Infinity
-  //    semesters left), which made the loop in step 4 run forever and froze the page.
-  const averagePerSemester = creditsCompleted > 0 && semestersDone > 0 ? creditsCompleted / semestersDone : 30;
+  //    Below half the normal pace, this average means nothing: it is a new account whose earlier
+  //    credits are not in the app. (4 credits / 6 semesters = 0.7 per semester gave "Fall 2077",
+  //    and 0 credits would divide by 0 in step 3.) Then we use the normal pace instead.
+  const ownPace = semestersDone > 0 ? creditsCompleted / semestersDone : 0;
+  const usesNormalPace = ownPace < NORMAL_PACE / 2;
+  const averagePerSemester = usesNormalPace ? NORMAL_PACE : ownPace;
   // 3. Semesters still needed AFTER this one: 54 credits / 24 per semester = 2.25 -> 3 (rounded up)
   const semestersLeft = Math.ceil(creditsRemaining / averagePerSemester);
   // 4. Start from this semester and move forward semestersLeft times.
@@ -177,6 +185,7 @@ export async function getDegreeProgress(user) {
     estimate: {
       semestersDone,
       averagePerSemester: Math.round(averagePerSemester * 10) / 10,
+      usesNormalPace, // true = the page says "at the normal pace" instead of "at your average"
       semestersLeft,
       currentSemester: semesterLabel(currentSemester),
       graduation: semesterLabel(graduation),
@@ -248,6 +257,12 @@ export async function createExam(data) {
   return exam;
 }
 
+// changes: { type, date, start, end, roomId }. The seated students are notified.
+export async function updateExam(examId, changes) {
+  const { exam } = await api.patch(`/exams/${examId}`, changes);
+  return exam;
+}
+
 // The seats are deleted too, and the seated students are notified.
 export async function deleteExam(examId) {
   await api.del(`/exams/${examId}`);
@@ -260,7 +275,7 @@ export async function getExamSeats(examId) {
 }
 
 // Every enrolled student gets a seat (refused if the room is too small). -> number assigned
-export async function autoAssignSeats(examId) {
-  const { assigned } = await api.post(`/exams/${examId}/auto-seats`);
+export async function assignSeats(examId) {
+  const { assigned } = await api.post(`/exams/${examId}/seats`);
   return assigned;
 }

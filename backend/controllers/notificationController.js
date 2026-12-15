@@ -11,7 +11,7 @@ async function myNotifications(req, res) {
   res.json({ notifications });
 }
 
-// PATCH /api/notifications/:id/read
+// PATCH /api/notifications/:id   body { read: true }
 // The filter includes user: req.user._id, so nobody can mark someone else's notification.
 async function markRead(req, res) {
   const notification = await Notification.findOneAndUpdate(
@@ -23,7 +23,7 @@ async function markRead(req, res) {
   res.json({ notification });
 }
 
-// PATCH /api/notifications/read-all
+// PATCH /api/notifications   body { read: true }   all of them
 async function markAllRead(req, res) {
   await Notification.updateMany({ user: req.user._id, read: false }, { read: true });
   res.json({ message: 'All notifications marked as read.' });

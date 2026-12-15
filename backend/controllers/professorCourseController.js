@@ -4,11 +4,11 @@
 
 const Course = require('../models/Course');
 const Enrollment = require('../models/Enrollment');
-const notify = require('../utils/notify');
+const { notify } = require('../utils/notify');
 const httpError = require('../utils/httpError');
 const { currentAverage, absenceLevel } = require('../utils/grades');
 
-// GET /api/professor/courses
+// GET /api/courses/teaching
 // [{ id, code, name, credits, maxAbsences, components, students: [{ enrollment... }] }]
 async function myCourses(req, res) {
   const courses = await Course.find({ professor: req.user._id }).sort({ code: 1 });
@@ -37,18 +37,17 @@ async function findMyEnrollment(enrollmentId, professorId) {
   return enrollment;
 }
 
-// PUT /api/professor/enrollments/:id/scores   body { scores: [{ name, score }] }
+// PUT /api/enrollments/:id/scores   body { scores: [{ name, score }] }
 // score: a number from 0 to 100, or null / '' for "not graded yet".
 async function saveScores(req, res) {
   const enrollment = await findMyEnrollment(req.params.id, req.user._id);
-  const sent = Array.isArray(req.body.scores) ? req.body.scores : [];
+  const sent = req.body.scores;
 
   // One line per component of the course, in the course's order.
   const newScores = enrollment.course.components.map((component) => {
     const line = sent.find((s) => s.name === component.name);
-    const raw = line ? line.score : null;
-    if (raw === null || raw === '' || raw === undefined) return { name: component.name, score: null };
-    const score = Number(raw);
+    if (!line || line.score === '') return { name: component.name, score: null }; // not graded yet
+    const score = Number(line.score);
     if (!Number.isFinite(score) || score < 0 || score > 100) {
       throw httpError(400, `${component.name}: the score must be between 0 and 100.`);
     }
@@ -71,15 +70,14 @@ async function saveScores(req, res) {
   res.json({ enrollment, average: currentAverage(enrollment.course.components, enrollment.scores) });
 }
 
-// PATCH /api/professor/enrollments/:id/absences   body { change: 1 | -1 }
+// PATCH /api/enrollments/:id/absences   body { change: 1 | -1 }
 // +1 records an absence (the student is notified, with a warning near the limit).
 // -1 corrects a mistake (never below 0).
 async function changeAbsences(req, res) {
-  const change = Number(req.body.change);
-  if (change !== 1 && change !== -1) throw httpError(400, 'change must be 1 or -1.');
+  const { change } = req.body;
 
   const enrollment = await findMyEnrollment(req.params.id, req.user._id);
-  if (change === -1 && enrollment.absences === 0) throw httpError(400, 'There is no absence to remove.');
+  if (change === -1 && enrollment.absences === 0) throw httpError(409, 'There is no absence to remove.');
   enrollment.absences += change;
   await enrollment.save();
 

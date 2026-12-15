@@ -5,7 +5,7 @@
 //   1. load .env   2. connect MongoDB   3. cors + JSON body   4. routes   5. 404   6. errors
 
 const path = require('path');
-// Read backend/.env and put its values in process.env (MONGO_URI, JWT_SECRET, PORT).
+// Read backend/.env and put its values in process.env (MONGO_URI, JWT_SECRET, CLIENT_URL...).
 require('dotenv').config({ path: path.join(__dirname, '.env'), quiet: true });
 
 const express = require('express');
@@ -25,7 +25,6 @@ const configRoutes = require('./routes/configRoutes');
 const requestRoutes = require('./routes/requestRoutes');
 const justificationRoutes = require('./routes/justificationRoutes');
 const enrollmentRoutes = require('./routes/enrollmentRoutes');
-const professorCourseRoutes = require('./routes/professorCourseRoutes');
 const examRoutes = require('./routes/examRoutes');
 const newsRoutes = require('./routes/newsRoutes');
 const programCourseRoutes = require('./routes/programCourseRoutes');
@@ -44,9 +43,9 @@ if (!process.env.JWT_SECRET) {
 }
 
 // ---------- Middlewares ----------
-// cors(): allow the React app to call the API from another port.
-// (In development Vite's proxy already makes it the same origin; this is a safety net.)
-app.use(cors());
+// cors(): which website may call this API from a browser. Only OUR front end (CLIENT_URL in .env),
+// not every website. (In development Vite's proxy already makes it the same origin.)
+app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173' }));
 // express.json(): read JSON request bodies into req.body.
 app.use(express.json());
 
@@ -69,8 +68,7 @@ app.use('/api/notifications', notificationRoutes); //        the bell
 app.use('/api/config', configRoutes); //                     the rules (public)
 app.use('/api/requests', requestRoutes); //                  Module 3 – document requests
 app.use('/api/justifications', justificationRoutes); //      Module 3 – absence proofs
-app.use('/api/enrollments', enrollmentRoutes); //            Modules 3-4 – my courses, scores, absences
-app.use('/api/professor', professorCourseRoutes); //         professor: grades and absences entry
+app.use('/api/enrollments', enrollmentRoutes); //            Modules 3-4 – scores and absences
 app.use('/api/exams', examRoutes); //                        Module 4 – exams and seats
 app.use('/api/news', newsRoutes); //                         campus news
 app.use('/api/program-courses', programCourseRoutes); //     the curriculum

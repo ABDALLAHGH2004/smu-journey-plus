@@ -11,15 +11,13 @@
 //     course, reason, message, status: 'booked' | 'cancelled' | 'done' | 'no_show', cancelReason }
 
 import { api } from '../../../services/api';
+import { BOOKING_RULES } from '../../../services/config';
 import { fullName, idOf } from '../../../services/userService';
 import { hoursUntil } from '../utils/dates';
 
-// The rules (the same numbers as backend/utils/time.js -> RULES).
-export const RULES = {
-  MIN_HOURS_BEFORE: 2, // book or cancel at least 2 hours before the slot
-  MAX_UPCOMING_PER_PROFESSOR: 2, // max upcoming meetings of one student with one professor
-  DAYS_AHEAD: 14, // students see the next 2 weeks
-};
+// The rules come from the server (services/config.js): never a second copy of the numbers here.
+//   MIN_HOURS_BEFORE, MAX_UPCOMING_PER_PROFESSOR, DAYS_AHEAD
+export { BOOKING_RULES as RULES };
 
 export const REASONS = [
   { value: 'course_question', label: 'Course question' },
@@ -127,13 +125,28 @@ export async function bookSlot(data) {
 // The student (up to 2 hours before) or the professor (with a reason) cancels.
 // The server notifies the other person.
 export async function cancelBooking(bookingId, reason = '') {
-  const { booking } = await api.patch(`/office-hours/${bookingId}/cancel`, { reason });
+  const { booking } = await api.patch(`/office-hours/${bookingId}`, {
+    status: 'cancelled',
+    cancelReason: reason,
+  });
   return toBooking(booking);
+}
+
+// The student corrects what an upcoming meeting is about. changes: { course, reason, message }
+// (Another time = cancel and book again.)
+export async function updateBooking(bookingId, changes) {
+  const { booking } = await api.patch(`/office-hours/${bookingId}`, changes);
+  return toBooking(booking);
+}
+
+// Only a closed meeting (cancelled, done; a no-show only by the professor).
+export async function deleteBooking(bookingId) {
+  await api.del(`/office-hours/${bookingId}`);
 }
 
 // Professor marks a meeting as 'done' or 'no_show' (only once it has started).
 export async function setMeetingStatus(bookingId, status) {
-  await api.patch(`/office-hours/${bookingId}/status`, { status });
+  await api.patch(`/office-hours/${bookingId}`, { status });
 }
 
 // ---------- Lists (oldest first) ----------

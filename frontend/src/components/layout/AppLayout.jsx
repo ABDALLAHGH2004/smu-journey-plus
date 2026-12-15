@@ -6,34 +6,17 @@
 // Phone   (<  768px): no sidebar; a tab bar at the bottom (BottomNav). Its "More" button
 //                     opens the same sidebar full screen in an Offcanvas.
 //
-// The sidebar badges (pending requests, absence alert) are computed here once
+// The sidebar badges (pending requests, absence alert) are loaded here once
 // and given to both sidebars.
 
 import { useState, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Offcanvas } from 'react-bootstrap';
 import { useAuth } from '../../context/AuthContext';
-import { needsAbsenceAlert } from '../../services/courseService';
-import { getDashboard } from '../../services/dashboardService';
+import { getBadges } from '../../services/dashboardService';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 import BottomNav from './BottomNav';
-
-// { requests, absences } for the sidebar badges.
-//   student: requests still waiting (pending / in progress), "!" if a course has an absence alert
-//   admin:   new requests to process, absence proofs to review
-// One call to GET /api/dashboard gives everything the badges need.
-async function loadBadges(user) {
-  if (user.role === 'professor') return {}; // professors have no badges
-  const data = await getDashboard();
-  if (user.role === 'student') {
-    return {
-      requests: data.requests.filter((r) => r.status === 'pending' || r.status === 'in_progress').length,
-      absences: data.courses.some(needsAbsenceAlert) ? '!' : '',
-    };
-  }
-  return { requests: data.requestsByStatus.pending, absences: data.proofsToReview };
-}
 
 function AppLayout() {
   const { user } = useAuth();
@@ -42,8 +25,9 @@ function AppLayout() {
   const [badges, setBadges] = useState({});
 
   // Reload the badges when the page changes (e.g. after sending a request).
+  // The server counts them for the logged-in user, whatever the role.
   useEffect(() => {
-    loadBadges(user)
+    getBadges()
       .then(setBadges)
       .catch(() => setBadges({})); // no badges rather than a crash if the server is busy
   }, [user, pathname]);

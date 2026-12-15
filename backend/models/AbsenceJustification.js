@@ -17,7 +17,7 @@ const absenceJustificationSchema = new mongoose.Schema(
     proofFile: { type: String, required: true },
     proofName: { type: String, default: '' }, // original file name, shown to the admin
     status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
-    rejectReason: { type: String, trim: true, default: '' },
+    rejectReason: { type: String, trim: true, maxlength: 200, default: '' },
     reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null }, // the admin
     reviewedAt: { type: Date, default: null },
   },

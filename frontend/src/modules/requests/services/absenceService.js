@@ -33,17 +33,32 @@ export async function getMyJustifications(page = 1) {
   return mapPage(await api.get(`/justifications/mine${toQuery({ page })}`), toJustification);
 }
 
-// data: { courseId, absenceDate, reason, details, proofFile (a File) }
-// Sent as FormData because it contains a file.
-export async function submitJustification(data) {
+// The form is sent as FormData because it contains a file.
+function toFormData(data) {
   const form = new FormData();
   form.append('courseId', data.courseId);
   form.append('date', data.absenceDate);
   form.append('reason', data.reason);
   form.append('details', data.details || '');
   if (data.proofFile) form.append('proof', data.proofFile);
-  const { justification } = await api.post('/justifications', form);
+  return form;
+}
+
+// data: { courseId, absenceDate, reason, details, proofFile (a File) }
+export async function submitJustification(data) {
+  const { justification } = await api.post('/justifications', toFormData(data));
   return toJustification(justification);
+}
+
+// Correct it while it is pending. Without a new proofFile, the server keeps the first proof.
+export async function updateJustification(id, data) {
+  const { justification } = await api.patch(`/justifications/${id}`, toFormData(data));
+  return toJustification(justification);
+}
+
+// Only a rejected one (the server refuses the others); its proof file is deleted too.
+export async function deleteJustification(id) {
+  await api.del(`/justifications/${id}`);
 }
 
 // ---------- Admin ----------
@@ -57,13 +72,16 @@ export async function getAllJustifications(filters) {
 // The server removes one absence (never below 0) and notifies the student.
 // -> { justification, absences (the new count) }
 export async function approveJustification(id) {
-  const { justification, absences } = await api.patch(`/justifications/${id}/approve`);
+  const { justification, absences } = await api.patch(`/justifications/${id}`, { status: 'approved' });
   return { justification: toJustification(justification), absences };
 }
 
 // A reason is required (the student reads it in the notification).
 export async function rejectJustification(id, reason) {
-  const { justification } = await api.patch(`/justifications/${id}/reject`, { reason });
+  const { justification } = await api.patch(`/justifications/${id}`, {
+    status: 'rejected',
+    rejectReason: reason,
+  });
   return toJustification(justification);
 }
 

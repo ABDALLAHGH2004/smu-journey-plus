@@ -14,6 +14,13 @@ const OPENING = { start: '08:00', end: '18:00', slotMinutes: 60 };
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/; // 2026-11-23
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/; // 09:30
 
+// true if the text is a day that exists: '2026-02-30' has the right format but is not a day.
+// JavaScript turns 30 February into 2 March: if the date we get back is different, it did not exist.
+function isRealDate(text) {
+  if (typeof text !== 'string' || !DATE_PATTERN.test(text)) return false;
+  return toDateString(new Date(`${text}T00:00`)) === text;
+}
+
 // Date object -> 'YYYY-MM-DD' in LOCAL time (toISOString() would use UTC and can shift the day).
 function toDateString(date) {
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -99,8 +106,8 @@ function formatDay(dateString) {
 module.exports = {
   RULES,
   OPENING,
-  DATE_PATTERN,
   TIME_PATTERN,
+  isRealDate,
   toDateString,
   todayString,
   addDays,

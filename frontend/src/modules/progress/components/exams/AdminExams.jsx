@@ -16,7 +16,7 @@ import EmptyState from '../../../../components/EmptyState';
 import ErrorState from '../../../../components/ErrorState';
 import PageNav from '../../../../components/PageNav';
 import ConfirmModal from '../../../../components/ConfirmModal';
-import { getAllExams, createExam, deleteExam, autoAssignSeats } from '../../services/progressService';
+import { getAllExams, createExam, deleteExam, assignSeats } from '../../services/progressService';
 import { getProgramCourses } from '../../../bookings/services/bookingService';
 import { getRooms } from '../../../bookings/services/roomService';
 import { EXAM_TYPES } from '../../constants';
@@ -83,7 +83,7 @@ function AdminExams() {
   const handleAutoSeats = async (exam) => {
     setBusyId(exam.id);
     try {
-      const assigned = await autoAssignSeats(exam.id);
+      const assigned = await assignSeats(exam.id);
       showToast(`${assigned} seat(s) assigned for ${exam.courseCode}. The students were notified.`, 'success');
       reload();
     } catch (err) {

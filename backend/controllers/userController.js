@@ -14,11 +14,12 @@ const Enrollment = require('../models/Enrollment');
 const DocumentRequest = require('../models/DocumentRequest');
 const AbsenceJustification = require('../models/AbsenceJustification');
 const ExamSeat = require('../models/ExamSeat');
-const notify = require('../utils/notify');
+const { notifyMany } = require('../utils/notify');
+const Course = require('../models/Course');
 const httpError = require('../utils/httpError');
 const paginate = require('../utils/paginate');
 const { nameFilter } = require('../utils/findStudents');
-const { queryText } = require('../utils/text');
+const { fullName, queryText } = require('../utils/text');
 const { removeUpload, removeProof } = require('../utils/files');
 const { todayString, formatDay } = require('../utils/time');
 
@@ -35,15 +36,22 @@ async function listUsers(req, res) {
   res.json(await paginate(req, User, filter, (q) => q.sort({ role: 1, lastName: 1, firstName: 1, _id: 1 })));
 }
 
-// PATCH /api/users/:id/role   (admin)   body { role }
+// The courses need their professor: their account and their role can't disappear.
+async function checkTeachesNothing(user) {
+  const count = await Course.countDocuments({ professor: user._id });
+  if (count > 0) throw httpError(409, `${fullName(user)} teaches ${count} course(s) this semester.`);
+}
+
+// PATCH /api/users/:id   (admin)   body { role }
 async function changeRole(req, res) {
   const { role } = req.body;
-  if (!ROLES.includes(role)) throw httpError(400, 'Unknown role.');
   // An admin can't change their own role: they could lock everyone out of the admin pages.
   if (req.params.id === req.user.id) throw httpError(400, "You can't change your own role.");
 
   const user = await User.findById(req.params.id);
   if (!user) throw httpError(404, 'User not found.');
+
+  if (role !== 'professor') await checkTeachesNothing(user);
 
   user.role = role;
   await user.save();
@@ -58,7 +66,8 @@ async function deleteUser(req, res) {
 
   const user = await User.findById(req.params.id);
   if (!user) throw httpError(404, 'User not found.');
-  const name = `${user.firstName} ${user.lastName}`;
+  await checkTeachesNothing(user);
+  const name = fullName(user);
   const today = todayString();
 
   // 1. Their Lost & Found posts (and the photo files).
@@ -82,19 +91,26 @@ async function deleteUser(req, res) {
   ]);
 
   // 3. Their upcoming meetings are cancelled; the other person is notified.
-  const meetings = await OfficeHourBooking.find({
+  //    Two calls for the whole list, not two per meeting.
+  const theirMeetings = {
     status: 'booked',
     date: { $gte: today },
     $or: [{ student: user._id }, { professor: user._id }],
+  };
+  const meetings = await OfficeHourBooking.find(theirMeetings);
+  await OfficeHourBooking.updateMany(theirMeetings, {
+    status: 'cancelled',
+    cancelReason: 'Account removed by an administrator',
+    cancelledBy: req.user._id,
   });
-  for (const meeting of meetings) {
-    meeting.status = 'cancelled';
-    meeting.cancelReason = 'Account removed by an administrator';
-    meeting.cancelledBy = req.user._id;
-    await meeting.save();
-    const otherPerson = meeting.student.equals(user._id) ? meeting.professor : meeting.student;
-    await notify(otherPerson, 'Meeting cancelled', `Your meeting of ${formatDay(meeting.date)} at ${meeting.start} with ${name} was cancelled.`, '/office-hours');
-  }
+  await notifyMany(
+    meetings.map((meeting) => ({
+      user: meeting.student.equals(user._id) ? meeting.professor : meeting.student, // the other person
+      title: 'Meeting cancelled',
+      message: `Your meeting of ${formatDay(meeting.date)} at ${meeting.start} with ${name} was cancelled.`,
+      link: '/office-hours',
+    }))
+  );
 
   // 4. Their upcoming room reservations are cancelled (the room becomes free).
   await RoomReservation.updateMany(

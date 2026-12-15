@@ -1,6 +1,6 @@
 // AuthContext.jsx
 // Shares the logged-in user with the whole app.
-// Usage in any component:   const { user, login, signup, logout, hasRole } = useAuth();
+// Usage in any component:   const { user, login, signup, updateProfile, logout, hasRole } = useAuth();
 // sessionExpired: true when the token expired while the app was open (the Login page says so).
 // The user comes from the API (authService); only the login token is kept in localStorage.
 
@@ -52,6 +52,11 @@ export function AuthProvider({ children }) {
     return newUser;
   }, []);
 
+  // Saves my profile; setUser shows the new name everywhere (top bar, dashboard) right away.
+  const updateProfile = useCallback(async (data) => {
+    setUser(await authService.updateProfile(data));
+  }, []);
+
   const logout = useCallback(async () => {
     await authService.logout();
     setUser(null);
@@ -60,7 +65,7 @@ export function AuthProvider({ children }) {
   // hasRole('admin') or hasRole('student', 'professor') -> true / false
   const hasRole = useCallback((...roles) => user !== null && roles.includes(user.role), [user]);
 
-  const value = { user, loading, sessionExpired, login, signup, logout, hasRole };
+  const value = { user, loading, sessionExpired, login, signup, updateProfile, logout, hasRole };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

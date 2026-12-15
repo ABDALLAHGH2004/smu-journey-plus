@@ -6,21 +6,19 @@ const OfficeHourBooking = require('../models/OfficeHourBooking');
 const Availability = require('../models/Availability');
 const DayOff = require('../models/DayOff');
 const User = require('../models/User');
-const notify = require('../utils/notify');
+const { notify, notifyMany } = require('../utils/notify');
 const httpError = require('../utils/httpError');
 const { fullName } = require('../utils/text');
 const { loadHours, slotsOnDate } = require('../utils/officeHours');
 const {
   RULES,
-  DATE_PATTERN,
-  TIME_PATTERN,
   todayString,
   hoursUntil,
   addMinutes,
   formatDay,
 } = require('../utils/time');
 
-const REASONS = ['course_question', 'grades', 'project', 'other'];
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 // "Upcoming" = still booked and not finished yet.
 function isUpcoming(booking) {
@@ -33,12 +31,6 @@ function isUpcoming(booking) {
 // body { professorId, date, start, course, reason, message }
 async function bookSlot(req, res) {
   const { professorId, date, start, course, reason, message } = req.body;
-
-  if (!DATE_PATTERN.test(date || '') || !TIME_PATTERN.test(start || '')) {
-    throw httpError(400, 'Choose a date and a time.');
-  }
-  if (!course || !course.trim()) throw httpError(400, 'Choose a course.');
-  if (reason && !REASONS.includes(reason)) throw httpError(400, 'Unknown reason.');
 
   const professor = await User.findOne({ _id: professorId, role: 'professor' });
   if (!professor) throw httpError(404, 'Professor not found.');
@@ -80,9 +72,9 @@ async function bookSlot(req, res) {
       start,
       end: addMinutes(start, slot.minutes),
       office: slot.office || professor.office || '',
-      course: course.trim(),
-      reason: reason || 'course_question',
-      message: message || '',
+      course,
+      reason,
+      message,
     });
   } catch (error) {
     // 11000 = the unique index refused it: someone booked this slot a split second before.
@@ -117,57 +109,93 @@ async function myMeetings(req, res) {
   res.json({ meetings });
 }
 
-// PATCH /api/office-hours/:id/cancel   (the student or the professor of the meeting)
-// body { reason }
-//  - a student can cancel only up to 2 hours before
-//  - a professor can cancel any upcoming meeting, but must give a reason
-// The other person is notified.
-async function cancelBooking(req, res) {
-  const booking = await OfficeHourBooking.findById(req.params.id);
-  if (!booking || booking.status !== 'booked') throw httpError(400, 'This meeting cannot be cancelled.');
+// ======================= ONE MEETING (its student or its professor) =======================
 
-  const isStudent = booking.student.equals(req.user._id);
-  const isProfessor = booking.professor.equals(req.user._id);
-  if (!isStudent && !isProfessor) throw httpError(403, 'You can only cancel your own meetings.');
+// Finds a meeting and checks that the user takes part in it; stops with 404 or 403 otherwise.
+async function findMyMeeting(id, user) {
+  const booking = await OfficeHourBooking.findById(id)
+    .populate('student', 'firstName lastName email')
+    .populate('professor', 'firstName lastName office');
+  if (!booking) throw httpError(404, 'This meeting no longer exists.');
+  const isStudent = !!booking.student && booking.student.id === user.id;
+  const isProfessor = !!booking.professor && booking.professor.id === user.id;
+  if (!isStudent && !isProfessor) throw httpError(403, 'This is not your meeting.');
+  return { booking, isStudent, isProfessor };
+}
 
-  if (hoursUntil(booking.date, booking.start) <= 0) throw httpError(400, 'This meeting has already started.');
-  if (isStudent && hoursUntil(booking.date, booking.start) < RULES.MIN_HOURS_BEFORE) {
-    throw httpError(400, `You can cancel only up to ${RULES.MIN_HOURS_BEFORE} hours before the meeting.`);
-  }
-  const reason = (req.body.reason || '').trim();
-  if (isProfessor && !reason) throw httpError(400, 'Please give a reason for the student.');
-
-  booking.status = 'cancelled';
-  booking.cancelReason = reason;
-  booking.cancelledBy = req.user._id;
-  await booking.save();
-
-  const when = `${formatDay(booking.date)} at ${booking.start}`;
-  if (isStudent) {
-    await notify(booking.professor, 'Meeting cancelled', `${fullName(req.user)} cancelled the meeting of ${when}.`, '/office-hours');
-  } else {
-    await notify(booking.student, 'Meeting cancelled', `${fullName(req.user)} cancelled your meeting of ${when}. Reason: ${reason}`, '/office-hours');
-  }
+// GET /api/office-hours/:id
+async function getBooking(req, res) {
+  const { booking } = await findMyMeeting(req.params.id, req.user);
   res.json({ booking });
 }
 
-// PATCH /api/office-hours/:id/status   (professor)   body { status: 'done' | 'no_show' }
-async function setMeetingStatus(req, res) {
-  const { status } = req.body;
-  if (!['done', 'no_show'].includes(status)) throw httpError(400, 'Unknown status.');
+// PATCH /api/office-hours/:id   one URL, three uses:
+//   { status: 'cancelled', cancelReason }   the student or the professor cancels
+//   { status: 'done' | 'no_show' }          the professor says how it went
+//   { course, reason, message }             the student corrects what the meeting is about
+async function updateBooking(req, res) {
+  const { booking, isStudent } = await findMyMeeting(req.params.id, req.user);
+  const { status, cancelReason = '', ...changes } = req.body;
 
-  const booking = await OfficeHourBooking.findById(req.params.id);
-  if (!booking) throw httpError(404, 'Meeting not found.');
-  if (!booking.professor.equals(req.user._id)) throw httpError(403, 'This is not your meeting.');
-  if (booking.status === 'cancelled') throw httpError(400, 'This meeting was cancelled.');
-  if (hoursUntil(booking.date, booking.start) > 0) {
-    throw httpError(400, 'You can mark a meeting only after it starts.');
+  if (status === 'cancelled') await cancelBooking(booking, cancelReason, req.user, isStudent);
+  else if (status) await markMeeting(booking, status, isStudent);
+  else await editBooking(booking, changes, isStudent);
+  res.json({ booking });
+}
+
+// A student can cancel only up to 2 hours before; a professor any time before it starts, but must
+// give a reason. The other person is notified.
+async function cancelBooking(booking, reason, user, isStudent) {
+  if (booking.status !== 'booked') throw httpError(409, 'This meeting cannot be cancelled any more.');
+  const hoursLeft = hoursUntil(booking.date, booking.start);
+  if (hoursLeft <= 0) throw httpError(409, 'This meeting has already started.');
+  if (isStudent && hoursLeft < RULES.MIN_HOURS_BEFORE) {
+    throw httpError(409, `You can cancel only up to ${RULES.MIN_HOURS_BEFORE} hours before the meeting.`);
   }
+  if (!isStudent && !reason) throw httpError(400, 'Please give a reason for the student.');
 
+  booking.set({ status: 'cancelled', cancelReason: reason, cancelledBy: user._id });
+  await booking.save();
+
+  const otherPerson = isStudent ? booking.professor : booking.student;
+  if (!otherPerson) return; // the account was deleted: nobody to notify
+  const message = `${fullName(user)} cancelled the meeting of ${formatDay(booking.date)} at ${booking.start}.${reason ? ` Reason: ${reason}` : ''}`;
+  await notify(otherPerson._id, 'Meeting cancelled', message, '/office-hours');
+}
+
+// After the meeting the professor marks it "done" or "no_show" (and can correct a mistake).
+async function markMeeting(booking, status, isStudent) {
+  if (isStudent) throw httpError(403, 'Only the professor can do this.');
+  if (booking.status === 'cancelled') throw httpError(409, 'This meeting was cancelled.');
+  if (hoursUntil(booking.date, booking.start) > 0) {
+    throw httpError(409, 'You can mark a meeting only after it starts.');
+  }
   booking.status = status;
   await booking.save();
-  res.json({ booking });
 }
+
+// The student changes the course, the reason or the message while the meeting is still to come.
+// (Another time = cancel and book again, so every booking rule is checked.)
+async function editBooking(booking, changes, isStudent) {
+  if (!isStudent) throw httpError(403, 'Only the student can edit a booking.');
+  if (booking.status !== 'booked' || hoursUntil(booking.date, booking.start) <= 0) {
+    throw httpError(409, 'Only an upcoming meeting can be edited.');
+  }
+  booking.set(changes);
+  await booking.save();
+}
+
+// DELETE /api/office-hours/:id   only once it is closed (cancelled, done or no-show).
+// A student can't erase a no-show: it is the professor's information.
+async function deleteBooking(req, res) {
+  const { booking, isStudent } = await findMyMeeting(req.params.id, req.user);
+  if (booking.status === 'booked') throw httpError(409, 'Only a closed meeting can be deleted. Cancel it first.');
+  if (isStudent && booking.status === 'no_show') throw httpError(403, 'Only the professor can delete a no-show.');
+  await booking.deleteOne();
+  res.json({ message: 'Meeting deleted.' });
+}
+
+// ======================= PROFESSOR: WEEKLY HOURS AND DAYS OFF =======================
 
 // ---------- Weekly hours ----------
 
@@ -196,21 +224,22 @@ async function getAvailability(req, res) {
 // body { office, rows: [{ day, start, end }] }  -> replaces ALL the weekly rows.
 // Meetings already booked stay booked, even if they are outside the new hours.
 async function saveAvailability(req, res) {
-  const office = (req.body.office || '').trim();
-  const rows = Array.isArray(req.body.rows) ? req.body.rows : [];
+  const { office = '', rows } = req.body;
 
-  for (const row of rows) {
-    const day = Number(row.day);
-    if (!Number.isInteger(day) || day < 0 || day > 6) throw httpError(400, 'Each row needs a day of the week.');
-    if (!TIME_PATTERN.test(row.start || '') || !TIME_PATTERN.test(row.end || '') || row.start >= row.end) {
-      throw httpError(400, 'Each row needs a start time before its end time.');
+  // Each row ends after it starts, and two rows of the same day can't overlap.
+  // Two ranges overlap when each one starts before the other ends.
+  rows.forEach((row, i) => {
+    if (row.start >= row.end) throw httpError(400, `${DAY_NAMES[row.day]}: the start time must be before the end time.`);
+    const overlap = rows.slice(i + 1).find((other) => other.day === row.day && row.start < other.end && other.start < row.end);
+    if (overlap) {
+      throw httpError(400, `${DAY_NAMES[row.day]}: ${row.start}–${row.end} and ${overlap.start}–${overlap.end} overlap.`);
     }
-  }
+  });
 
   // Replace: delete the old rows, insert the new ones.
   await Availability.deleteMany({ professor: req.user._id });
   await Availability.insertMany(
-    rows.map((row) => ({ professor: req.user._id, dayOfWeek: Number(row.day), start: row.start, end: row.end, office }))
+    rows.map((row) => ({ professor: req.user._id, dayOfWeek: row.day, start: row.start, end: row.end, office }))
   );
 
   // The office is also kept on the professor (shown in the list of professors).
@@ -225,27 +254,29 @@ async function saveAvailability(req, res) {
 // POST /api/office-hours/days-off   (professor)   body { date, reason }
 // Every meeting booked that day is cancelled and the student is notified.
 async function addDayOff(req, res) {
-  const date = req.body.date || '';
-  const reason = (req.body.reason || '').trim();
-  if (!DATE_PATTERN.test(date) || date < todayString()) throw httpError(400, 'Choose today or a future date.');
+  const { date, reason = '' } = req.body;
+  if (date < todayString()) throw httpError(400, 'Choose today or a future date.');
 
   const exists = await DayOff.exists({ professor: req.user._id, date });
   if (exists) throw httpError(409, 'This date is already a day off.');
   await DayOff.create({ professor: req.user._id, date, reason });
 
-  const meetings = await OfficeHourBooking.find({ professor: req.user._id, date, status: 'booked' });
-  for (const meeting of meetings) {
-    meeting.status = 'cancelled';
-    meeting.cancelledBy = req.user._id;
-    meeting.cancelReason = `Professor unavailable${reason ? ': ' + reason : ''}`;
-    await meeting.save();
-    await notify(
-      meeting.student,
-      'Meeting cancelled',
-      `${fullName(req.user)} is not available on ${formatDay(date)}. Your meeting at ${meeting.start} was cancelled.${reason ? ' Reason: ' + reason : ''}`,
-      '/office-hours'
-    );
-  }
+  // Two calls for the whole day, not two per meeting: cancel them all, then notify everyone.
+  const dayMeetings = { professor: req.user._id, date, status: 'booked' };
+  const meetings = await OfficeHourBooking.find(dayMeetings);
+  await OfficeHourBooking.updateMany(dayMeetings, {
+    status: 'cancelled',
+    cancelledBy: req.user._id,
+    cancelReason: `Professor unavailable${reason ? `: ${reason}` : ''}`,
+  });
+  await notifyMany(
+    meetings.map((meeting) => ({
+      user: meeting.student,
+      title: 'Meeting cancelled',
+      message: `${fullName(req.user)} is not available on ${formatDay(date)}. Your meeting at ${meeting.start} was cancelled.${reason ? ` Reason: ${reason}` : ''}`,
+      link: '/office-hours',
+    }))
+  );
 
   res.status(201).json({ availability: await availabilityOf(req.user), cancelledCount: meetings.length });
 }
@@ -260,8 +291,9 @@ module.exports = {
   bookSlot,
   myBookings,
   myMeetings,
-  cancelBooking,
-  setMeetingStatus,
+  getBooking,
+  updateBooking,
+  deleteBooking,
   getAvailability,
   saveAvailability,
   addDayOff,

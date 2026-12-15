@@ -45,7 +45,7 @@ async function studentDashboard(user) {
       date: s.exam.date,
       start: s.exam.start,
       end: s.exam.end,
-      room: s.exam.room.name,
+      room: s.exam.room ? s.exam.room.name : 'Deleted room',
       seat: s.seat,
       daysLeft: Math.ceil((new Date(`${s.exam.date}T${s.exam.start}`) - now) / (1000 * 60 * 60 * 24)),
     }))
@@ -101,7 +101,7 @@ async function professorDashboard(user) {
     date: exam.date,
     start: exam.start,
     end: exam.end,
-    room: exam.room.name,
+    room: exam.room ? exam.room.name : 'Deleted room',
     studentCount: counts[exam.id] || 0,
   }));
 
@@ -157,4 +157,26 @@ async function getDashboard(req, res) {
   return res.json(await adminDashboard());
 }
 
-module.exports = { getDashboard };
+// GET /api/dashboard/badges   { requests, absences }: the two small numbers of the menu.
+// The menu asks for them on every page change, so this only counts (it does not build a dashboard).
+//   student: my open requests, '!' if a course is 1 absence (or less) from elimination
+//   admin:   new requests, absence proofs to review
+async function getBadges(req, res) {
+  if (req.user.role === 'student') {
+    const [requests, enrollments] = await Promise.all([
+      DocumentRequest.countDocuments({ student: req.user._id, status: { $in: ['pending', 'in_progress'] } }),
+      Enrollment.find({ student: req.user._id }, 'absences maxAbsences'),
+    ]);
+    return res.json({ requests, absences: enrollments.some(needsAbsenceAlert) ? '!' : '' });
+  }
+  if (req.user.role === 'admin') {
+    const [requests, absences] = await Promise.all([
+      DocumentRequest.countDocuments({ status: 'pending' }),
+      AbsenceJustification.countDocuments({ status: 'pending' }),
+    ]);
+    return res.json({ requests, absences });
+  }
+  res.json({ requests: 0, absences: 0 }); // a professor has no badge
+}
+
+module.exports = { getDashboard, getBadges };
