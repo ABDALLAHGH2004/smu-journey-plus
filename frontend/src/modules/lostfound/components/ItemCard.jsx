@@ -1,21 +1,20 @@
 // ItemCard.jsx
-// One item in the Lost & Found grid. Clicking the card opens the details.
+// One item in the Lost & Found grid. The whole card is a link to the item's page (/lost-found/:id).
 // Props:
-//   item    - the item to show
-//   onClick - called when the card is clicked
+//   item - the item to show
 
+import { Link } from 'react-router-dom';
 import { Image, GeoAlt, Calendar3, PersonCheck } from 'react-bootstrap-icons';
 import StatusBadge from '../../../components/StatusBadge';
 import { getCategoryLabel, formatDate } from '../constants';
 
-function ItemCard({ item, onClick }) {
+function ItemCard({ item }) {
   return (
-    // A <button> (not a <div>) so it also works with the keyboard (Tab + Enter).
+    // A <Link> (not a <div> with onClick): it works with the keyboard, and can be opened in a new tab.
     // Returned items get an extra class that makes them look dimmed.
-    <button
-      type="button"
+    <Link
+      to={`/lost-found/${item.id}`}
       className={`lf-card card-surface ${item.status === 'returned' ? 'lf-card--returned' : ''}`}
-      onClick={onClick}
     >
       <div className="lf-card__photo">
         {item.photo ? (
@@ -48,7 +47,7 @@ function ItemCard({ item, onClick }) {
           </div>
         )}
       </div>
-    </button>
+    </Link>
   );
 }
 

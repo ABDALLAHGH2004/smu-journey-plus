@@ -9,6 +9,7 @@ const router = express.Router();
 router.use(auth);
 
 router.get('/', c.listNews); //                                 ?limit=3
+router.get('/:id', c.getNews);
 router.post('/', requireRole('admin'), c.createNews); //        notifies every student
 router.delete('/:id', requireRole('admin'), c.deleteNews);
 

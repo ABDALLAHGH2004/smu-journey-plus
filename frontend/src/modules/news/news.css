@@ -52,22 +52,27 @@ h3.news-card__title {
   margin: 0 0 0.5rem;
 }
 
-/* "Read more": the full text of a news item (a <details> element) */
-.news-card__more {
-  margin-bottom: 0.75rem;
-  font-size: 0.9375rem;
+/* The title is the link to the article */
+.news-card__title a {
+  color: inherit;
+  text-decoration: none;
 }
 
-.news-card__more summary {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--color-accent);
+.news-card__title a:hover {
+  text-decoration: underline;
 }
 
-.news-card__more p {
-  margin: 0.5rem 0 0;
+/* ---------- The article page (/news/:id) ---------- */
+.news-article {
+  max-width: 72ch; /* short lines are easier to read */
+}
+
+.news-article__summary {
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.news-article__body {
+  margin: 0;
   white-space: pre-line; /* keep the line breaks the admin typed */
 }

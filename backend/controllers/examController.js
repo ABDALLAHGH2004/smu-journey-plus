@@ -39,6 +39,16 @@ function examView(exam) {
   };
 }
 
+// Find an exam by id (with its course and room) or stop with 404.
+async function findExamOr404(id) {
+  const exam = await withDetails(Exam.findById(id));
+  if (!exam) throw httpError(404, 'This exam no longer exists.');
+  return exam;
+}
+
+// true if the logged-in professor teaches the course of this exam.
+const teaches = (exam, user) => !!exam.course.professor && exam.course.professor.id === user.id;
+
 // Soonest first.
 const byDateTime = (a, b) => `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`);
 
@@ -68,6 +78,24 @@ async function teachingExams(req, res) {
     exams.map(async (exam) => ({ ...examView(exam), studentCount: await ExamSeat.countDocuments({ exam: exam._id }) }))
   );
   res.json({ exams: result.sort(byDateTime) });
+}
+
+// GET /api/exams/:id   one exam:
+//   student   -> only if they have a seat (their seat is sent too)
+//   professor -> only for their own courses      admin -> every exam
+async function getExam(req, res) {
+  const exam = await findExamOr404(req.params.id);
+  const view = examView(exam);
+
+  if (req.user.role === 'student') {
+    const mySeat = await ExamSeat.findOne({ exam: exam._id, student: req.user._id });
+    if (!mySeat) throw httpError(403, 'You have no seat in this exam.');
+    return res.json({ exam: { ...view, seat: mySeat.seat } });
+  }
+  if (req.user.role === 'professor' && !teaches(exam, req.user)) {
+    throw httpError(403, 'You can only see the exams of your own courses.');
+  }
+  res.json({ exam: { ...view, studentCount: await ExamSeat.countDocuments({ exam: exam._id }) } });
 }
 
 // ======================= ADMIN =======================
@@ -105,8 +133,7 @@ async function createExam(req, res) {
 
 // DELETE /api/exams/:id   the seats are deleted too, and the seated students are told.
 async function deleteExam(req, res) {
-  const exam = await withDetails(Exam.findById(req.params.id));
-  if (!exam) throw httpError(404, 'Exam not found.');
+  const exam = await findExamOr404(req.params.id);
   const view = examView(exam);
 
   const seats = await ExamSeat.find({ exam: exam._id });
@@ -116,9 +143,14 @@ async function deleteExam(req, res) {
   res.json({ message: 'Exam deleted.' });
 }
 
-// GET /api/exams/:id/seats   the seat list: [{ seat, student: { firstName, lastName, email } }]
+// GET /api/exams/:id/seats   (admin, or the professor of the course)
+// the seat list: [{ seat, student: { firstName, lastName, email } }]
 async function listSeats(req, res) {
-  const seats = await ExamSeat.find({ exam: req.params.id }).sort({ seat: 1 }).populate('student', 'firstName lastName email');
+  const exam = await findExamOr404(req.params.id);
+  if (req.user.role === 'professor' && !teaches(exam, req.user)) {
+    throw httpError(403, 'You can only see the exams of your own courses.');
+  }
+  const seats = await ExamSeat.find({ exam: exam._id }).sort({ seat: 1 }).populate('student', 'firstName lastName email');
   res.json({ seats: seats.filter((s) => s.student) });
 }
 
@@ -127,8 +159,7 @@ async function listSeats(req, res) {
 // their last names. Refused if the room is too small. Running it again redoes the plan
 // (e.g. after new students signed up). Each student is notified of their seat.
 async function autoAssignSeats(req, res) {
-  const exam = await withDetails(Exam.findById(req.params.id));
-  if (!exam) throw httpError(404, 'Exam not found.');
+  const exam = await findExamOr404(req.params.id);
 
   const enrollments = await Enrollment.find({ course: exam.course._id }).populate('student', 'firstName lastName');
   const students = enrollments
@@ -150,9 +181,9 @@ async function autoAssignSeats(req, res) {
 
   const view = examView(exam);
   await Promise.all(
-    seats.map((s) => notify(s.student, 'Exam seat', `${examText(view)}: your seat is ${s.seat}.`, '/exams'))
+    seats.map((s) => notify(s.student, 'Exam seat', `${examText(view)}: your seat is ${s.seat}.`, `/exams/${exam.id}`))
   );
   res.json({ assigned: seats.length });
 }
 
-module.exports = { myExams, teachingExams, listExams, createExam, deleteExam, listSeats, autoAssignSeats };
+module.exports = { myExams, teachingExams, getExam, listExams, createExam, deleteExam, listSeats, autoAssignSeats };

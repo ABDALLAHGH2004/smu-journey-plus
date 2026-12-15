@@ -5,6 +5,7 @@
 //   items - agenda items
 //   limit - show only the first "limit" items (optional)
 
+import { Link } from 'react-router-dom';
 import EmptyState from './EmptyState';
 import { CalendarCheck } from 'react-bootstrap-icons';
 
@@ -34,7 +35,10 @@ function AgendaList({ items, limit }) {
               <span className="agenda__month">{date.toLocaleDateString('en-GB', { month: 'short' })}</span>
             </div>
             <div className="agenda__text">
-              <div className="agenda__title">{item.title}</div>
+              <div className="agenda__title">
+                {/* An exam has its own page */}
+                {item.kind === 'exam' ? <Link to={`/exams/${item.id}`}>{item.title}</Link> : item.title}
+              </div>
               <div className="agenda__details">{item.details}</div>
             </div>
             <span className={`status-pill status-pill--${KINDS[item.kind].color}`}>{KINDS[item.kind].label}</span>

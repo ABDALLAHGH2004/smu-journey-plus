@@ -15,8 +15,9 @@ router.get('/mine', requireRole('student'), c.myExams); //            my exams +
 router.get('/teaching', requireRole('professor'), c.teachingExams); // exams of my courses
 router.get('/', admin, c.listExams);
 router.post('/', admin, c.createExam);
+router.get('/:id', c.getExam); //                                   who may see it: checked in the controller
 router.delete('/:id', admin, c.deleteExam);
-router.get('/:id/seats', admin, c.listSeats);
+router.get('/:id/seats', requireRole('admin', 'professor'), c.listSeats);
 router.post('/:id/auto-seats', admin, c.autoAssignSeats);
 
 module.exports = router;

@@ -2,7 +2,6 @@
 // Student: their office-hours bookings, split into "Upcoming" and "Past".
 // Props:
 //   bookings   - the student's bookings
-//   professors - all professors (to show names)
 //   onCancel   - onCancel(booking)
 
 import { Button } from 'react-bootstrap';
@@ -14,12 +13,7 @@ import { formatDay, hoursUntil } from '../../utils/dates';
 
 const reasonLabel = (value) => REASONS.find((r) => r.value === value)?.label || value;
 
-function MyBookingsList({ bookings, professors, onCancel }) {
-  const professorName = (id) => {
-    const p = professors.find((prof) => prof.id === id);
-    return p ? `${p.firstName} ${p.lastName}` : 'Unknown professor';
-  };
-
+function MyBookingsList({ bookings, onCancel }) {
   const upcoming = bookings.filter(isUpcoming);
   const past = bookings.filter((b) => !isUpcoming(b)).reverse(); // most recent first
 
@@ -38,7 +32,7 @@ function MyBookingsList({ bookings, professors, onCancel }) {
             <StatusBadge status={b.status} />
           </div>
           <div className="small">
-            {professorName(b.professorId)} · Office {b.office}
+            {b.professorName || 'Unknown professor'} · Office {b.office}
           </div>
           <div className="small text-muted-custom">
             {b.course} · {reasonLabel(b.reason)}

@@ -97,7 +97,14 @@ export async function removeException(date) {
   await api.del(`/office-hours/days-off/${date}`);
 }
 
-// ---------- Free slots (calculated by the server) ----------
+// ---------- Professor and free slots (calculated by the server) ----------
+
+// One professor, with the courses they teach, for their page (/professors/:id).
+// -> { id, firstName, lastName, email, department, office, courses: [{ id, code, name, credits }] }
+export async function getProfessor(id) {
+  const { professor } = await api.get(`/professors/${id}`);
+  return professor;
+}
 
 // Free slots of a professor for the next 2 weeks, grouped by day:
 // [{ date: '2026-11-23', slots: [{ start: '10:00', end: '10:15' }, ...] }, ...]

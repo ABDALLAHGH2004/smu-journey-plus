@@ -543,3 +543,13 @@
     margin-left: 0;
   }
 }
+
+/* The title of an exam is the link to its page */
+.pg-exam__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.pg-exam__title a:hover {
+  text-decoration: underline;
+}

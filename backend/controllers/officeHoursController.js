@@ -8,6 +8,7 @@ const DayOff = require('../models/DayOff');
 const User = require('../models/User');
 const notify = require('../utils/notify');
 const httpError = require('../utils/httpError');
+const { fullName } = require('../utils/text');
 const { loadHours, slotsOnDate } = require('../utils/officeHours');
 const {
   RULES,
@@ -20,9 +21,6 @@ const {
 } = require('../utils/time');
 
 const REASONS = ['course_question', 'grades', 'project', 'other'];
-
-// Full name of a user document: 'Dr. Sami Ben Ali'
-const fullName = (user) => `${user.firstName} ${user.lastName}`;
 
 // "Upcoming" = still booked and not finished yet.
 function isUpcoming(booking) {

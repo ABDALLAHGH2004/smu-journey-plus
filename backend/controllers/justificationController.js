@@ -7,12 +7,11 @@ const Enrollment = require('../models/Enrollment');
 const notify = require('../utils/notify');
 const notifyAdmins = require('../utils/notifyAdmins');
 const httpError = require('../utils/httpError');
+const { fullName } = require('../utils/text');
 const { removeProof, proofPath } = require('../utils/files');
 const { DATE_PATTERN, todayString, formatDay } = require('../utils/time');
 
 const REASONS = ['medical', 'family', 'university', 'other'];
-const fullName = (user) => `${user.firstName} ${user.lastName}`;
-
 // The fields sent with each justification (course code + name, the student for the admin).
 function withDetails(query) {
   return query

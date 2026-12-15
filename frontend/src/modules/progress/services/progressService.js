@@ -209,6 +209,13 @@ export function isUpcomingExam(exam) {
   return examEnd(exam) > new Date();
 }
 
+// One exam, for its own page (/exams/:id). A student also gets their seat; the professor of
+// the course and the admin get the number of seated students.
+export async function getExam(id) {
+  const { exam } = await api.get(`/exams/${id}`);
+  return exam;
+}
+
 // ---------- Student ----------
 
 // My exams (soonest first), with my seat. Only exams where the admin gave me a seat.

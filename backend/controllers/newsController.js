@@ -14,6 +14,13 @@ async function listNews(req, res) {
   res.json({ news });
 }
 
+// GET /api/news/:id
+async function getNews(req, res) {
+  const news = await News.findById(req.params.id);
+  if (!news) throw httpError(404, 'This news item no longer exists.');
+  res.json({ news });
+}
+
 // POST /api/news   (admin)   body { title, category, date, endDate, summary, body }
 async function createNews(req, res) {
   const { title, category, date, summary, body } = req.body;
@@ -28,7 +35,7 @@ async function createNews(req, res) {
   // One notification per student, inserted in ONE database call (insertMany).
   const students = await User.find({ role: 'student' }, '_id');
   await Notification.insertMany(
-    students.map((s) => ({ user: s._id, title: 'Campus news', message: news.title, link: '/news' }))
+    students.map((s) => ({ user: s._id, title: 'Campus news', message: news.title, link: `/news/${news.id}` }))
   );
 
   res.status(201).json({ news, notified: students.length });
@@ -41,4 +48,4 @@ async function deleteNews(req, res) {
   res.json({ message: 'News deleted.' });
 }
 
-module.exports = { listNews, createNews, deleteNews };
+module.exports = { listNews, getNews, createNews, deleteNews };

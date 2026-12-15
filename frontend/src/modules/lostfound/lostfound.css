@@ -30,7 +30,6 @@
 
 /* ---------- Item card ---------- */
 .lf-card {
-  /* reset the default <button> look */
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -39,7 +38,7 @@
   overflow: hidden;
   text-align: left;
   color: var(--color-text);
-  cursor: pointer;
+  text-decoration: none; /* the card is a link */
   transition: border-color 0.15s, transform 0.15s;
 }
 
@@ -150,31 +149,9 @@
      so there is no empty grey band on its sides. */
   display: block;
   max-width: 100%;
-  max-height: 320px;
-  margin: 0 auto 1rem;
+  max-height: 420px;
+  margin: 0 auto;
   border-radius: var(--radius-sm);
-}
-
-.lf-details__list {
-  display: grid;
-  grid-template-columns: 110px 1fr; /* label column + value column */
-  gap: 0.5rem 1rem;
-  margin: 0;
-}
-
-.lf-details__list dt {
-  font-weight: 500;
-  color: var(--color-muted);
-}
-
-.lf-details__list dd {
-  margin: 0;
-  word-break: break-word; /* long emails don't overflow on phones */
-}
-
-.lf-details__actions {
-  flex-wrap: wrap;
-  gap: 0.5rem;
 }
 
 /* ---------- Admin dashboard ---------- */

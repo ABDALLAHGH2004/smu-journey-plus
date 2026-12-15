@@ -9,7 +9,7 @@ import { useState } from 'react';
 import { Modal, Form, Button, Alert, Spinner, Row, Col } from 'react-bootstrap';
 import { DOC_TYPES, LANGUAGES } from '../../constants';
 
-const EMPTY_FORM = { type: '', otherType: '', language: 'fr', copies: 1, comment: '' };
+const EMPTY_FORM = { type: '', otherText: '', language: 'fr', copies: 1, comment: '' };
 
 function RequestFormModal({ onSave, onClose }) {
   const [form, setForm] = useState(EMPTY_FORM);
@@ -25,7 +25,7 @@ function RequestFormModal({ onSave, onClose }) {
   const validate = () => {
     const newErrors = {};
     if (!form.type) newErrors.type = 'Choose a document type.';
-    if (form.type === 'other' && !form.otherType.trim()) newErrors.otherType = 'Describe the document you need.';
+    if (form.type === 'other' && !form.otherText.trim()) newErrors.otherText = 'Describe the document you need.';
     if (form.copies < 1 || form.copies > 3) newErrors.copies = 'Choose 1 to 3 copies.';
     return newErrors;
   };
@@ -42,7 +42,7 @@ function RequestFormModal({ onSave, onClose }) {
       await onSave({
         ...form,
         // the free text only matters for "other"
-        otherType: form.type === 'other' ? form.otherType.trim() : '',
+        otherText: form.type === 'other' ? form.otherText.trim() : '',
         comment: form.comment.trim(),
       });
     } catch (error) {
@@ -80,16 +80,16 @@ function RequestFormModal({ onSave, onClose }) {
 
           {/* Only shown for "Other" */}
           {form.type === 'other' && (
-            <Form.Group className="mb-3" controlId="requestOtherType">
+            <Form.Group className="mb-3" controlId="requestOtherText">
               <Form.Label>Which document? *</Form.Label>
               <Form.Control
-                value={form.otherType}
-                onChange={(e) => handleChange('otherType', e.target.value)}
+                value={form.otherText}
+                onChange={(e) => handleChange('otherText', e.target.value)}
                 placeholder="e.g. Certificate of good conduct"
                 maxLength={80}
-                isInvalid={!!errors.otherType}
+                isInvalid={!!errors.otherText}
               />
-              <Form.Control.Feedback type="invalid">{errors.otherType}</Form.Control.Feedback>
+              <Form.Control.Feedback type="invalid">{errors.otherText}</Form.Control.Feedback>
             </Form.Group>
           )}
 

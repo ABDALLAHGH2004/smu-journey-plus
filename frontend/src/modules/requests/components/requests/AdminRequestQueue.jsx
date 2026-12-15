@@ -18,7 +18,6 @@ import {
 } from '../../services/requestService';
 import { DOC_TYPES } from '../../constants';
 import RequestCard from './RequestCard';
-import RequestDetailsModal from './RequestDetailsModal';
 import RequestActionModal from './RequestActionModal';
 import FilterField from '../../../../components/FilterField';
 
@@ -37,7 +36,6 @@ function AdminRequestQueue() {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
-  const [selected, setSelected] = useState(null); // details modal
   const [action, setAction] = useState(null); // { request, newStatus } for the action modal
 
   // Ask the server for the requests matching the filters, when the page opens and every time
@@ -140,7 +138,6 @@ function AdminRequestQueue() {
           key={request.id}
           request={request}
           studentName={request.studentName}
-          onDetails={() => setSelected(request)}
         >
           {/* One button per next status allowed by the flow */}
           {getAdminActions(request).map((newStatus) => (
@@ -155,14 +152,6 @@ function AdminRequestQueue() {
           ))}
         </RequestCard>
       ))}
-
-      {selected && (
-        <RequestDetailsModal
-          request={selected}
-          studentName={selected.studentName}
-          onClose={() => setSelected(null)}
-        />
-      )}
 
       {action && (
         <RequestActionModal

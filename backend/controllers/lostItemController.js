@@ -7,6 +7,7 @@ const LostItem = require('../models/LostItem');
 const User = require('../models/User');
 const notify = require('../utils/notify');
 const httpError = require('../utils/httpError');
+const { fullName, escapeRegex } = require('../utils/text');
 const { removeUpload } = require('../utils/files');
 const { DATE_PATTERN, todayString } = require('../utils/time');
 
@@ -82,7 +83,7 @@ async function listItems(req, res) {
   // The special characters of the text are escaped so ".*" is searched as ".*".
   const search = (req.query.search || '').trim();
   if (search) {
-    const safe = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const safe = escapeRegex(search);
     filter.$or = [
       { title: { $regex: safe, $options: 'i' } },
       { description: { $regex: safe, $options: 'i' } },
@@ -92,6 +93,13 @@ async function listItems(req, res) {
   // status: 1 -> 'open' before 'returned' (alphabetical), createdAt: -1 -> newest first
   const items = await withPeople(LostItem.find(filter).sort({ status: 1, createdAt: -1 }));
   res.json({ items });
+}
+
+// GET /api/lost-items/:id   one item, with the people
+async function getItem(req, res) {
+  const item = await withPeople(LostItem.findById(req.params.id));
+  if (!item) throw httpError(404, 'This item no longer exists.');
+  res.json({ item });
 }
 
 // POST /api/lost-items   (multipart: type, title, description, category, place, date, finder, photo)
@@ -179,13 +187,14 @@ async function markReturned(req, res) {
   item.returnedAt = new Date();
   await item.save();
 
-  const posterName = `${req.user.firstName} ${req.user.lastName}`;
+  const posterName = fullName(req.user);
+  const link = `/lost-found/${item.id}`; // the bell opens this exact item
   // Tell the other person when they have an account (and it's not the poster themself).
   if (item.type === 'lost' && item.foundBy && !item.foundBy.equals(item.postedBy)) {
-    await notify(item.foundBy, 'Thank you!', `${posterName} got "${item.title}" back and recorded you as the finder.`, '/lost-found');
+    await notify(item.foundBy, 'Thank you!', `${posterName} got "${item.title}" back and recorded you as the finder.`, link);
   }
   if (item.type === 'found' && item.returnedTo && !item.returnedTo.equals(item.postedBy)) {
-    await notify(item.returnedTo, 'Item returned', `${posterName} recorded that you got "${item.title}" back.`, '/lost-found');
+    await notify(item.returnedTo, 'Item returned', `${posterName} recorded that you got "${item.title}" back.`, link);
   }
 
   res.json({ item: await withPeople(LostItem.findById(item._id)) });
@@ -208,4 +217,4 @@ async function deleteItem(req, res) {
   res.json({ message: 'Item deleted.' });
 }
 
-module.exports = { listItems, createItem, updateItem, markReturned, deleteItem };
+module.exports = { listItems, getItem, createItem, updateItem, markReturned, deleteItem };

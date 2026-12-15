@@ -1,8 +1,10 @@
 // controllers/professorController.js
 // GET /api/professors              the professors (name, department, office)
+// GET /api/professors/:id          one professor, with the courses they teach
 // GET /api/professors/:id/slots    their FREE slots, CALCULATED (never stored)
 
 const User = require('../models/User');
+const Course = require('../models/Course');
 const OfficeHourBooking = require('../models/OfficeHourBooking');
 const httpError = require('../utils/httpError');
 const { loadHours, slotsOnDate } = require('../utils/officeHours');
@@ -11,6 +13,19 @@ const { RULES, DATE_PATTERN, todayString, addDays, addMinutes, hoursUntil } = re
 async function listProfessors(req, res) {
   const professors = await User.find({ role: 'professor' }).sort({ lastName: 1 });
   res.json({ professors });
+}
+
+// Find a professor by id or stop with 404 (the id of a student is refused too).
+async function findProfessorOr404(id) {
+  const professor = await User.findOne({ _id: id, role: 'professor' });
+  if (!professor) throw httpError(404, 'Professor not found.');
+  return professor;
+}
+
+async function getProfessor(req, res) {
+  const professor = await findProfessorOr404(req.params.id);
+  const courses = await Course.find({ professor: professor._id }, 'code name credits').sort({ code: 1 });
+  res.json({ professor: { ...professor.toJSON(), courses } });
 }
 
 // GET /api/professors/:id/slots?from=2026-11-28&to=2026-12-11
@@ -22,8 +37,7 @@ async function listProfessors(req, res) {
 //   2. minus the slots that already have a "booked" booking
 //   3. minus the slots less than 2 hours from now (too late to book)
 async function getSlots(req, res) {
-  const professor = await User.findOne({ _id: req.params.id, role: 'professor' });
-  if (!professor) throw httpError(404, 'Professor not found.');
+  const professor = await findProfessorOr404(req.params.id);
 
   const today = todayString();
   const from = DATE_PATTERN.test(req.query.from || '') && req.query.from > today ? req.query.from : today;
@@ -49,4 +63,4 @@ async function getSlots(req, res) {
   res.json({ days });
 }
 
-module.exports = { listProfessors, getSlots };
+module.exports = { listProfessors, getProfessor, getSlots };

@@ -7,6 +7,7 @@
 //   exam     - an exam from progressService (getStudentExams, getProfessorExams, getAllExams)
 //   children - optional buttons on the right (the admin's actions)
 
+import { Link } from 'react-router-dom';
 import { Clock, GeoAlt, Grid3x3Gap, People, Person } from 'react-bootstrap-icons';
 import ExamTypeBadge from './ExamTypeBadge';
 import { isUpcomingExam } from '../../services/progressService';
@@ -26,9 +27,10 @@ function ExamRow({ exam, children }) {
 
       <div className="pg-exam__main">
         <div className="pg-exam__title">
-          <span>
+          {/* Opens the page of the exam */}
+          <Link to={`/exams/${exam.id}`}>
             {exam.courseCode} – {exam.courseName}
-          </span>
+          </Link>
           <ExamTypeBadge type={exam.type} />
           {past && <span className="pg-small">Done</span>}
         </div>

@@ -1,17 +1,18 @@
 // AdminExams.jsx  (Module 4 – Exams, admin view)
 // The admin plans the exams:
 //   1. "New exam" form: course, type, date, start, end, room (a real room of the campus)
-//   2. the list of exams, each with: Auto-assign seats, Seats (the seat list), Delete
+//   2. the list of exams, each with: Auto-assign seats, Delete.
+//      The title of an exam opens its page, with the seat list
 // The server checks everything (room clash, room capacity) and notifies the students.
 
 import { useState, useEffect, useCallback } from 'react';
-import { Row, Col, Form, Button, Alert, Spinner, Modal, Table } from 'react-bootstrap';
-import { CalendarEvent, PlusLg, Grid3x3Gap, Trash, Magic } from 'react-bootstrap-icons';
+import { Row, Col, Form, Button, Alert, Spinner } from 'react-bootstrap';
+import { CalendarEvent, PlusLg, Trash, Magic } from 'react-bootstrap-icons';
 import { useNotifications } from '../../../../context/NotificationContext';
 import LoadingSpinner from '../../../../components/LoadingSpinner';
 import EmptyState from '../../../../components/EmptyState';
 import ConfirmModal from '../../../../components/ConfirmModal';
-import { getAllExams, createExam, deleteExam, getExamSeats, autoAssignSeats, isUpcomingExam } from '../../services/progressService';
+import { getAllExams, createExam, deleteExam, autoAssignSeats, isUpcomingExam } from '../../services/progressService';
 import { getProgramCourses } from '../../../bookings/services/bookingService';
 import { getRooms } from '../../../bookings/services/roomService';
 import { EXAM_TYPES } from '../../constants';
@@ -38,7 +39,6 @@ function AdminExams() {
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState(null); // exam whose seats are being assigned
-  const [seatsOf, setSeatsOf] = useState(null); // { exam, seats } for the seats modal
   const [toDelete, setToDelete] = useState(null);
 
   useEffect(() => {
@@ -86,18 +86,10 @@ function AdminExams() {
     setBusyId(null);
   };
 
-  const handleShowSeats = async (exam) => {
-    setSeatsOf({ exam, seats: await getExamSeats(exam.id) });
-  };
-
   const handleDelete = async () => {
-    try {
-      await deleteExam(toDelete.id);
-      showToast('Exam deleted. The seated students were notified.', 'success');
-      reload();
-    } catch (error) {
-      showToast(error.message, 'danger');
-    }
+    await deleteExam(toDelete.id); // if it fails, the dialog shows the server's message
+    showToast('Exam deleted. The seated students were notified.', 'success');
+    reload();
   };
 
   if (!exams) return <LoadingSpinner />;
@@ -110,9 +102,6 @@ function AdminExams() {
       <Button size="sm" variant="primary" onClick={() => handleAutoSeats(exam)} disabled={busyId === exam.id}>
         {busyId === exam.id ? <Spinner size="sm" animation="border" /> : <Magic className="me-1" />}
         Auto-assign seats
-      </Button>
-      <Button size="sm" variant="outline-primary" onClick={() => handleShowSeats(exam)} disabled={exam.studentCount === 0}>
-        <Grid3x3Gap className="me-1" /> Seats
       </Button>
       <Button size="sm" variant="outline-danger" onClick={() => setToDelete(exam)} aria-label={`Delete ${exam.courseCode} exam`}>
         <Trash />
@@ -204,41 +193,6 @@ function AdminExams() {
           {past.length === 0 && <p className="pg-small">No past exams.</p>}
           {past.map(renderExam)}
         </>
-      )}
-
-      {/* Seat list */}
-      {seatsOf && (
-        <Modal show onHide={() => setSeatsOf(null)} centered scrollable>
-          <Modal.Header closeButton>
-            <Modal.Title>
-              Seats · {seatsOf.exam.courseCode} {EXAM_TYPES[seatsOf.exam.type].label.toLowerCase()}
-            </Modal.Title>
-          </Modal.Header>
-          <Modal.Body>
-            <p className="pg-small">
-              {seatsOf.exam.room} · {seatsOf.seats.length} / {seatsOf.exam.capacity} seats used
-            </p>
-            <Table size="sm" className="pg-table">
-              <thead>
-                <tr>
-                  <th>Seat</th>
-                  <th>Student</th>
-                </tr>
-              </thead>
-              <tbody>
-                {seatsOf.seats.map((s) => (
-                  <tr key={s.id}>
-                    <td className="fw-semibold">{s.seat}</td>
-                    <td>
-                      {s.student.lastName} {s.student.firstName}
-                      <div className="pg-small">{s.student.email}</div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </Modal.Body>
-        </Modal>
       )}
 
       <ConfirmModal

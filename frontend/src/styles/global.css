@@ -1662,6 +1662,55 @@ a.stat-card:hover .stat-card__label {
   padding-top: 2rem;
 }
 
+/* ---------- Details pages (/requests/:id, /lost-found/:id...) ---------- */
+/* "All requests" with an arrow, above the title */
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+/* Label / value pairs: the labels on the left, the values on the right */
+.details-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.5rem 1.25rem;
+  margin: 0;
+}
+
+.details-list dt {
+  font-weight: 500;
+  color: var(--color-muted);
+}
+
+.details-list dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere; /* a long email never pushes the page wider */
+}
+
+/* Section title inside a details page */
+.details-title {
+  font-size: var(--t-h2);
+  margin: 0 0 1rem;
+}
+
+/* The status pills at the top of a details card */
+.details-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
 /* ========== 6. Login and Sign up pages ==========
    Desktop: [ the form on paper ][ the MedTech blue band with the university's name ]
    Phone:   the form only, with the logo above it. */
@@ -1873,4 +1922,14 @@ a.stat-card:hover .stat-card__label {
 strong,
 b {
   font-weight: 600 !important;
+}
+
+/* An agenda line that opens a page (exams) */
+.agenda__title a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.agenda__title a:hover {
+  text-decoration: underline;
 }

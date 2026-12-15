@@ -32,7 +32,7 @@ export function labelOf(list, value) {
 // Name of the requested document. For "other", the text the student typed.
 // request -> 'Transcript' or 'Other: Internship certificate'
 export function getDocLabel(request) {
-  if (request.type === 'other') return `Other: ${request.otherType}`;
+  if (request.type === 'other') return `Other: ${request.otherText}`;
   return labelOf(DOC_TYPES, request.type);
 }
 

@@ -1,16 +1,17 @@
 // ProfessorList.jsx
 // Student: list of professors with a search box and a "My courses' professors" switch.
+// A card opens the professor's page (/professors/:id), where the student books a slot.
 // Props:
 //   professors - [{ id, firstName, lastName, department, office, myCourses: ['CS324', ...] }]
-//   onSelect   - onSelect(professor) when a professor is opened
 
 import { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { Form, InputGroup, Row, Col } from 'react-bootstrap';
 import { Search, GeoAlt, PersonVideo3 } from 'react-bootstrap-icons';
 import EmptyState from '../../../../components/EmptyState';
 import FilterField from '../../../../components/FilterField';
 
-function ProfessorList({ professors, onSelect }) {
+function ProfessorList({ professors }) {
   const [search, setSearch] = useState('');
   const [myCoursesOnly, setMyCoursesOnly] = useState(false);
 
@@ -52,7 +53,7 @@ function ProfessorList({ professors, onSelect }) {
         <Row xs={1} md={2} xl={3} className="g-3">
           {visible.map((p) => (
             <Col key={p.id}>
-              <button type="button" className="bk-prof card-surface" onClick={() => onSelect(p)}>
+              <Link to={`/professors/${p.id}`} className="bk-prof card-surface">
                 <div className="bk-prof__avatar">{p.lastName.charAt(0)}</div>
                 <div>
                   <div className="fw-semibold">
@@ -66,7 +67,7 @@ function ProfessorList({ professors, onSelect }) {
                   )}
                   {p.myCourses.length > 0 && <div className="bk-prof__courses">{p.myCourses.join(' · ')}</div>}
                 </div>
-              </button>
+              </Link>
             </Col>
           ))}
         </Row>

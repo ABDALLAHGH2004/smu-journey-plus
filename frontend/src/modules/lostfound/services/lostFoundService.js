@@ -11,7 +11,7 @@
 //   finderName   - who found it: 'Amira Trabelsi' or a typed name ('' if unknown yet)
 //   returnedToName - who got it back ('' until it's returned) }
 
-import { api } from '../../../services/api';
+import { api, toQuery } from '../../../services/api';
 import { fullName } from '../../../services/userService';
 
 // One API item -> one page item.
@@ -39,20 +39,17 @@ function toFormData(fields) {
   return form;
 }
 
-// filters (all optional): { type: 'all' | 'lost' | 'found', category, place, search, mineOnly }
+// filters (all optional, '' = off): { type: 'lost' | 'found', category, place, search, mine: 'true' }
 // The SERVER filters and sorts (open first, newest first).
 export async function getItems(filters = {}) {
-  // URLSearchParams builds "type=lost&search=black%20bag" (with the right escaping).
-  const params = new URLSearchParams();
-  if (filters.type && filters.type !== 'all') params.append('type', filters.type);
-  if (filters.category) params.append('category', filters.category);
-  if (filters.place) params.append('place', filters.place);
-  if (filters.search && filters.search.trim()) params.append('search', filters.search.trim());
-  if (filters.mineOnly) params.append('mine', 'true');
-
-  const query = params.toString();
-  const { items } = await api.get(`/lost-items${query ? '?' + query : ''}`);
+  const { items } = await api.get(`/lost-items${toQuery(filters)}`);
   return items.map(toItem);
+}
+
+// One item, for its own page (/lost-found/:id).
+export async function getItem(id) {
+  const { item } = await api.get(`/lost-items/${id}`);
+  return toItem(item);
 }
 
 // itemData: { type, title, description, category, place, date, finder, photoFile }

@@ -110,6 +110,17 @@ export async function getFile(path) {
   return URL.createObjectURL(await response.blob());
 }
 
+// { type: 'lost', search: 'black bag', place: '' } -> '?type=lost&search=black+bag'
+// Empty values are left out; URLSearchParams escapes the special characters.
+export function toQuery(filters) {
+  const params = new URLSearchParams();
+  Object.entries(filters).forEach(([name, value]) => {
+    if (value !== undefined && value !== null && String(value).trim() !== '') params.append(name, String(value).trim());
+  });
+  const text = params.toString();
+  return text ? `?${text}` : '';
+}
+
 // Short names, one per HTTP method.
 export const api = {
   get: (path) => request('GET', path),

@@ -7,6 +7,7 @@ const User = require('../models/User');
 const notify = require('../utils/notify');
 const notifyAdmins = require('../utils/notifyAdmins');
 const httpError = require('../utils/httpError');
+const { fullName, escapeRegex } = require('../utils/text');
 const { REQUEST_TRANSITIONS, OPEN_STATUSES } = require('../config/rules');
 
 const DOC_LABELS = {
@@ -21,7 +22,12 @@ function docLabel(request) {
   return request.type === 'other' ? `Other: ${request.otherText}` : DOC_LABELS[request.type];
 }
 
-const fullName = (user) => `${user.firstName} ${user.lastName}`;
+// Load requests with the student and the people of the timeline (names only).
+function withDetails(query) {
+  return query
+    .populate('student', 'firstName lastName email program year')
+    .populate('history.by', 'firstName lastName role');
+}
 
 // The student's notification after each admin change.
 function statusMessage(request) {
@@ -67,7 +73,11 @@ async function createRequest(req, res) {
     history: [{ status: 'pending', date: new Date(), note: '', by: req.user._id }],
   });
 
-  await notifyAdmins('New document request', `${fullName(req.user)} requested: ${docLabel(request)}.`, '/requests');
+  await notifyAdmins(
+    'New document request',
+    `${fullName(req.user)} requested: ${docLabel(request)}.`,
+    `/requests/${request.id}` // the bell opens this exact request
+  );
   res.status(201).json({ request });
 }
 
@@ -90,6 +100,17 @@ async function cancelRequest(req, res) {
   res.json({ request });
 }
 
+// ======================= STUDENT (owner) or ADMIN =======================
+
+// GET /api/requests/:id   one request with its timeline: its student or an admin
+async function getRequest(req, res) {
+  const request = await withDetails(DocumentRequest.findById(req.params.id));
+  if (!request) throw httpError(404, 'This request no longer exists.');
+  const isOwner = request.student && request.student.id === req.user.id;
+  if (!isOwner && req.user.role !== 'admin') throw httpError(403, 'You can only see your own requests.');
+  res.json({ request });
+}
+
 // ======================= ADMIN =======================
 
 // GET /api/requests?status=open|all|pending|...&type=transcript&search=amira
@@ -104,7 +125,7 @@ async function listRequests(req, res) {
   // Search by the student's name or email: find those students first, then their requests.
   const search = (req.query.search || '').trim();
   if (search) {
-    const safe = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const safe = escapeRegex(search);
     const students = await User.find({
       role: 'student',
       $or: ['firstName', 'lastName', 'email'].map((field) => ({ [field]: { $regex: safe, $options: 'i' } })),
@@ -112,10 +133,7 @@ async function listRequests(req, res) {
     filter.student = { $in: students.map((s) => s._id) };
   }
 
-  const requests = await DocumentRequest.find(filter)
-    .sort({ createdAt: -1 })
-    .populate('student', 'firstName lastName email program year')
-    .populate('history.by', 'firstName lastName role');
+  const requests = await withDetails(DocumentRequest.find(filter).sort({ createdAt: -1 }));
   res.json({ requests });
 }
 
@@ -137,13 +155,9 @@ async function changeStatus(req, res) {
   await request.save();
 
   const [title, message] = statusMessage(request);
-  await notify(request.student, title, message, '/requests');
+  await notify(request.student, title, message, `/requests/${request.id}`);
 
-  res.json({
-    request: await DocumentRequest.findById(request._id)
-      .populate('student', 'firstName lastName email program year')
-      .populate('history.by', 'firstName lastName role'),
-  });
+  res.json({ request: await withDetails(DocumentRequest.findById(request._id)) });
 }
 
-module.exports = { createRequest, myRequests, cancelRequest, listRequests, changeStatus };
+module.exports = { createRequest, myRequests, cancelRequest, getRequest, listRequests, changeStatus };

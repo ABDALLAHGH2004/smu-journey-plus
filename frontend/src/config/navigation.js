@@ -92,8 +92,10 @@ export const BOTTOM_TABS = {
 // Flat list of all links (handy to find one by path).
 export const ALL_LINKS = NAV_GROUPS.flatMap((group) => group.links);
 
-// Roles allowed on a path, e.g. rolesFor('/admin') -> ['admin']
+// Roles allowed on a path, e.g. rolesFor('/admin') -> ['admin'].
+// A details page has the roles of its list: '/requests/:id' -> the roles of '/requests'.
 export function rolesFor(path) {
-  const link = ALL_LINKS.find((l) => l.path === path);
+  const listPath = `/${path.split('/')[1]}`; // '/requests/:id' -> '/requests', '/' -> '/'
+  const link = ALL_LINKS.find((l) => l.path === listPath);
   return link ? link.roles : ALL;
 }

@@ -4,7 +4,7 @@
 // the notifications (to the admins for a new request, to the student for every change).
 //
 // Request shape used by the pages:
-// { id, studentId, studentName, type, otherType, language, copies, comment, status,
+// { id, studentId, studentName, type, otherText, language, copies, comment, status,
 //   adminNote, rejectReason, createdAt,
 //   history: [{ status, date, note, byName }] }   oldest first
 
@@ -42,7 +42,6 @@ function toRequest(r) {
     ...r,
     studentId: idOf(r.student),
     studentName: typeof r.student === 'object' && r.student ? fullName(r.student) : '',
-    otherType: r.otherText, // the form and the labels call it otherType
     history: r.history.map((step) => ({ ...step, byName: step.by ? fullName(step.by) : '' })),
   };
 }
@@ -54,15 +53,23 @@ export async function getMyRequests() {
   return requests.map(toRequest);
 }
 
-// data: { type, otherType, language, copies, comment }
+// data: { type, otherText, language, copies, comment }
 export async function createRequest(data) {
-  const { request } = await api.post('/requests', { ...data, otherText: data.otherType });
+  const { request } = await api.post('/requests', data);
   return toRequest(request);
 }
 
 // Only my own request, only while it is pending (the server checks the flow).
 export async function cancelRequest(requestId) {
   const { request } = await api.patch(`/requests/${requestId}/cancel`);
+  return toRequest(request);
+}
+
+// ---------- Student (owner) or admin ----------
+
+// One request with its timeline, for its own page (/requests/:id).
+export async function getRequest(id) {
+  const { request } = await api.get(`/requests/${id}`);
   return toRequest(request);
 }
 

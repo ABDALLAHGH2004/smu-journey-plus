@@ -26,7 +26,8 @@ export function NotificationProvider({ children }) {
   // ---------- Toasts ----------
   const showToast = useCallback((message, variant = 'success') => {
     const id = Date.now() + Math.random(); // unique enough for a toast
-    setToasts((current) => [...current, { id, message, variant }]);
+    // The same message is already on the screen: don't show it twice.
+    setToasts((current) => (current.some((t) => t.message === message) ? current : [...current, { id, message, variant }]));
   }, []);
 
   const removeToast = (id) => {

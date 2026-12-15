@@ -3,7 +3,7 @@
 // Example: typing "cs331" shows "CS331 · Database Management Systems" -> opens the calculator.
 // Only results the user's role can open are shown.
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search } from 'react-bootstrap-icons';
 import { useAuth } from '../../context/AuthContext';
@@ -28,25 +28,32 @@ async function loadSearchItems(user) {
     ...ALL_LINKS.map((link) => ({ text: link.label, kind: 'Page', path: link.path })),
     ...courses,
     ...rooms.map((r) => ({ text: `${r.name} · ${r.building}`, kind: 'Room', path: '/rooms' })),
-    ...professors.map((p) => ({ text: `${p.firstName} ${p.lastName}`, kind: 'Professor', path: '/office-hours' })),
+    ...professors.map((p) => ({ text: `${p.firstName} ${p.lastName}`, kind: 'Professor', path: `/professors/${p.id}` })),
   ];
 }
 
 function TopBarSearch() {
   const { user, hasRole } = useAuth();
   const navigate = useNavigate();
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(null); // null = not loaded yet
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0); // index of the highlighted result (arrow keys)
 
-  useEffect(() => {
-    loadSearchItems(user).then(setItems);
-  }, [user]);
+  // The lists are loaded the first time the user clicks in the search box, not on every page.
+  const handleFocus = async () => {
+    setOpen(true);
+    if (items) return; // already loaded
+    try {
+      setItems(await loadSearchItems(user));
+    } catch {
+      setItems(null); // the server did not answer: the next click tries again
+    }
+  };
 
   // Results: text contains the query (not case sensitive) AND the user's role can open the page.
   const text = query.trim().toLowerCase();
-  const results = text
+  const results = text && items
     ? items.filter((item) => item.text.toLowerCase().includes(text) && hasRole(...rolesFor(item.path))).slice(0, 8)
     : [];
 
@@ -85,14 +92,14 @@ function TopBarSearch() {
           setActive(0);
           setOpen(true);
         }}
-        onFocus={() => setOpen(true)}
+        onFocus={handleFocus}
         onBlur={() => setOpen(false)}
         onKeyDown={handleKeyDown}
       />
 
       {open && text && (
         <ul className="search__results">
-          {results.length === 0 && <li className="search__empty">No results for "{query}"</li>}
+          {results.length === 0 && <li className="search__empty">{items ? `No results for "${query}"` : 'Loading…'}</li>}
           {results.map((item, index) => (
             <li key={`${item.kind}-${item.text}`}>
               {/* onMouseDown + preventDefault: choose before the input loses focus (onBlur closes the list) */}

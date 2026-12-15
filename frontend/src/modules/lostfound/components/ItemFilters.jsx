@@ -2,21 +2,25 @@
 // The filter bar of the Lost & Found page: All / Lost / Found, search, category, place, "My posts".
 // The filter values live in the page (LostFoundPage); this component only shows them
 // and reports changes. Props:
-//   filters  - { type, search, category, place, mineOnly }
+//   filters  - { type, search, category, place, mine }  ('' = no filter, mine: 'true' or '')
 //   onChange - onChange(name, value), e.g. onChange('category', 'keys')
 
-import { ButtonGroup, Button, Form, InputGroup } from 'react-bootstrap';
-import { Search } from 'react-bootstrap-icons';
+import { useCallback } from 'react';
+import { ButtonGroup, Button, Form } from 'react-bootstrap';
 import { CATEGORIES, PLACES } from '../constants';
 import FilterField from '../../../components/FilterField';
+import SearchField from '../../../components/SearchField';
 
 const TYPES = [
-  { value: 'all', label: 'All' },
+  { value: '', label: 'All' },
   { value: 'lost', label: 'Lost' },
   { value: 'found', label: 'Found' },
 ];
 
 function ItemFilters({ filters, onChange }) {
+  // useCallback: SearchField restarts its 300 ms wait when this function changes
+  const handleSearch = useCallback((text) => onChange('search', text), [onChange]);
+
   return (
     <div className="lf-filters card-surface">
       <div className="lf-filters__row">
@@ -36,25 +40,20 @@ function ItemFilters({ filters, onChange }) {
           type="switch"
           id="mine-only"
           label="My posts"
-          checked={filters.mineOnly}
-          onChange={(e) => onChange('mineOnly', e.target.checked)}
+          checked={filters.mine === 'true'}
+          onChange={(e) => onChange('mine', e.target.checked ? 'true' : '')}
         />
       </div>
 
       <div className="lf-filters__row">
-        <FilterField label="Search" htmlFor="lf-search" className="lf-filters__search">
-          <InputGroup>
-            <InputGroup.Text>
-              <Search />
-            </InputGroup.Text>
-            <Form.Control
-              id="lf-search"
-              placeholder="Search title or description…"
-              value={filters.search}
-              onChange={(e) => onChange('search', e.target.value)}
-            />
-          </InputGroup>
-        </FilterField>
+        <SearchField
+          id="lf-search"
+          label="Search"
+          className="lf-filters__search"
+          placeholder="Search title or description…"
+          value={filters.search}
+          onSearch={handleSearch}
+        />
 
         {/* value "" means "no filter" */}
         <FilterField label="Category" htmlFor="lf-category" className="lf-filters__select">

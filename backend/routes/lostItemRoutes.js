@@ -11,6 +11,7 @@ const router = express.Router();
 router.use(auth);
 
 router.get('/', c.listItems); //                                list + filters
+router.get('/:id', c.getItem); //                               one item
 router.post('/', uploadPhoto.single('photo'), c.createItem); //      post (optional photo)
 router.patch('/:id', uploadPhoto.single('photo'), c.updateItem); //  edit (owner)
 router.patch('/:id/return', c.markReturned); //                 mark returned (owner)

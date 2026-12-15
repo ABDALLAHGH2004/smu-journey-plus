@@ -17,6 +17,12 @@ export async function getNews() {
   return news.map(toNews);
 }
 
+// One news item, for its own page (/news/:id).
+export async function getNewsItem(id) {
+  const { news } = await api.get(`/news/${id}`);
+  return toNews(news);
+}
+
 // The "count" most recent news (for the dashboard).
 export async function getLatestNews(count = 3) {
   const { news } = await api.get(`/news?limit=${count}`);

@@ -4,15 +4,15 @@
 // Props:
 //   request     - the request to show
 //   studentName - shown to the admin (optional)
-//   onDetails   - open the details modal (with the timeline)
 //   children    - extra buttons on the right (cancel for the student, actions for the admin)
 
+import { Link } from 'react-router-dom';
 import { Button } from 'react-bootstrap';
 import StatusBadge from '../../../../components/StatusBadge';
 import { getDocLabel, labelOf, LANGUAGES, formatDate } from '../../constants';
 import RequestProgress from './RequestProgress';
 
-function RequestCard({ request, studentName, onDetails, children }) {
+function RequestCard({ request, studentName, children }) {
   return (
     <div className="rq-row card-surface">
       <div className="rq-row__main">
@@ -32,7 +32,8 @@ function RequestCard({ request, studentName, onDetails, children }) {
       </div>
 
       <div className="rq-row__actions">
-        <Button variant="outline-primary" size="sm" onClick={onDetails}>
+        {/* "Details" opens the page of the request, with its timeline */}
+        <Button as={Link} to={`/requests/${request.id}`} variant="outline-primary" size="sm">
           Details
         </Button>
         {children}
