@@ -10,7 +10,9 @@ const enrollInAllCourses = require('../utils/enroll');
 
 const MEDTECH_EMAIL = /^[^\s@]+@medtech\.tn$/;
 const MIN_PASSWORD_LENGTH = 8;
-const TOKEN_LIFETIME = '7d'; // the user stays logged in for 7 days
+// How long a login lasts: JWT_EXPIRES_IN in backend/.env ('7d' = 7 days, '1m' = 1 minute, handy
+// to show the automatic logout in a demo).
+const TOKEN_LIFETIME = process.env.JWT_EXPIRES_IN || '7d';
 const DEGREE_CREDITS = 180; // credits needed for the MedTech engineering degree
 
 // Creates the login token. It only contains the user id and role (never the password),

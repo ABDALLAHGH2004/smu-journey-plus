@@ -3,7 +3,7 @@
 // Students without an account go to /signup.
 
 import { useState } from 'react';
-import { Navigate, Link } from 'react-router-dom';
+import { Navigate, Link, useLocation } from 'react-router-dom';
 import { Form, Button, Alert, Spinner } from 'react-bootstrap';
 import { useAuth } from '../context/AuthContext';
 import AuthAside from '../components/AuthAside';
@@ -13,7 +13,8 @@ import { useNotifications } from '../context/NotificationContext';
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function LoginPage() {
-  const { user, login } = useAuth();
+  const { user, login, sessionExpired } = useAuth();
+  const location = useLocation();
   const { showToast } = useNotifications();
 
   const [email, setEmail] = useState('');
@@ -22,11 +23,12 @@ function LoginPage() {
   const [loginError, setLoginError] = useState(''); // wrong credentials message
   const [submitting, setSubmitting] = useState(false);
 
-  // Logged in? Go to the dashboard.
+  // Logged in? Go to the page the user asked for before the login (ProtectedRoute put it in
+  // location.state), or to the dashboard.
   // This also runs right after a successful login: login() sets the user,
-  // this page re-renders, and this redirect sends us to the dashboard.
+  // this page re-renders, and this redirect runs.
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={location.state?.from ?? '/'} replace />;
   }
 
   // Returns an object with one message per invalid field (empty object = valid).
@@ -72,6 +74,9 @@ function LoginPage() {
         <h1 className="login-card__title">Log in</h1>
         <p className="login-card__lead">Use your MedTech email and password.</p>
 
+        {sessionExpired && !loginError && (
+          <Alert variant="warning">Your session has expired. Please log in again.</Alert>
+        )}
         {loginError && <Alert variant="danger">{loginError}</Alert>}
 
         {/* noValidate: we do our own validation instead of the browser's */}

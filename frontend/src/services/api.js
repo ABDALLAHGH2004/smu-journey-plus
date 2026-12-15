@@ -12,6 +12,7 @@
 //   4. reads the JSON answer
 //   5. if the status is an error (400, 401, 409, 500...), throws an Error with the
 //      server's message, so pages can simply do  catch (error) { show(error.message) }
+//   6. if the token has expired (401), logs the user out: see "Expired session" below
 
 // ---------- The token: the ONLY thing the app keeps in localStorage ----------
 // (Every other piece of data lives in MongoDB and comes from the API.)
@@ -27,6 +28,15 @@ export function saveToken(token) {
 
 export function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
+}
+
+// ---------- Expired session ----------
+// What to do when the server says the token is no longer valid. AuthContext gives us this
+// function when the app starts (api.js can't import React's context by itself).
+let onSessionExpired = () => {};
+
+export function setSessionExpiredHandler(handler) {
+  onSessionExpired = handler;
 }
 
 // ---------- The request helpers ----------
@@ -69,6 +79,16 @@ async function send(method, path, body) {
     // Our API always answers JSON. If it doesn't (e.g. the proxy's own error page),
     // we keep an empty object instead of crashing.
     const data = await response.json().catch(() => ({}));
+
+    // 401 although we sent a token = the token is expired (or the account was deleted).
+    // Forget it and tell the app, which goes to /login with "Your session has expired".
+    // /auth/login is excluded: there, 401 means "wrong password", not an expired session.
+    // getToken() === token: several requests can fail together, only the first one acts.
+    if (response.status === 401 && token && path !== '/auth/login' && getToken() === token) {
+      clearToken();
+      onSessionExpired();
+    }
+
     const error = new Error(data.message || `Request failed (${response.status}).`);
     error.status = response.status; // e.g. 401 -> the caller knows the token is bad
     throw error;

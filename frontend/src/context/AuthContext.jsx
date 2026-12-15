@@ -1,6 +1,7 @@
 // AuthContext.jsx
 // Shares the logged-in user with the whole app.
 // Usage in any component:   const { user, login, signup, logout, hasRole } = useAuth();
+// sessionExpired: true when the token expired while the app was open (the Login page says so).
 // The user comes from the API (authService); only the login token is kept in localStorage.
 
 import { createContext, useContext, useState, useEffect, useCallback } from 'react';
@@ -13,6 +14,17 @@ export function AuthProvider({ children }) {
   // true while we check if a session was saved (on first load / refresh).
   // ProtectedRoute waits for this, otherwise it would redirect to /login too early.
   const [loading, setLoading] = useState(true);
+
+  const [sessionExpired, setSessionExpired] = useState(false);
+
+  // When ANY request answers "token expired" (401), services/api.js calls this function:
+  // no user any more -> ProtectedRoute shows /login, which explains why.
+  useEffect(() => {
+    authService.setSessionExpiredHandler(() => {
+      setUser(null);
+      setSessionExpired(true);
+    });
+  }, []);
 
   // On app start: if a token is saved, ask the API who it belongs to (GET /api/auth/me).
   // This is why a refresh keeps you logged in.
@@ -27,6 +39,7 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (email, password) => {
     const loggedUser = await authService.login(email, password);
     setUser(loggedUser);
+    setSessionExpired(false);
     return loggedUser;
   }, []);
 
@@ -35,6 +48,7 @@ export function AuthProvider({ children }) {
   const signup = useCallback(async (data) => {
     const newUser = await authService.signup(data);
     setUser(newUser);
+    setSessionExpired(false);
     return newUser;
   }, []);
 
@@ -46,7 +60,7 @@ export function AuthProvider({ children }) {
   // hasRole('admin') or hasRole('student', 'professor') -> true / false
   const hasRole = useCallback((...roles) => user !== null && roles.includes(user.role), [user]);
 
-  const value = { user, loading, login, signup, logout, hasRole };
+  const value = { user, loading, sessionExpired, login, signup, logout, hasRole };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

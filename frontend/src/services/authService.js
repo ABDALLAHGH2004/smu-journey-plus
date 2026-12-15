@@ -5,7 +5,10 @@
 // The server answers { token, user }. We keep ONLY the token in localStorage
 // (through api.js); the user always comes from the server.
 
-import { api, getToken, saveToken, clearToken } from './api';
+import { api, getToken, saveToken, clearToken, setSessionExpiredHandler } from './api';
+
+// AuthContext tells us here what to do when the token expires while the app is open.
+export { setSessionExpiredHandler };
 
 // data: { firstName, lastName, email, password, program, year }
 // Creates a student account and logs it in. Throws the server's message on error
@@ -37,11 +40,8 @@ export async function getCurrentUser() {
   try {
     const { user } = await api.get('/auth/me');
     return user;
-  } catch (error) {
-    // 401: the token is expired or invalid -> forget it and show the login page.
-    if (error.status === 401) {
-      clearToken();
-    }
+  } catch {
+    // 401 (expired token): api.js already forgot the token. Other errors: show the login page.
     return null;
   }
 }

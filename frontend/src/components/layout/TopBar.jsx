@@ -34,9 +34,11 @@ function TopBar() {
     if (n.link) navigate(n.link);
   };
 
-  // No navigate() needed: once the user is null, ProtectedRoute sends us to /login.
+  // Once the user is null, ProtectedRoute goes to /login and remembers this page. After a real
+  // "Log out" we don't want that (the next person may be someone else): start from a clean /login.
   const handleLogout = async () => {
     await logout();
+    navigate('/login', { replace: true });
   };
 
   return (
