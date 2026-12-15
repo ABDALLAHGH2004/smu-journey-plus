@@ -55,7 +55,10 @@ const BOOKING_RULES = {
 };
 
 // ======================= Files =======================
-const MAX_UPLOAD_SIZE = 1024 * 1024; // 1 MB for photos and absence proofs
+// Biggest photo (Lost & Found) or absence proof accepted. Change ONLY this number:
+// multer, the error messages and the forms all follow it.
+const MAX_UPLOAD_MB = 5;
+const MAX_UPLOAD_SIZE = MAX_UPLOAD_MB * 1024 * 1024; // the same limit in bytes (file sizes are in bytes)
 
 module.exports = {
   PASS_GRADE,
@@ -64,5 +67,6 @@ module.exports = {
   REQUEST_TRANSITIONS,
   OPEN_STATUSES,
   BOOKING_RULES,
+  MAX_UPLOAD_MB,
   MAX_UPLOAD_SIZE,
 };

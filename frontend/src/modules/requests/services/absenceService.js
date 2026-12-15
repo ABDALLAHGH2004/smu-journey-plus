@@ -1,6 +1,6 @@
 // absenceService.js  (Module 3 – Requests & Absences)
 // Absence justifications, through the API (backend/controllers/justificationController.js).
-// The student sends a proof (image or PDF, max 1 MB, saved in backend/uploads/); the admin
+// The student sends a proof (image or PDF, saved in backend/uploads/); the admin
 // approves it (the server removes one absence) or rejects it with a reason.
 //
 // Justification shape used by the pages:

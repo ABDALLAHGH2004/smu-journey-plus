@@ -3,6 +3,8 @@
 // so the browser always receives the same JSON shape:  { message: '...' }
 // (Express 5 sends errors thrown in async controllers here automatically.)
 
+const { MAX_UPLOAD_MB } = require('../config/rules');
+
 // Unknown /api route -> 404 instead of Express's default HTML page.
 function notFound(req, res) {
   res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` });
@@ -37,7 +39,9 @@ function errorHandler(err, req, res, next) {
   // 5. Upload errors from multer (middleware/upload.js)
   if (err.name === 'MulterError') {
     const message =
-      err.code === 'LIMIT_FILE_SIZE' ? 'The file is too big (max 1 MB).' : `Upload error: ${err.message}`;
+      err.code === 'LIMIT_FILE_SIZE'
+        ? `The file is too big (max ${MAX_UPLOAD_MB} MB).`
+        : `Upload error: ${err.message}`;
     return res.status(400).json({ message });
   }
 

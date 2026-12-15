@@ -26,9 +26,6 @@ export const PLACES = [
   'Main entrance',
 ];
 
-// Max photo size: 1 MB (the server refuses bigger files too, see backend/middleware/upload.js).
-export const MAX_PHOTO_SIZE = 1024 * 1024;
-
 // 'cards' -> 'Cards & IDs'
 export function getCategoryLabel(value) {
   const category = CATEGORIES.find((c) => c.value === value);

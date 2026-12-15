@@ -199,7 +199,7 @@ Errors always come back as `{ "message": "..." }`: 400 invalid data, 401 not log
 | Method | URL | Who | What it does | Model |
 | ------ | --- | --- | ------------ | ----- |
 | GET | `/api/lost-items` | logged in | list with filters `?type&category&place&search&mine` | LostItem |
-| POST | `/api/lost-items` | logged in | post an item (**multipart**, optional `photo`, image ≤ 1 MB) | LostItem |
+| POST | `/api/lost-items` | logged in | post an item (**multipart**, optional `photo`, image ≤ 5 MB) | LostItem |
 | PATCH | `/api/lost-items/:id` | owner | edit (multipart), only while open | LostItem |
 | PATCH | `/api/lost-items/:id/return` | owner | mark as returned (links a user by email and notifies them) | LostItem, Notification |
 | DELETE | `/api/lost-items/:id` | owner or admin | delete (admin delete notifies the poster) | LostItem |
@@ -235,7 +235,7 @@ Errors always come back as `{ "message": "..." }`: 400 invalid data, 401 not log
 | PATCH | `/api/requests/:id/cancel` | student (owner) | cancel, only while pending | DocumentRequest |
 | GET | `/api/requests` | admin | the queue `?status&type&search` | DocumentRequest |
 | PATCH | `/api/requests/:id/status` | admin | move to the next status (flow of `rules.js`), reason required to reject, notifies the student | DocumentRequest, Notification |
-| POST | `/api/justifications` | student | justify an absence (**multipart**, `proof` image or PDF ≤ 1 MB), notifies the admins | AbsenceJustification |
+| POST | `/api/justifications` | student | justify an absence (**multipart**, `proof` image or PDF ≤ 5 MB), notifies the admins | AbsenceJustification |
 | GET | `/api/justifications/mine` | student | my justifications | AbsenceJustification |
 | GET | `/api/justifications` | admin | all justifications | AbsenceJustification |
 | PATCH | `/api/justifications/:id/approve` | admin | approve → that enrollment's absences − 1, notifies | AbsenceJustification, Enrollment |
@@ -573,8 +573,8 @@ notification, and the **Requests** page shows the card as *Rejected* with the re
 ### d) A student posts a found item with a photo
 
 **1. React** — `frontend/src/modules/lostfound/pages/LostFoundPage.jsx` → button **Post an item** opens
-`components/ItemFormModal.jsx`. Picking a photo: the modal checks the type (image) and size (≤ 1 MB,
-`MAX_PHOTO_SIZE` in `modules/lostfound/constants.js`; the server checks it again), keeps the `File` in the state `photoFile`, and shows a preview with
+`components/ItemFormModal.jsx`. Picking a photo: the modal checks the type (image) and size (≤ 5 MB,
+`MAX_UPLOAD_SIZE`, received from the server's `config/rules.js`; the server checks it again), keeps the `File` in the state `photoFile`, and shows a preview with
 `FileReader.readAsDataURL`. `handleSubmit` calls `onSave({ type, title, description, category, place,
 date, finder, photoFile })` = the page's `handleSave`, which calls `createItem(data)`.
 
@@ -614,11 +614,11 @@ router.post('/', uploadPhoto.single('photo'), c.createItem);
 ```
 
 **4. Middleware** — `auth.js` (logged in, any role), then **multer**
-(`backend/middleware/upload.js`, `uploadPhoto`): accepts only `image/*` and at most 1 MB
+(`backend/middleware/upload.js`, `uploadPhoto`): accepts only `image/*` and at most 5 MB
 (`MAX_UPLOAD_SIZE` in `config/rules.js`), saves the file in `backend/uploads/` under a **new random name**
 (`1795827788200-4e0c5055.png` — the user's file name is never trusted), puts its info in `req.file` and the
-text fields in `req.body`. A text file is refused with `400 "Please choose an image file."`; a 2 MB photo
-with `400 "The file is too big (max 1 MB)."`.
+text fields in `req.body`. A text file is refused with `400 "Please choose an image file."`; a 6 MB photo
+with `400 "The file is too big (max 5 MB)."`.
 
 **5. Controller** — `createItem` in `backend/controllers/lostItemController.js`:
 1. `checkFields()` — the date can't be in the future.
@@ -679,7 +679,7 @@ is served by `express.static` in `server.js` through the Vite proxy.
 | A student calling an admin URL directly | **Role checks on the server**: `requireRole('admin')` → 403. Hiding buttons in React (`ProtectedRoute`, `navigation.js`) is only for comfort; the server is the real guard. Ownership (only the poster edits an item, only the owner cancels a reservation, only the course's professor grades) is checked in the controllers. | `middleware/requireRole.js`, controllers |
 | Making yourself admin at signup | The server writes `role: 'student'` itself, whatever the body says. Staff accounts come only from the seed; only an admin can change a role. | `authController.signup`, `userController` |
 | Bad data | Every field is checked twice: in the React form (friendly) and on the server (controller + Mongoose schema: `required`, `enum`, `min`/`max`, email `match`). Unique indexes stop duplicates and double bookings even with two clicks at the same instant. | models, controllers |
-| Dangerous uploads | **multer**: one file per request, **max 1 MB**, only images (photos) or images/PDF (proofs), saved under a random name (never the user's name, so no `../` tricks), in `backend/uploads/` which is not committed. A refused post deletes its file. | `middleware/upload.js`, `config/rules.js` |
+| Dangerous uploads | **multer**: one file per request, **max 5 MB**, only images (photos) or images/PDF (proofs), saved under a random name (never the user's name, so no `../` tricks), in `backend/uploads/` which is not committed. A refused post deletes its file. | `middleware/upload.js`, `config/rules.js` |
 | Leaking server errors | `errorHandler.js` always answers `{ message }` with the right status; unexpected errors are logged on the server and the browser only gets "Something went wrong on the server." | `middleware/errorHandler.js` |
 | Secrets in git | `MONGO_URI`, `JWT_SECRET` and `PORT` live in `backend/.env` (git-ignored); `.env.example` shows the format. The server refuses to start without `JWT_SECRET`. | `backend/.env.example`, `server.js` |
 

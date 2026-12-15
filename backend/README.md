@@ -142,7 +142,7 @@ Errors are always `{ "message": "..." }` with the right status (400 invalid, 401
 | Method | URL                           | Who              | Body / query | Notes |
 | ------ | ----------------------------- | ---------------- | ------------ | ----- |
 | GET    | `/api/lost-items`             | logged in        | `?type=lost\|found&category&place&search&mine=true` | open first, newest first |
-| POST   | `/api/lost-items`             | logged in        | **multipart**: `type, title, description, category, place, date, finder, photo` | photo: images only, max 1 MB, saved in `uploads/`. FOUND post: `finder` empty = the poster found it |
+| POST   | `/api/lost-items`             | logged in        | **multipart**: `type, title, description, category, place, date, finder, photo` | photo: images only, max 5 MB, saved in `uploads/`. FOUND post: `finder` empty = the poster found it |
 | PATCH  | `/api/lost-items/:id`         | poster           | multipart (same fields) + `removePhoto=true` | only while open; old photo file deleted |
 | PATCH  | `/api/lost-items/:id/return`  | poster           | LOST: `{ finder }` · FOUND: `{ returnedTo }` (a name or a @medtech.tn email) | a known email links the user and notifies them |
 | DELETE | `/api/lost-items/:id`         | poster or admin  | — | admin delete notifies the poster |
@@ -201,7 +201,7 @@ Rules (checked on the server, `utils/time.js`): book or cancel **≥ 2 hours** b
 
 | Method | URL           | Notes |
 | ------ | ------------- | ----- |
-| GET    | `/api/config` | the rules of `config/rules.js`: `passGrade`, `fullCreditGrade`, `gradeScale`, `requestTransitions`, `openStatuses`, `bookingRules`, `maxUploadSize`. The React app loads it before showing anything |
+| GET    | `/api/config` | the rules of `config/rules.js`: `passGrade`, `fullCreditGrade`, `gradeScale`, `requestTransitions`, `openStatuses`, `bookingRules`, `maxUploadMb`, `maxUploadSize`. The React app loads it before showing anything |
 
 ### Document requests (Module 3)
 
@@ -220,7 +220,7 @@ Flow (`REQUEST_TRANSITIONS`): pending → in_progress → ready → collected ·
 
 | Method | URL                                  | Who | Body | Notes |
 | ------ | ------------------------------------ | --- | ---- | ----- |
-| POST   | `/api/justifications`                | student | **multipart**: `courseId, date, reason, details, proof` | proof: image or PDF, max 1 MB; date not in the future; needs ≥ 1 absence in that course; 409 duplicate (same course + date); notifies the admins |
+| POST   | `/api/justifications`                | student | **multipart**: `courseId, date, reason, details, proof` | proof: image or PDF, max 5 MB; date not in the future; needs ≥ 1 absence in that course; 409 duplicate (same course + date); notifies the admins |
 | GET    | `/api/justifications/mine`           | student | — | |
 | GET    | `/api/justifications`                | admin | — | with student and course |
 | PATCH  | `/api/justifications/:id/approve`    | admin | — | that enrollment's absences − 1 (never below 0); notifies the student |

@@ -1,7 +1,7 @@
 // controllers/configController.js
 // GET /api/config  (public: the app loads it before the login page)
 // Sends the rules of config/rules.js to the browser, so the pages use the SAME numbers
-// as the server: grading rule, letter scale, request status flow, booking rules.
+// as the server: grading rule, letter scale, request status flow, booking rules, upload limit.
 
 const rules = require('../config/rules');
 
@@ -13,6 +13,7 @@ function getConfig(req, res) {
     requestTransitions: rules.REQUEST_TRANSITIONS,
     openStatuses: rules.OPEN_STATUSES,
     bookingRules: rules.BOOKING_RULES,
+    maxUploadMb: rules.MAX_UPLOAD_MB,
     maxUploadSize: rules.MAX_UPLOAD_SIZE,
   });
 }

@@ -11,7 +11,8 @@
 
 import { useState, useRef } from 'react';
 import { Modal, Form, Button, Alert, Spinner, Row, Col } from 'react-bootstrap';
-import { CATEGORIES, PLACES, MAX_PHOTO_SIZE, todayString } from '../constants';
+import { CATEGORIES, PLACES, todayString } from '../constants';
+import { MAX_UPLOAD_MB, MAX_UPLOAD_SIZE } from '../../../services/config';
 
 function ItemFormModal({ item, onSave, onClose }) {
   const isEdit = item !== null;
@@ -43,7 +44,7 @@ function ItemFormModal({ item, onSave, onClose }) {
   };
 
   // Photo: check it, keep the File for the upload, and read it to show a preview.
-  // (The server checks the type and the 1 MB limit again: the browser can be bypassed.)
+  // (The server checks the type and the size limit again: the browser can be bypassed.)
   const handlePhotoChange = (event) => {
     const file = event.target.files[0];
     if (!file) return;
@@ -53,8 +54,8 @@ function ItemFormModal({ item, onSave, onClose }) {
       event.target.value = '';
       return;
     }
-    if (file.size > MAX_PHOTO_SIZE) {
-      setErrors((current) => ({ ...current, photo: 'The photo is too big (max 1 MB).' }));
+    if (file.size > MAX_UPLOAD_SIZE) {
+      setErrors((current) => ({ ...current, photo: `The photo is too big (max ${MAX_UPLOAD_MB} MB).` }));
       event.target.value = ''; // clear the input so the same file can be picked again later
       return;
     }
@@ -261,7 +262,7 @@ function ItemFormModal({ item, onSave, onClose }) {
           </Row>
 
           <Form.Group controlId="itemPhoto">
-            <Form.Label>Photo (optional, max 1 MB)</Form.Label>
+            <Form.Label>Photo (optional, max {MAX_UPLOAD_MB} MB)</Form.Label>
             <Form.Control
               type="file"
               accept="image/*"

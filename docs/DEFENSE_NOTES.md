@@ -48,7 +48,7 @@ moderation table of all posts.
 
 **Photos:** `ItemFormModal` keeps the `File` in state and shows a preview with `FileReader`;
 `lostFoundService.toFormData()` sends it as `multipart/form-data`; on the server `uploadPhoto.single('photo')`
-(multer) accepts images ≤ 1 MB, saves them under a random name in `backend/uploads/`, and the document stores
+(multer) accepts images ≤ 5 MB, saves them under a random name in `backend/uploads/`, and the document stores
 only `photoUrl`. A refused post or a deleted item also deletes the file (`utils/files.js`).
 
 | React concept | Where |
@@ -118,7 +118,7 @@ and notifies the student. The front end shows only the allowed next actions (`ge
 **server** re-checks the flow.
 
 **Absences.** A professor records absences (Module 4 page). The student sees, per course, absences / max with
-a warning level, and can **justify** one with a proof (image or PDF ≤ 1 MB, `uploadProof`). The admin approves
+a warning level, and can **justify** one with a proof (image or PDF ≤ 5 MB, `uploadProof`). The admin approves
 (→ that enrollment's `absences − 1`) or rejects with a reason; the student is notified.
 
 | React concept | Where |
@@ -228,7 +228,7 @@ JSON from end to end (React ↔ Express ↔ MongoDB documents), nested data with
 references and unique indexes. It's the MERN stack we studied.
 
 **10. Where is the uploaded photo stored?**
-The **file** is on the server disk, `backend/uploads/<timestamp>-<random>.jpg` (multer, images only, ≤ 1 MB).
+The **file** is on the server disk, `backend/uploads/<timestamp>-<random>.jpg` (multer, images only, ≤ 5 MB).
 MongoDB stores only its URL in `lostitems.photoUrl`. Express serves it with `express.static` at `/uploads/...`.
 
 **11. Why does the API run on port 5001?**

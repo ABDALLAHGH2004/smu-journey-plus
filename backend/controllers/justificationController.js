@@ -1,6 +1,6 @@
 // controllers/justificationController.js  (Module 3 – Absences)
 // The student sends a proof for an absence; the admin approves (absences - 1) or rejects it.
-// The proof file arrives through middleware/upload.js (uploadProof: image or PDF, max 1 MB).
+// The proof file arrives through middleware/upload.js (uploadProof: image or PDF, max size in config/rules.js).
 
 const AbsenceJustification = require('../models/AbsenceJustification');
 const Enrollment = require('../models/Enrollment');

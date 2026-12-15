@@ -12,7 +12,7 @@ const absenceJustificationSchema = new mongoose.Schema(
     date: { type: String, required: true }, // day of the absence, 'YYYY-MM-DD'
     reason: { type: String, enum: ['medical', 'family', 'university', 'other'], required: true },
     details: { type: String, trim: true, maxlength: 500, default: '' }, // optional explanation
-    proofUrl: { type: String, required: true }, // '/uploads/....pdf' (image or PDF, max 1 MB)
+    proofUrl: { type: String, required: true }, // '/uploads/....pdf' (image or PDF)
     proofName: { type: String, default: '' }, // original file name, shown to the admin
     status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
     rejectReason: { type: String, trim: true, default: '' },

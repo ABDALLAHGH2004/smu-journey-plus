@@ -22,7 +22,8 @@ export let OPEN_STATUSES; //       ['pending', 'in_progress', 'ready']
 export let BOOKING_RULES; // { MIN_HOURS_BEFORE: 2, MAX_UPCOMING_PER_PROFESSOR: 2, DAYS_AHEAD: 14 }
 
 // ---------- Files ----------
-export let MAX_UPLOAD_SIZE; // 1 MB
+export let MAX_UPLOAD_MB; //   max size of a photo or proof in MB (shown in the messages)
+export let MAX_UPLOAD_SIZE; // the same limit in bytes (compared with file.size)
 
 // Puts the server's answer into the variables above.
 // Also used by checkCalculator.js (the node test), which reads backend/config/rules.js directly.
@@ -33,6 +34,7 @@ export function setConfig(config) {
   REQUEST_TRANSITIONS = config.requestTransitions;
   OPEN_STATUSES = config.openStatuses;
   BOOKING_RULES = config.bookingRules;
+  MAX_UPLOAD_MB = config.maxUploadMb;
   MAX_UPLOAD_SIZE = config.maxUploadSize;
 }
 

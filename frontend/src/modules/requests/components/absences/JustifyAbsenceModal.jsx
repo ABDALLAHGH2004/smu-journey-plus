@@ -11,7 +11,7 @@ import { useState, useRef } from 'react';
 import { Modal, Form, Button, Alert, Spinner, Row, Col } from 'react-bootstrap';
 import { FileEarmarkPdf } from 'react-bootstrap-icons';
 import { ABSENCE_REASONS, todayString } from '../../constants';
-import { MAX_UPLOAD_SIZE } from '../../../../services/config';
+import { MAX_UPLOAD_MB, MAX_UPLOAD_SIZE } from '../../../../services/config';
 
 function JustifyAbsenceModal({ courses, initialCourseId, onSave, onClose }) {
   const [form, setForm] = useState({
@@ -44,7 +44,7 @@ function JustifyAbsenceModal({ courses, initialCourseId, onSave, onClose }) {
       return;
     }
     if (file.size > MAX_UPLOAD_SIZE) {
-      setErrors((current) => ({ ...current, proof: 'The file is too big (max 1 MB).' }));
+      setErrors((current) => ({ ...current, proof: `The file is too big (max ${MAX_UPLOAD_MB} MB).` }));
       event.target.value = ''; // clear the input so the same file can be picked again later
       return;
     }
@@ -167,7 +167,7 @@ function JustifyAbsenceModal({ courses, initialCourseId, onSave, onClose }) {
           </Form.Group>
 
           <Form.Group controlId="justifyProof">
-            <Form.Label>Proof * (image or PDF, max 1 MB)</Form.Label>
+            <Form.Label>Proof * (image or PDF, max {MAX_UPLOAD_MB} MB)</Form.Label>
             <Form.Control
               type="file"
               accept="image/*,application/pdf"

@@ -12,7 +12,7 @@ router.use(auth);
 const student = requireRole('student');
 const admin = requireRole('admin');
 
-router.post('/', student, uploadProof.single('proof'), c.createJustification); // image or PDF, max 1 MB
+router.post('/', student, uploadProof.single('proof'), c.createJustification); // image or PDF
 router.get('/mine', student, c.myJustifications);
 router.get('/', admin, c.listJustifications);
 router.patch('/:id/approve', admin, c.approve); //  absences - 1

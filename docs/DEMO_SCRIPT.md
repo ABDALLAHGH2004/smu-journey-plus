@@ -40,7 +40,7 @@ database **`smu_journey_plus`**. Show the audience the collections: only `users`
 
 (Logging in creates no document; the database stays "seed only".)
 
-**4. Put a small photo (< 1 MB) on the Desktop**, e.g. `wallet.jpg`.
+**4. Put a small photo (< 5 MB) on the Desktop**, e.g. `wallet.jpg`.
 
 **5. Screen layout:** browser on the left two thirds, Compass on the right third. Zoom the browser to 110 %.
 
@@ -83,7 +83,7 @@ the password itself"*), `createdAt`. Then open `enrollments` → Refresh: **6 do
 6. Click **Post item** → toast "Item posted!", the card appears with the photo.
 
 **Say:** "Because there is a file, the service sends a FormData form, not JSON. On the server, multer accepts
-only images up to 1 MB and saves the file under a random name in `backend/uploads`."
+only images up to 5 MB and saves the file under a random name in `backend/uploads`."
 
 **Compass:** `lostitems` → Refresh → the new document: `type: 'found'`,
 `photoUrl: '/uploads/17…-….jpg'`, `postedBy: ObjectId(…)` (= Yasmine). *"MongoDB stores the URL of the
@@ -208,4 +208,4 @@ really teaches CS324 before saving."*
 | The 10:00 slot is "Past" or missing | choose any **Free** hour / slot on another day — the story is the same |
 | The bell has no dot yet | refresh the page (it polls every 30 s) |
 | Compass doesn't show the new document | click **Refresh** (↻); check the database is `smu_journey_plus` |
-| Photo refused | it is bigger than 1 MB or not an image — use a smaller JPG (this refusal is itself a good demo of `upload.js`) |
+| Photo refused | it is bigger than 5 MB or not an image — use a smaller JPG (this refusal is itself a good demo of `upload.js`) |
