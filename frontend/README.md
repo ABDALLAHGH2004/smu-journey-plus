@@ -36,8 +36,8 @@ npm run lint          # check the code
 
 | Role | Email | Password |
 |------|-------|----------|
-| Admin | admin@medtech.tn | `Admin@2026` |
-| Professor | sami.benali@medtech.tn, leila.mansour@medtech.tn, karim.haddad@medtech.tn | `Prof@2026` |
+| Admin | admin@medtech.tn | `SEED_ADMIN_PASSWORD` in `backend/.env` |
+| Professor | sami.benali@medtech.tn, leila.mansour@medtech.tn, karim.haddad@medtech.tn | `SEED_PROFESSOR_PASSWORD` in `backend/.env` |
 | Student | create your own account on **/signup** (a `@medtech.tn` email) | your choice |
 
 A new student is enrolled in the 6 courses of the semester with no grades and 0 absences.
@@ -50,14 +50,16 @@ Professors enter grades and absences on **My courses**.
 ```
 src/
   main.jsx                 # entry: loads CSS, loads the rules (GET /api/config), wraps App with Router + contexts
-  App.jsx                  # routes only
-  config/navigation.js     # list of pages: path, sidebar label, icon, allowed roles
+  App.jsx                  # routes only; the code of each page is loaded on demand (React.lazy)
+  config/navigation.js     # list of pages: path, sidebar label, icon, allowed roles (programs.js: the degree programs)
+  hooks/                   # useLoad (loading / error / data), useUrlFilters (filters and page in the address)
+  utils/dates.js           # every date helper
   styles/global.css        # colors (CSS variables) + all global styles
   context/
-    AuthContext.jsx        # useAuth(): user, login(), logout(), hasRole()
+    AuthContext.jsx        # useAuth(): user, login(), logout(), updateProfile(), hasRole()
     NotificationContext.jsx# useNotifications(): showToast(), notifications (read from the API every 30 s), unreadCount
   services/                # the ONLY place that talks to the API
-    api.js                 # fetch helper: adds the token, parses JSON, throws the server's message (+ the token in localStorage)
+    api.js                 # fetch helper: adds the token, parses JSON, throws the server's message, logs out on an expired token
     config.js              # the rules from GET /api/config (pass 45 / full credit 50, request flow, booking rules)
     authService.js  userService.js  notificationService.js  dashboardService.js  agendaService.js
     courseService.js       # courses, grades, absences (shared by modules 3 and 4, and "My courses")
@@ -65,7 +67,8 @@ src/
     layout/                # AppLayout, Sidebar, TopBar
     ProtectedRoute.jsx     # login + role check
     PageHeader.jsx  StatCard.jsx  EmptyState.jsx  ConfirmModal.jsx  StatusBadge.jsx  LoadingSpinner.jsx
-  pages/                   # LoginPage, SignupPage, DashboardPage (+ dashboard/), SchedulePage, NotFoundPage
+    ErrorState.jsx  ActionButton.jsx  PageNav.jsx  SearchField.jsx  ErrorBoundary.jsx ...
+  pages/                   # LoginPage, SignupPage, DashboardPage (+ dashboard/), SchedulePage, ProfilePage, NotFoundPage
   modules/                 # one folder per team member
     lostfound/  { pages/, components/, services/ }
     bookings/   { pages/, components/, services/ }
@@ -85,10 +88,11 @@ created **by the server** too.
 
 ```jsx
 // Example in a page
-const [items, setItems] = useState([]);
-useEffect(() => {
-  getItems().then(setItems);   // GET /api/lost-items
-}, []);
+const { id } = useParams();                            // /lost-found/:id
+const load = useCallback(() => getItem(id), [id]);     // GET /api/lost-items/:id
+const { data: item, error, reload } = useLoad(load);
+if (error) return <ErrorState error={error} onRetry={reload} />;   // "Try again"
+if (!item) return <LoadingSpinner />;
 ```
 
 ### Using the shared pieces
@@ -105,7 +109,9 @@ showToast('Booking saved!', 'success');            // success | danger | warning
 <StatusBadge status="approved" />                    // a colored dot + the word
 <EmptyState title="No bookings yet" />
 <FilterField label="Category" htmlFor="my-id">...</FilterField>  // a filter with a visible label
-<ConfirmModal show={show} onConfirm={...} onClose={...} />
+<ConfirmModal show={show} onConfirm={...} onClose={...} />   // stays open with a spinner until the server answers
+<ActionButton onClick={asyncFunction}>Done</ActionButton>     // spinner while working, toast if it fails
+<PageNav result={result} onPage={...} />                      // previous / next, hidden if one page
 ```
 
 Colors: always use the CSS variables from `global.css` (`var(--color-accent)`, `var(--color-surface)`…), never hard-coded colors.
@@ -130,7 +136,7 @@ Calm and institutional, like a university's printed timetable or transcript (all
 ### Adding a page to your module
 
 1. Create the page in `src/modules/<your-module>/pages/`.
-2. Add a `<Route>` in `App.jsx` (in the `PROTECTED_PAGES` list).
+2. Add it in `App.jsx`: `const MyPage = lazy(() => import('...'))`, then a line in the `PROTECTED_PAGES` list.
 3. Add the link (path, label, icon, roles) in `src/config/navigation.js`.
 
 Steps 2 and 3 edit shared files, so tell the team first.

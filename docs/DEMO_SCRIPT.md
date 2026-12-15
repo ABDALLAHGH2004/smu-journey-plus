@@ -21,10 +21,13 @@ The exact click paths below were run end to end on a fresh database before the d
 
 ```bash
 mongosh smu_journey_plus --eval 'db.dropDatabase()'     # delete everything
-find backend/uploads -type f ! -name .gitkeep -delete    # delete old uploaded photos
+find backend/uploads backend/proofs -type f ! -name .gitkeep -delete   # old photos and proofs
 npm run seed                                             # staff, rooms, courses, curriculum
 npm run dev                                              # API :5001 + React :5173
 ```
+
+The seed prints the staff emails. Their passwords are the ones written in **`backend/.env`**
+(`SEED_ADMIN_PASSWORD`, `SEED_PROFESSOR_PASSWORD`): have them ready.
 
 **2. Open MongoDB Compass** → *New connection* → `mongodb://127.0.0.1:27017` → *Connect* → open
 database **`smu_journey_plus`**. Show the audience the collections: only `users` (4), `rooms` (6),
@@ -35,8 +38,8 @@ database **`smu_journey_plus`**. Show the audience the collections: only `users`
 | Window | Who | URL | Logged in? |
 | ------ | --- | --- | ---------- |
 | A — Chrome, normal window | the new **student** | http://localhost:5173/signup | not yet (signed up live) |
-| B — Chrome, **incognito** window | **admin** `admin@medtech.tn` / `Admin@2026` | http://localhost:5173 | log in now |
-| C — Safari (or another Chrome profile) | **professor** `sami.benali@medtech.tn` / `Prof@2026` | http://localhost:5173 | log in now |
+| B — Chrome, **incognito** window | **admin** `admin@medtech.tn` / *`SEED_ADMIN_PASSWORD`* | http://localhost:5173 | log in now |
+| C — Safari (or another Chrome profile) | **professor** `sami.benali@medtech.tn` / *`SEED_PROFESSOR_PASSWORD`* | http://localhost:5173 | log in now |
 
 (Logging in creates no document; the database stays "seed only".)
 
@@ -81,6 +84,8 @@ the password itself"*), `createdAt`. Then open `enrollments` → Refresh: **6 do
 4. *Category* **Other** · *Place* **Library** · *Date* today (default).
 5. *Photo* → choose `wallet.jpg` from the Desktop (the preview appears).
 6. Click **Post item** → toast "Item posted!", the card appears with the photo.
+7. Click the card: the item has its own page, `/lost-found/<id>`. *"The id in the address is a dynamic route:
+   this link can be refreshed or shared."*
 
 **Say:** "Because there is a file, the service sends a FormData form, not JSON. On the server, multer accepts
 only images up to 5 MB and saves the file under a random name in `backend/uploads`."
@@ -119,8 +124,8 @@ follows that link when the API answers."*
 2. **Compass:** `availabilities` → Refresh → `professor: ObjectId(…)`, `dayOfWeek: 1`, `start: '10:00'`,
    `end: '12:00'`, `slotMinutes: 15`. *"We store only the weekly hours. The 15-minute slots are calculated
    by the server, they are never stored."*
-3. Window **A** (student): sidebar **Office hours** → tab **Book** → click **Dr. Sami Ben Ali** → click a
-   slot on Monday (e.g. **10:00**) → *Course* pick a course → **Book** → toast "Booked: Mon … at 10:00."
+3. Window **A** (student): sidebar **Office hours** → tab **Book** → click **Dr. Sami Ben Ali** (their page
+   opens) → click a slot on Monday (e.g. **10:00**) → *Course* pick a course → **Book** → toast "Booked: Mon … at 10:00."
 4. **Compass:** `officehourbookings` → Refresh → `student`, `professor`, `date`, `start: '10:00'`,
    `end: '10:15'`, `status: 'booked'`. Also `notifications` → the professor got "New booking".
 
@@ -145,18 +150,18 @@ follows that link when the API answers."*
    `Your tuition payment for this semester is not registered yet.` → **Reject**.
 3. Toast 'Request moved to "Rejected". The student was notified.'
 
-**Say:** "`PATCH /api/requests/:id/status`. Two server middlewares run first: `auth` checks the token,
-`requireRole('admin')` checks the role. If a student sent this same request, the server would answer 403,
-even if they built the button themselves. Then the controller checks the status flow from `rules.js`:
-pending can become in progress, rejected or cancelled. A rejection without a reason is refused."
+**Say:** "`PATCH /api/requests/:id` with the new status in the body. Two server middlewares run first: `auth`
+checks the token, `validate` checks the fields. Then the controller checks who is asking: if a student sent this
+same request, the server would answer 403, even if they built the button themselves. Last, it checks the status
+flow from `rules.js`: pending can become in progress, rejected or cancelled. A rejection without a reason is refused."
 
 **Compass (45 s):** `documentrequests` → Refresh → the **same** `_id`, now `status: 'rejected'`,
 `rejectReason: '…tuition…'`, and `history` has **two** lines; the second `by` is the admin's ObjectId.
 *"This is an update, not a new document."* `notifications` → Refresh → "Request rejected" for Yasmine.
 
 **The student sees it** — window **A**: the bell has a red dot (the app asks the server every 30 s;
-refresh the page to see it at once) → click the bell → "Request rejected". The **Requests** page shows
-the card **Rejected** with the reason.
+refresh the page to see it at once) → click the bell → click "Request rejected": it opens
+this exact request (`/requests/<id>`), **Rejected**, with the reason and the status history.
 
 ---
 
@@ -176,7 +181,7 @@ really teaches CS324 before saving."*
 
 **The admin plans the exam (45 s)** — window **B** (admin):
 
-1. Sidebar **Exams** → form: *Course* **CS324** · *Type* **Final** · *Date* in two weeks ·
+1. Sidebar **Exams** → **New exam**: *Course* **CS324** · *Type* **Final** · *Date* in two weeks ·
    *Start* `09:00` · *End* `11:00` · *Room* **Amphitheater A** → **Create exam**.
 2. On the new exam click **Auto-assign seats** → toast "1 seat(s) assigned for CS324. The students were notified."
 
@@ -198,10 +203,25 @@ really teaches CS324 before saving."*
 
 ---
 
+## If the jury asks for more (30 seconds each)
+
+| They ask for | Show |
+| ------------ | ---- |
+| Protected routes | window **A** (student): type `/admin` in the address → back to the dashboard with a message |
+| A token that expires | before the demo, put `JWT_EXPIRES_IN=1m` in `backend/.env` and restart: after one minute, the next click goes to `/login` with "Your session has expired" (put `7d` back afterwards) |
+| Private files | **Absences** → **View proof** works for the student and the admin; the same address without a token answers 401 |
+| Full create / edit / delete | window **B** (admin): **Room booking** → **Manage rooms**. Deleting Lab 1 is refused: it has a reservation |
+| Server validation | in a terminal: `curl -X POST localhost:5001/api/auth/login` → 400 with a message, not a crash |
+| Indexes | Compass → `lostitems` → tab **Indexes**: the text index on title and description |
+
+---
+
 ## Plan B (if something goes wrong)
 
 | Problem | Fix |
 | ------- | --- |
+| `SEED_ADMIN_PASSWORD … is missing` when seeding | copy the new lines of `backend/.env.example` into `backend/.env` |
+| A page shows "Try again" | the API was restarting: click the button |
 | "Cannot reach the server" toast | the API stopped: look at the `[api]` lines of `npm run dev`, restart it |
 | `MongoDB connection failed` | `brew services start mongodb-community`, then restart `npm run dev` |
 | "An account with this email already exists." | the reset was skipped: sign up `yasmine.trabelsi2@medtech.tn` and continue |
