@@ -1,7 +1,7 @@
 // dashboardHelpers.js
 // Small pure functions used by the 3 dashboards (no data, no React).
 
-import { getSemesterOf } from '../../modules/progress/utils/dates';
+import { getSemesterOf } from '../../utils/dates';
 
 // "Good morning" before 12:00, "Good afternoon" before 18:00, then "Good evening".
 export function greeting(date = new Date()) {

@@ -35,27 +35,3 @@ export function getDocLabel(request) {
   if (request.type === 'other') return `Other: ${request.otherText}`;
   return labelOf(DOC_TYPES, request.type);
 }
-
-// '2026-11-19' -> '19 Nov 2026'
-export function formatDate(date) {
-  return new Date(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-// '2026-11-19T10:30:00Z' -> '19 Nov 2026, 11:30' (used in the status timeline)
-export function formatDateTime(date) {
-  return new Date(date).toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-// Today as 'YYYY-MM-DD' (the format of <input type="date">), in local time.
-export function todayString() {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
-}

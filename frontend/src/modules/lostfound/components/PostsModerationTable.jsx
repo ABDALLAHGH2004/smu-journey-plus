@@ -9,7 +9,7 @@ import { Table, Button } from 'react-bootstrap';
 import { Trash } from 'react-bootstrap-icons';
 import StatusBadge from '../../../components/StatusBadge';
 import { fullName } from '../../../services/userService';
-import { formatDate } from '../constants';
+import { formatDate } from '../../../utils/dates';
 
 function PostsModerationTable({ items, onDelete }) {
   return (

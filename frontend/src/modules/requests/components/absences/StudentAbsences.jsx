@@ -5,15 +5,21 @@
 
 import { useState, useCallback } from 'react';
 import { Row, Col, Button } from 'react-bootstrap';
-import { PlusLg, FileEarmarkCheck } from 'react-bootstrap-icons';
+import { PlusLg, FileEarmarkCheck, PencilSquare, Trash } from 'react-bootstrap-icons';
 import { useNotifications } from '../../../../context/NotificationContext';
 import { useLoad } from '../../../../hooks/useLoad';
 import LoadingSpinner from '../../../../components/LoadingSpinner';
 import EmptyState from '../../../../components/EmptyState';
 import ErrorState from '../../../../components/ErrorState';
 import PageNav from '../../../../components/PageNav';
+import ConfirmModal from '../../../../components/ConfirmModal';
 import { getMyCourses } from '../../../../services/courseService';
-import { getMyJustifications, submitJustification } from '../../services/absenceService';
+import {
+  getMyJustifications,
+  submitJustification,
+  updateJustification,
+  deleteJustification,
+} from '../../services/absenceService';
 import CourseAbsenceCard from './CourseAbsenceCard';
 import JustificationCard from './JustificationCard';
 import ProofButton from './ProofButton';
@@ -32,21 +38,40 @@ function StudentAbsences() {
 
   // null = form closed, '' = open with no course chosen, an id = open for that course
   const [formCourseId, setFormCourseId] = useState(null);
+  const [toEdit, setToEdit] = useState(null); // justification open in the form
+  const [toDelete, setToDelete] = useState(null); // justification waiting for "Are you sure?"
 
-  // Called by JustifyAbsenceModal. If the server refuses, the form shows its message.
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!data) return <LoadingSpinner />;
+  const { courses, justifications } = data;
+
+  // Both are called by JustifyAbsenceModal. If the server refuses, the form shows its message.
   // The form works with my course cards (enrollment ids); the server wants the course id.
-  // The server also notifies the admins.
-  const handleSave = async (data) => {
-    const course = data.courses.find((c) => c.id === data.courseId);
-    await submitJustification({ ...data, courseId: course.courseId, proofFile: data.proof.file });
+  const toApi = (form) => ({
+    ...form,
+    courseId: courses.find((c) => c.id === form.courseId).courseId,
+    proofFile: form.proof ? form.proof.file : null,
+  });
+
+  const handleSave = async (form) => {
+    await submitJustification(toApi(form)); // the server also notifies the admins
     showToast('Justification sent! An administrator will review it.', 'success');
     setFormCourseId(null);
     reload();
   };
 
-  if (error) return <ErrorState error={error} onRetry={reload} />;
-  if (!data) return <LoadingSpinner />;
-  const { courses, justifications } = data;
+  const handleEdit = async (form) => {
+    await updateJustification(toEdit.id, toApi(form));
+    showToast('Justification updated.', 'success');
+    setToEdit(null);
+    reload();
+  };
+
+  const handleDelete = async () => {
+    await deleteJustification(toDelete.id);
+    showToast('Justification deleted.', 'success');
+    reload();
+  };
 
   return (
     <>
@@ -77,6 +102,17 @@ function StudentAbsences() {
         {justifications.items.map((j) => (
           <JustificationCard key={j.id} justification={j}>
             <ProofButton justificationId={j.id}>View proof</ProofButton>
+            {j.status === 'pending' && (
+              <Button variant="outline-primary" size="sm" onClick={() => setToEdit(j)}>
+                <PencilSquare /> Edit
+              </Button>
+            )}
+            {/* An approved one stays: it is the trace of the absence that was removed */}
+            {j.status === 'rejected' && (
+              <Button variant="outline-danger" size="sm" onClick={() => setToDelete(j)}>
+                <Trash /> Delete
+              </Button>
+            )}
           </JustificationCard>
         ))}
         <PageNav result={justifications} onChange={setPage} label="justifications" />
@@ -90,6 +126,24 @@ function StudentAbsences() {
           onClose={() => setFormCourseId(null)}
         />
       )}
+      {toEdit && (
+        <JustifyAbsenceModal
+          courses={courses}
+          initialCourseId={courses.find((c) => c.courseId === toEdit.courseId)?.id || ''}
+          justification={toEdit}
+          onSave={handleEdit}
+          onClose={() => setToEdit(null)}
+        />
+      )}
+      <ConfirmModal
+        show={toDelete !== null}
+        title="Delete justification"
+        message={toDelete && `Delete the rejected justification for ${toDelete.course.code}? Its proof is deleted too.`}
+        confirmText="Delete"
+        variant="danger"
+        onConfirm={handleDelete}
+        onClose={() => setToDelete(null)}
+      />
     </>
   );
 }

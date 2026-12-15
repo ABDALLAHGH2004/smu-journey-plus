@@ -1,38 +1,46 @@
 // App.jsx
 // Routes only. Which roles can open each page comes from config/navigation.js (rolesFor).
+//
+// lazy(): the code of a page is downloaded the first time it is opened, not when the app starts.
+// So the login page doesn't wait for the code of the calculator. While it downloads, <Suspense>
+// shows the spinner (here for the public pages, in AppLayout for the others).
 
+import { lazy, Suspense } from 'react';
 import { Routes, Route } from 'react-router-dom';
 import { rolesFor } from './config/navigation';
 import AppLayout from './components/layout/AppLayout';
 import ProtectedRoute from './components/ProtectedRoute';
+import LoadingSpinner from './components/LoadingSpinner';
 
-import LoginPage from './pages/LoginPage';
-import SignupPage from './pages/SignupPage';
-import DashboardPage from './pages/DashboardPage';
-import NotFoundPage from './pages/NotFoundPage';
-import SchedulePage from './pages/SchedulePage';
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const SignupPage = lazy(() => import('./pages/SignupPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const SchedulePage = lazy(() => import('./pages/SchedulePage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 
-import LostFoundPage from './modules/lostfound/pages/LostFoundPage';
-import ItemPage from './modules/lostfound/pages/ItemPage';
-import AdminDashboardPage from './modules/lostfound/pages/AdminDashboardPage';
-import OfficeHoursPage from './modules/bookings/pages/OfficeHoursPage';
-import ProfessorPage from './modules/bookings/pages/ProfessorPage';
-import RoomBookingPage from './modules/bookings/pages/RoomBookingPage';
-import RequestsPage from './modules/requests/pages/RequestsPage';
-import RequestPage from './modules/requests/pages/RequestPage';
-import AbsencesPage from './modules/requests/pages/AbsencesPage';
-import FinalCalculatorPage from './modules/progress/pages/FinalCalculatorPage';
-import DegreeProgressPage from './modules/progress/pages/DegreeProgressPage';
-import ExamsPage from './modules/progress/pages/ExamsPage';
-import ExamPage from './modules/progress/pages/ExamPage';
-import MyCoursesPage from './modules/progress/pages/MyCoursesPage';
-import NewsPage from './modules/news/pages/NewsPage';
-import NewsItemPage from './modules/news/pages/NewsItemPage';
+const LostFoundPage = lazy(() => import('./modules/lostfound/pages/LostFoundPage'));
+const ItemPage = lazy(() => import('./modules/lostfound/pages/ItemPage'));
+const AdminDashboardPage = lazy(() => import('./modules/lostfound/pages/AdminDashboardPage'));
+const OfficeHoursPage = lazy(() => import('./modules/bookings/pages/OfficeHoursPage'));
+const ProfessorPage = lazy(() => import('./modules/bookings/pages/ProfessorPage'));
+const RoomBookingPage = lazy(() => import('./modules/bookings/pages/RoomBookingPage'));
+const RequestsPage = lazy(() => import('./modules/requests/pages/RequestsPage'));
+const RequestPage = lazy(() => import('./modules/requests/pages/RequestPage'));
+const AbsencesPage = lazy(() => import('./modules/requests/pages/AbsencesPage'));
+const FinalCalculatorPage = lazy(() => import('./modules/progress/pages/FinalCalculatorPage'));
+const DegreeProgressPage = lazy(() => import('./modules/progress/pages/DegreeProgressPage'));
+const ExamsPage = lazy(() => import('./modules/progress/pages/ExamsPage'));
+const ExamPage = lazy(() => import('./modules/progress/pages/ExamPage'));
+const MyCoursesPage = lazy(() => import('./modules/progress/pages/MyCoursesPage'));
+const NewsPage = lazy(() => import('./modules/news/pages/NewsPage'));
+const NewsItemPage = lazy(() => import('./modules/news/pages/NewsItemPage'));
 
 // path -> page component. The roles for each path are in navigation.js.
 // ':id' = a dynamic route: /requests/65f0... opens RequestPage, which reads the id with useParams().
 const PROTECTED_PAGES = [
   { path: '/', element: <DashboardPage /> },
+  { path: '/profile', element: <ProfilePage /> },
   { path: '/schedule', element: <SchedulePage /> },
   { path: '/news', element: <NewsPage /> },
   { path: '/news/:id', element: <NewsItemPage /> },
@@ -54,29 +62,31 @@ const PROTECTED_PAGES = [
 
 function App() {
   return (
-    <Routes>
-      {/* Public */}
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<SignupPage />} />
+    <Suspense fallback={<LoadingSpinner fullPage />}>
+      <Routes>
+        {/* Public */}
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/signup" element={<SignupPage />} />
 
-      {/* Everything inside needs a logged-in user and is shown inside the layout (sidebar + top bar) */}
-      <Route
-        element={
-          <ProtectedRoute>
-            <AppLayout />
-          </ProtectedRoute>
-        }
-      >
-        {PROTECTED_PAGES.map((page) => (
-          <Route
-            key={page.path}
-            path={page.path}
-            element={<ProtectedRoute allowedRoles={rolesFor(page.path)}>{page.element}</ProtectedRoute>}
-          />
-        ))}
-        <Route path="*" element={<NotFoundPage />} />
-      </Route>
-    </Routes>
+        {/* Everything inside needs a logged-in user and is shown inside the layout (sidebar + top bar) */}
+        <Route
+          element={
+            <ProtectedRoute>
+              <AppLayout />
+            </ProtectedRoute>
+          }
+        >
+          {PROTECTED_PAGES.map((page) => (
+            <Route
+              key={page.path}
+              path={page.path}
+              element={<ProtectedRoute allowedRoles={rolesFor(page.path)}>{page.element}</ProtectedRoute>}
+            />
+          ))}
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Routes>
+    </Suspense>
   );
 }
 

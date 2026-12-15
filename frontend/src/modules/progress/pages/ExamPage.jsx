@@ -2,13 +2,13 @@
 // One exam: date, time, room, professor.
 //   student:   their seat and the countdown
 //   professor: the seat list (only for their own courses)
-//   admin:     the seat list, "Auto-assign seats" and "Delete"
+//   admin:     the seat list, "Auto-assign seats", "Edit" and "Delete"
 // The bell links here, so "your seat is 05" opens the exact exam.
 
 import { useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Button, Spinner } from 'react-bootstrap';
-import { Magic, Trash } from 'react-bootstrap-icons';
+import { Button } from 'react-bootstrap';
+import { Magic, PencilSquare, Trash } from 'react-bootstrap-icons';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotifications } from '../../../context/NotificationContext';
 import { useLoad } from '../../../hooks/useLoad';
@@ -17,18 +17,21 @@ import BackLink from '../../../components/BackLink';
 import LoadingSpinner from '../../../components/LoadingSpinner';
 import ErrorState from '../../../components/ErrorState';
 import ConfirmModal from '../../../components/ConfirmModal';
+import ActionButton from '../../../components/ActionButton';
 import {
   getExam,
   getExamSeats,
   assignSeats,
+  updateExam,
   deleteExam,
   isUpcomingExam,
   examStart,
 } from '../services/progressService';
-import { formatLongDay } from '../utils/dates';
+import { formatLongDay, hoursUntil } from '../../../utils/dates';
 import Countdown from '../components/Countdown';
 import ExamTypeBadge from '../components/exams/ExamTypeBadge';
 import SeatList from '../components/exams/SeatList';
+import ExamFormModal from '../components/exams/ExamFormModal';
 import '../progress.css';
 
 function ExamPage() {
@@ -39,8 +42,7 @@ function ExamPage() {
   const isStudent = user.role === 'student';
   const isAdmin = user.role === 'admin';
 
-  const [dialog, setDialog] = useState(''); // 'delete' or '' (none)
-  const [assigning, setAssigning] = useState(false);
+  const [dialog, setDialog] = useState(''); // 'edit', 'delete' or '' (none)
 
   // A student only gets their own seat (in the exam); the others get the whole seat list.
   const load = useCallback(async () => {
@@ -54,24 +56,28 @@ function ExamPage() {
 
   const { exam, seats } = data;
   const upcoming = isUpcomingExam(exam);
+  const started = hoursUntil(exam.date, exam.start) <= 0; // then the plan can't change any more
 
   // Every enrolled student gets a seat; the server notifies each one.
+  // Called by an ActionButton (spinner, and a toast if the server refuses).
   const handleAutoSeats = async () => {
-    setAssigning(true);
-    try {
-      const assigned = await assignSeats(exam.id);
-      showToast(`${assigned} seat(s) assigned. The students were notified.`, 'success');
-      reload();
-    } catch (err) {
-      showToast(err.message, 'danger');
-    }
-    setAssigning(false);
+    const assigned = await assignSeats(exam.id);
+    showToast(`${assigned} seat(s) assigned. The students were notified.`, 'success');
+    reload();
+  };
+
+  // Called by ExamFormModal. If the server refuses (room taken...), the form shows its message.
+  const handleEdit = async (changes) => {
+    await updateExam(exam.id, changes);
+    showToast('Exam updated.', 'success');
+    setDialog('');
+    reload();
   };
 
   // If the server refuses, the dialog shows its message.
   const handleDelete = async () => {
     await deleteExam(exam.id);
-    showToast('Exam deleted. The seated students were notified.', 'success');
+    showToast(upcoming ? 'Exam deleted. The seated students were notified.' : 'Exam deleted.', 'success');
     navigate('/exams', { replace: true }); // this page no longer exists
   };
 
@@ -84,9 +90,16 @@ function ExamPage() {
         actions={
           isAdmin && (
             <>
-              <Button variant="primary" onClick={handleAutoSeats} disabled={assigning}>
-                {assigning ? <Spinner size="sm" animation="border" /> : <Magic />} Auto-assign seats
-              </Button>
+              {!started && (
+                <>
+                  <ActionButton variant="primary" icon={<Magic />} onClick={handleAutoSeats}>
+                    Auto-assign seats
+                  </ActionButton>
+                  <Button variant="outline-primary" onClick={() => setDialog('edit')}>
+                    <PencilSquare /> Edit
+                  </Button>
+                </>
+              )}
               <Button variant="outline-danger" onClick={() => setDialog('delete')}>
                 <Trash /> Delete
               </Button>
@@ -123,10 +136,11 @@ function ExamPage() {
 
       {!isStudent && <SeatList exam={exam} seats={seats} />}
 
+      {dialog === 'edit' && <ExamFormModal exam={exam} onSave={handleEdit} onClose={() => setDialog('')} />}
       <ConfirmModal
         show={dialog === 'delete'}
         title="Delete exam"
-        message={`Delete the ${exam.courseCode} exam? Its seats are deleted and the students notified.`}
+        message={`Delete the ${exam.courseCode} exam? Its seats are deleted${upcoming ? ' and the students notified' : ''}.`}
         confirmText="Delete"
         variant="danger"
         onConfirm={handleDelete}

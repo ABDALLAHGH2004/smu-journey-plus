@@ -4,12 +4,13 @@
 // Below: one card per course, sorted from the most at risk.
 // The math is in services/calculator.js (see the formula and examples there).
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { Row, Col, Form } from 'react-bootstrap';
 import { Calculator } from 'react-bootstrap-icons';
-import { useAuth } from '../../../context/AuthContext';
+import { useLoad } from '../../../hooks/useLoad';
 import PageHeader from '../../../components/PageHeader';
 import LoadingSpinner from '../../../components/LoadingSpinner';
+import ErrorState from '../../../components/ErrorState';
 import EmptyState from '../../../components/EmptyState';
 import { PASS_GRADE, FULL_CREDIT_GRADE } from '../../../services/courseService';
 import { getCalculatorData } from '../services/progressService';
@@ -22,19 +23,10 @@ import '../progress.css';
 import FilterField from '../../../components/FilterField';
 
 function FinalCalculatorPage() {
-  const { user } = useAuth();
-  const [courses, setCourses] = useState(null); // null = still loading
-  const [selectedId, setSelectedId] = useState('');
+  const { data: courses, error, reload } = useLoad(getCalculatorData); // sorted: most at risk first
+  const [selectedId, setSelectedId] = useState(''); // '' = the most at-risk course
   // useRef: points to the details panel, so we can scroll to it (no re-render needed).
   const detailsRef = useRef(null);
-
-  useEffect(() => {
-    getCalculatorData().then((list) => {
-      setCourses(list);
-      // Start with the most at-risk course (the list is sorted, so it's the first one).
-      if (list.length > 0) setSelectedId(list[0].id);
-    });
-  }, [user.id]);
 
   // Clicking a card in the overview: select the course and scroll up to its details.
   const handleSelectFromOverview = (courseId) => {
@@ -53,7 +45,7 @@ function FinalCalculatorPage() {
     return (
       <>
         {header}
-        <LoadingSpinner />
+        {error ? <ErrorState error={error} onRetry={reload} /> : <LoadingSpinner />}
       </>
     );
   }

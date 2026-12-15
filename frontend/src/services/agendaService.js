@@ -14,6 +14,7 @@ import { getStudentBookings, getProfessorBookings, isUpcoming } from '../modules
 import { getUpcomingReservations } from '../modules/bookings/services/roomService';
 import { getUpcomingExams, getProfessorExams, isUpcomingExam } from '../modules/progress/services/progressService';
 import { EXAM_TYPES } from '../modules/progress/constants';
+import { byDateTime } from '../utils/dates';
 
 // ---------- Small private helpers: one record -> one agenda item ----------
 
@@ -62,19 +63,16 @@ function roomItem(reservation, bookedBy) {
   };
 }
 
-// Soonest first.
-function byDateTime(a, b) {
-  return `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`);
-}
-
 // ---------- Public ----------
 
 // Everything coming up for the logged-in user, soonest first.
-export async function getAgenda(user) {
+// loadedExams: (optional) the upcoming exams, when the page already has them (the dashboards do):
+//   they are not asked to the server a second time.
+export async function getAgenda(user, loadedExams = null) {
   // Promise.all: run the calls at the same time and wait for all of them.
   if (user.role === 'student') {
     const [exams, meetings, reservations] = await Promise.all([
-      getUpcomingExams(user.id),
+      loadedExams || getUpcomingExams(),
       getStudentBookings(),
       getUpcomingReservations(false),
     ]);
@@ -87,7 +85,7 @@ export async function getAgenda(user) {
 
   if (user.role === 'professor') {
     const [exams, meetings, reservations] = await Promise.all([
-      getProfessorExams(user.id),
+      loadedExams || getProfessorExams(),
       getProfessorBookings(),
       getUpcomingReservations(false),
     ]);

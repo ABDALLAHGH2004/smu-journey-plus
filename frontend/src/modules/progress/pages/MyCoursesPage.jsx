@@ -5,12 +5,15 @@
 //   - absences: − / + buttons (the server notifies the student, with a warning near the limit)
 // The server checks everything: 0–100, only the professor of THAT course, absences never < 0.
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { Form, Button, Spinner, Table } from 'react-bootstrap';
 import { JournalBookmark, DashLg, PlusLg } from 'react-bootstrap-icons';
 import { useNotifications } from '../../../context/NotificationContext';
+import { useLoad } from '../../../hooks/useLoad';
 import PageHeader from '../../../components/PageHeader';
 import LoadingSpinner from '../../../components/LoadingSpinner';
+import ErrorState from '../../../components/ErrorState';
+import ActionButton from '../../../components/ActionButton';
 import EmptyState from '../../../components/EmptyState';
 import { getTeachingCourses, saveScores, changeAbsences, getAbsenceLevel, PASS_GRADE } from '../../../services/courseService';
 import '../progress.css';
@@ -22,28 +25,16 @@ const ABSENCE_COLORS = { ok: '', caution: 'pg-text--warning', last: 'pg-text--da
 function MyCoursesPage() {
   const { showToast } = useNotifications();
 
-  const [courses, setCourses] = useState(null); // null = still loading
-  const [courseId, setCourseId] = useState(''); // the course shown
+  const { data: courses, error, reload } = useLoad(getTeachingCourses);
+  const [courseId, setCourseId] = useState(''); // the course shown ('' = the first one)
   // What the professor is typing: { enrollmentId: { Quizzes: '80', Midterm: '' } }
   const [drafts, setDrafts] = useState({});
   const [savingId, setSavingId] = useState(null);
 
-  // Load the courses with their students when the page opens; show the first course.
-  useEffect(() => {
-    getTeachingCourses().then((list) => {
-      setCourses(list);
-      setCourseId(list[0] ? list[0].id : '');
-    });
-  }, []);
-
-  // Reload after a change (the course chosen stays the same).
-  const load = useCallback(async () => {
-    setCourses(await getTeachingCourses());
-  }, []);
-
+  if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!courses) return <LoadingSpinner />;
 
-  const course = courses.find((c) => c.id === courseId);
+  const course = courses.find((c) => c.id === courseId) || courses[0];
 
   // The value shown in a score field: the draft if the professor typed something, else the saved score.
   const fieldValue = (enrollment, name) => {
@@ -72,21 +63,18 @@ function MyCoursesPage() {
         delete copy[enrollment.id];
         return copy;
       });
-      await load();
-    } catch (error) {
-      showToast(error.message, 'danger');
+      reload(); // the average changes too
+    } catch (err) {
+      showToast(err.message, 'danger');
     }
     setSavingId(null);
   };
 
+  // Called by the − and + ActionButtons (spinner, and a toast if the server refuses).
   const handleAbsence = async (enrollment, change, studentName) => {
-    try {
-      await changeAbsences(enrollment.id, change);
-      showToast(change === 1 ? `Absence recorded for ${studentName}.` : `Absence removed for ${studentName}.`, 'success');
-      await load();
-    } catch (error) {
-      showToast(error.message, 'danger');
-    }
+    await changeAbsences(enrollment.id, change);
+    showToast(change === 1 ? `Absence recorded for ${studentName}.` : `Absence removed for ${studentName}.`, 'success');
+    reload();
   };
 
   return (
@@ -99,7 +87,7 @@ function MyCoursesPage() {
         <>
           <div className="pg-course-head card-surface">
             <FilterField label="Course" htmlFor="prof-course">
-              <Form.Select value={courseId} onChange={(e) => setCourseId(e.target.value)} id="prof-course">
+              <Form.Select value={course.id} onChange={(e) => setCourseId(e.target.value)} id="prof-course">
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.code} – {c.name} ({c.students.length} {c.students.length === 1 ? 'student' : 'students'})
@@ -164,26 +152,24 @@ function MyCoursesPage() {
                       </td>
                       <td className="pg-num">
                         <div className="pg-absences">
-                          <Button
+                          <ActionButton
                             size="sm"
                             variant="outline-secondary"
+                            icon={<DashLg />}
                             onClick={() => handleAbsence(enrollment, -1, name)}
                             disabled={enrollment.absences === 0}
                             aria-label={`Remove an absence for ${name}`}
-                          >
-                            <DashLg />
-                          </Button>
+                          />
                           <span className={`fw-semibold ${ABSENCE_COLORS[level]}`}>
                             {enrollment.absences}/{enrollment.maxAbsences}
                           </span>
-                          <Button
+                          <ActionButton
                             size="sm"
                             variant="outline-danger"
+                            icon={<PlusLg />}
                             onClick={() => handleAbsence(enrollment, 1, name)}
                             aria-label={`Record an absence for ${name}`}
-                          >
-                            <PlusLg />
-                          </Button>
+                          />
                         </div>
                       </td>
                       <td>

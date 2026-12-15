@@ -5,7 +5,7 @@
 //   3. requests by status (bar chart)              | room reservations coming up
 //   4. campus news (full width)
 
-import { useState, useEffect } from 'react';
+import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Row, Col } from 'react-bootstrap';
 import { People, FileEarmarkText, CalendarX, Search } from 'react-bootstrap-icons';
@@ -13,6 +13,8 @@ import { getDashboard } from '../../services/dashboardService';
 import { getAgenda } from '../../services/agendaService';
 import StatCard from '../../components/StatCard';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import ErrorState from '../../components/ErrorState';
+import { useLoad } from '../../hooks/useLoad';
 import DashboardIntro from './DashboardIntro';
 import BarChart from './BarChart';
 import ComingUpCard from './ComingUpCard';
@@ -36,13 +38,14 @@ const REQUEST_STATUSES = [
 ];
 
 function AdminDashboard({ user }) {
-  const [data, setData] = useState(null); // null = still loading
-
-  useEffect(() => {
+  const load = useCallback(async () => {
     // Every number is counted by MongoDB (GET /api/dashboard).
-    Promise.all([getDashboard(), getAgenda(user)]).then(([dashboard, agenda]) => setData({ ...dashboard, agenda }));
+    const [dashboard, agenda] = await Promise.all([getDashboard(), getAgenda(user)]);
+    return { ...dashboard, agenda };
   }, [user]);
+  const { data, error, reload } = useLoad(load);
 
+  if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data) return <LoadingSpinner />;
 
   const { requestsByStatus, openRequests, proofsToReview, proofsTotal, foundWaiting, lostCount, agenda, news } = data;

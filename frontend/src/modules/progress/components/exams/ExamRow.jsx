@@ -11,7 +11,7 @@ import { Link } from 'react-router-dom';
 import { Clock, GeoAlt, Grid3x3Gap, People, Person } from 'react-bootstrap-icons';
 import ExamTypeBadge from './ExamTypeBadge';
 import { isUpcomingExam } from '../../services/progressService';
-import { toDateTime, formatDay } from '../../utils/dates';
+import { toDateTime, formatDay } from '../../../../utils/dates';
 
 function ExamRow({ exam, children }) {
   const date = toDateTime(exam.date, '00:00');

@@ -1,6 +1,6 @@
 // RoomBookingPage.jsx  (Module 2 – Bookings: rooms, all roles)
 // Tabs: "Book a room" (type filter + date + hours of each room), "My reservations",
-// and for the admin "All reservations" (can cancel any).
+// and for the admin "All reservations" (can cancel any) and "Manage rooms" (add, edit, delete).
 // Note: Study Boxes are not here, they are already in the SMU Journey app.
 
 import { useState, useMemo, useCallback } from 'react';
@@ -23,10 +23,11 @@ import {
   firstBookableDay,
   defaultBookingDay,
 } from '../services/roomService';
-import { formatDay } from '../utils/dates';
+import { formatDay } from '../../../utils/dates';
 import RoomCard from '../components/rooms/RoomCard';
 import BookRoomModal from '../components/rooms/BookRoomModal';
 import ReservationsTab from '../components/rooms/ReservationsTab';
+import RoomsAdmin from '../components/rooms/RoomsAdmin';
 import '../bookings.css';
 
 function RoomBookingPage() {
@@ -141,6 +142,11 @@ function RoomBookingPage() {
         {isAdmin && (
           <Tab eventKey="all" title="All reservations">
             <ReservationsTab list={all} onPage={setAllPage} showOwner onChange={reloadAll} />
+          </Tab>
+        )}
+        {isAdmin && (
+          <Tab eventKey="rooms" title="Manage rooms">
+            <RoomsAdmin onChange={reloadAll} />
           </Tab>
         )}
       </Tabs>

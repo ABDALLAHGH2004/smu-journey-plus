@@ -17,7 +17,7 @@ import {
   FULL_CREDIT_GRADE,
 } from '../../../services/courseService';
 import { getRequiredFinalScore, getFinalTotal } from './calculator';
-import { toDateTime, getSemesterOf, nextSemester, semesterLabel } from '../utils/dates';
+import { toDateTime, getSemesterOf, nextSemester, semesterLabel } from '../../../utils/dates';
 
 // The pure calculator functions are re-exported, so pages only import from this file.
 export { getRequiredFinalScore, getFinalTotal };

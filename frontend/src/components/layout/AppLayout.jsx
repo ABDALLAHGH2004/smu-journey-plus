@@ -9,7 +9,7 @@
 // The sidebar badges (pending requests, absence alert) are loaded here once
 // and given to both sidebars.
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { Offcanvas } from 'react-bootstrap';
 import { useAuth } from '../../context/AuthContext';
@@ -17,6 +17,8 @@ import { getBadges } from '../../services/dashboardService';
 import Sidebar from './Sidebar';
 import TopBar from './TopBar';
 import BottomNav from './BottomNav';
+import LoadingSpinner from '../LoadingSpinner';
+import ErrorBoundary from '../ErrorBoundary';
 
 function AppLayout() {
   const { user } = useAuth();
@@ -56,7 +58,13 @@ function AppLayout() {
       <div className="app-layout__main">
         <TopBar />
         <main className="app-layout__content" id="main-content" tabIndex={-1}>
-          <Outlet />
+          {/* key: another page = a new ErrorBoundary, so a crashed page doesn't block the others */}
+          <ErrorBoundary key={pathname}>
+            {/* the spinner while the code of the page is downloaded (see lazy() in App.jsx) */}
+            <Suspense fallback={<LoadingSpinner />}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </main>
       </div>
 

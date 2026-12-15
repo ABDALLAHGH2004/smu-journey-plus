@@ -4,41 +4,35 @@
 //  - a month calendar (click a day to see its exams) + the list of upcoming exams
 //  - past exams, greyed out
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { CalendarEvent, Clock, GeoAlt, Grid3x3Gap, Person } from 'react-bootstrap-icons';
-import { useAuth } from '../../../../context/AuthContext';
+import { useLoad } from '../../../../hooks/useLoad';
 import LoadingSpinner from '../../../../components/LoadingSpinner';
+import ErrorState from '../../../../components/ErrorState';
 import EmptyState from '../../../../components/EmptyState';
 import { getStudentExams, isUpcomingExam, examStart } from '../../services/progressService';
-import { todayString, formatLongDay } from '../../utils/dates';
+import { todayString, formatLongDay } from '../../../../utils/dates';
 import Countdown from '../Countdown';
 import ExamTypeBadge from './ExamTypeBadge';
 import ExamRow from './ExamRow';
 import ExamCalendar from './ExamCalendar';
 
 function StudentExams() {
-  const { user } = useAuth();
-  const [exams, setExams] = useState(null); // null = still loading
-  const [selectedDate, setSelectedDate] = useState('');
-
-  useEffect(() => {
-    getStudentExams().then((list) => {
-      setExams(list);
-      // Select the day of the next exam, so the calendar opens on something useful.
-      const next = list.find(isUpcomingExam);
-      setSelectedDate(next ? next.date : todayString());
-    });
-  }, [user.id]);
+  const { data: exams, error, reload } = useLoad(getStudentExams);
+  const [clickedDate, setClickedDate] = useState(''); // '' = no day clicked yet
 
   // Split into upcoming and past (recomputed only when the list changes).
   const upcoming = useMemo(() => (exams ? exams.filter(isUpcomingExam) : []), [exams]);
   const past = useMemo(() => (exams ? exams.filter((e) => !isUpcomingExam(e)).reverse() : []), [exams]);
 
+  if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!exams) return <LoadingSpinner />;
   if (exams.length === 0) return <EmptyState icon={CalendarEvent} title="No exams scheduled yet" />;
 
   const next = upcoming[0];
+  // Until a day is clicked, show the day of the next exam: the calendar opens on something useful.
+  const selectedDate = clickedDate || (next ? next.date : todayString());
   const examsOfSelectedDay = exams.filter((e) => e.date === selectedDate);
 
   return (
@@ -76,13 +70,13 @@ function StudentExams() {
           <div className="pg-panel card-surface">
             <ExamCalendar
               exams={exams}
-              initialDate={selectedDate || todayString()}
+              initialDate={selectedDate}
               selectedDate={selectedDate}
-              onSelectDate={setSelectedDate}
+              onSelectDate={setClickedDate}
             />
           </div>
 
-          <h2 className="pg-section-title">{selectedDate ? formatLongDay(selectedDate) : 'Pick a day'}</h2>
+          <h2 className="pg-section-title">{formatLongDay(selectedDate)}</h2>
           {examsOfSelectedDay.length === 0 && <p className="pg-small">No exam on this day.</p>}
           {examsOfSelectedDay.map((exam) => (
             <ExamRow key={exam.id} exam={exam} />

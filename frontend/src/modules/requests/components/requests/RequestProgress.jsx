@@ -9,7 +9,7 @@
 
 import { CheckCircleFill, XCircleFill, SlashCircle } from 'react-bootstrap-icons';
 import { REQUEST_STEPS } from '../../services/requestService';
-import { formatDateTime } from '../../constants';
+import { formatDateTime } from '../../../../utils/dates';
 
 const STEP_LABELS = {
   pending: 'Pending',

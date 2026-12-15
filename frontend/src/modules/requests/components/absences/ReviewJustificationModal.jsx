@@ -14,24 +14,25 @@ import { FileEarmarkPdf } from 'react-bootstrap-icons';
 import StatusBadge from '../../../../components/StatusBadge';
 import ProofImage from './ProofImage';
 import ProofButton from './ProofButton';
-import { ABSENCE_REASONS, labelOf, formatDate } from '../../constants';
+import { ABSENCE_REASONS, labelOf } from '../../constants';
+import { formatDate } from '../../../../utils/dates';
 
 function ReviewJustificationModal({ justification, studentName, onApprove, onReject, onClose }) {
   const j = justification; // shorter name
   const [note, setNote] = useState('');
   const [error, setError] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState(''); // 'approve' or 'reject' while the server works, '' otherwise
   const isPending = j.status === 'pending';
 
-  // decide(onApprove) or decide(onReject): same saving / error handling for both buttons.
-  const decide = async (action) => {
-    setSaving(true);
+  // Same saving / error handling for both buttons. name: which one shows the spinner.
+  const decide = async (name, action) => {
+    setSaving(name);
     setError('');
     try {
       await action(note);
     } catch (err) {
       setError(err.message);
-      setSaving(false);
+      setSaving('');
     }
   };
 
@@ -40,7 +41,7 @@ function ReviewJustificationModal({ justification, studentName, onApprove, onRej
       setError('Please give a reason for the rejection.');
       return;
     }
-    decide(onReject);
+    decide('reject', onReject);
   };
 
   return (
@@ -110,16 +111,16 @@ function ReviewJustificationModal({ justification, studentName, onApprove, onRej
       </Modal.Body>
 
       <Modal.Footer>
-        <Button variant="outline-secondary" onClick={onClose} disabled={saving}>
+        <Button variant="outline-secondary" onClick={onClose} disabled={saving !== ''}>
           Close
         </Button>
         {isPending && (
           <>
-            <Button variant="danger" onClick={handleReject} disabled={saving}>
-              Reject
+            <Button variant="danger" onClick={handleReject} disabled={saving !== ''}>
+              {saving === 'reject' ? <Spinner size="sm" animation="border" /> : 'Reject'}
             </Button>
-            <Button variant="primary" onClick={() => decide(onApprove)} disabled={saving}>
-              {saving ? <Spinner size="sm" animation="border" /> : 'Approve (−1 absence)'}
+            <Button variant="primary" onClick={() => decide('approve', onApprove)} disabled={saving !== ''}>
+              {saving === 'approve' ? <Spinner size="sm" animation="border" /> : 'Approve (−1 absence)'}
             </Button>
           </>
         )}

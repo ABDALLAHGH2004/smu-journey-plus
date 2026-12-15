@@ -9,7 +9,8 @@
 import { Link } from 'react-router-dom';
 import { Button } from 'react-bootstrap';
 import StatusBadge from '../../../../components/StatusBadge';
-import { getDocLabel, labelOf, LANGUAGES, formatDate } from '../../constants';
+import { getDocLabel, labelOf, LANGUAGES } from '../../constants';
+import { formatDate } from '../../../../utils/dates';
 import RequestProgress from './RequestProgress';
 
 function RequestCard({ request, studentName, children }) {

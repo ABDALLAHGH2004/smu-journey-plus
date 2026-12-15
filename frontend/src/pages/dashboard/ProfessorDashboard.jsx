@@ -5,15 +5,17 @@
 //   3. class average by course (bar chart) | students to follow (absences or low average)
 //   4. coming up                            | campus news
 
-import { useState, useEffect } from 'react';
+import { useCallback } from 'react';
 import { Row, Col } from 'react-bootstrap';
 import { PersonVideo3, CalendarEvent, DoorOpen, People } from 'react-bootstrap-icons';
 import { PASS_GRADE, FULL_CREDIT_GRADE } from '../../services/courseService';
 import { getDashboard } from '../../services/dashboardService';
 import { getAgenda, countNextDays } from '../../services/agendaService';
-import { formatDay } from '../../modules/progress/utils/dates';
+import { formatDay } from '../../utils/dates';
 import StatCard from '../../components/StatCard';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import ErrorState from '../../components/ErrorState';
+import { useLoad } from '../../hooks/useLoad';
 import DashboardIntro from './DashboardIntro';
 import NextExamHero from './NextExamHero';
 import BarChart from './BarChart';
@@ -29,13 +31,16 @@ const QUICK_ACTIONS = [
 ];
 
 function ProfessorDashboard({ user }) {
-  const [data, setData] = useState(null); // null = still loading
-
-  useEffect(() => {
+  const load = useCallback(async () => {
     // The class averages, the students to follow and the exams are computed by the server.
-    Promise.all([getDashboard(), getAgenda(user)]).then(([dashboard, agenda]) => setData({ ...dashboard, agenda }));
+    const dashboard = await getDashboard();
+    // The agenda uses the exams we just received: they are not loaded twice.
+    const agenda = await getAgenda(user, dashboard.exams);
+    return { ...dashboard, agenda };
   }, [user]);
+  const { data, error, reload } = useLoad(load);
 
+  if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data) return <LoadingSpinner />;
 
   const { classAverages, toFollow, studentCount, exams, agenda, news } = data;

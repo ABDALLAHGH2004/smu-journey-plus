@@ -9,22 +9,12 @@ import { useState } from 'react';
 import { Navigate, Link } from 'react-router-dom';
 import { Form, Button, Alert, Spinner, Row, Col } from 'react-bootstrap';
 import { useAuth } from '../context/AuthContext';
+import { PROGRAMS, YEARS, MIN_PASSWORD_LENGTH } from '../config/programs';
 import AuthAside from '../components/AuthAside';
 import { useNotifications } from '../context/NotificationContext';
 
-// Same rules as the server (backend/controllers/authController.js).
+// Same rule as the server (backend/routes/authRoutes.js).
 const MEDTECH_EMAIL = /^[^\s@]+@medtech\.tn$/;
-const MIN_PASSWORD_LENGTH = 8;
-
-// MedTech engineering programs shown in the "Program" list.
-const PROGRAMS = [
-  'Computer Systems Engineering',
-  'Software Engineering',
-  'Renewable Energy Engineering',
-];
-
-// Years 1 to 5 of the engineering cycle.
-const YEARS = [1, 2, 3, 4, 5];
 
 // The form starts empty. One object for all fields = one state and one change handler.
 const EMPTY_FORM = {
@@ -125,6 +115,7 @@ function SignupPage() {
                   name="firstName"
                   value={form.firstName}
                   onChange={handleChange}
+                  maxLength={50}
                   isInvalid={!!errors.firstName}
                   autoComplete="given-name"
                 />
@@ -138,6 +129,7 @@ function SignupPage() {
                   name="lastName"
                   value={form.lastName}
                   onChange={handleChange}
+                  maxLength={50}
                   isInvalid={!!errors.lastName}
                   autoComplete="family-name"
                 />
@@ -209,6 +201,7 @@ function SignupPage() {
               placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
               value={form.password}
               onChange={handleChange}
+              maxLength={72}
               isInvalid={!!errors.password}
               autoComplete="new-password"
             />

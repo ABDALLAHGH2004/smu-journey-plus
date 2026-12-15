@@ -13,7 +13,7 @@
 import { api } from '../../../services/api';
 import { BOOKING_RULES } from '../../../services/config';
 import { fullName, idOf } from '../../../services/userService';
-import { hoursUntil } from '../utils/dates';
+import { hoursUntil } from '../../../utils/dates';
 
 // The rules come from the server (services/config.js): never a second copy of the numbers here.
 //   MIN_HOURS_BEFORE, MAX_UPCOMING_PER_PROFESSOR, DAYS_AHEAD

@@ -1,17 +1,19 @@
 // BookRoomModal.jsx
-// Form to reserve a room for one hour: purpose + number of people (max = capacity).
+// Form to reserve a room for one hour, or to edit my reservation: purpose + number of people
+// (max = capacity).
 // Props:
 //   room, hour, date
+//   reservation - the reservation to edit, or null for a new one
 //   onBook  - async onBook({ purpose, people }). If it throws, the error is shown.
 //   onClose
 
 import { useState } from 'react';
 import { Modal, Form, Button, Alert, Spinner } from 'react-bootstrap';
-import { formatDay } from '../../utils/dates';
+import { formatDay } from '../../../../utils/dates';
 
-function BookRoomModal({ room, hour, date, onBook, onClose }) {
-  const [purpose, setPurpose] = useState('');
-  const [people, setPeople] = useState(1);
+function BookRoomModal({ room, hour, date, reservation = null, onBook, onClose }) {
+  const [purpose, setPurpose] = useState(reservation ? reservation.purpose : '');
+  const [people, setPeople] = useState(reservation ? reservation.people : 1);
   const [errors, setErrors] = useState({});
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -38,7 +40,7 @@ function BookRoomModal({ room, hour, date, onBook, onClose }) {
     <Modal show onHide={onClose} centered>
       <Form noValidate onSubmit={handleSubmit}>
         <Modal.Header closeButton>
-          <Modal.Title>Book {room.name}</Modal.Title>
+          <Modal.Title>{reservation ? 'Edit reservation' : `Book ${room.name}`}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <div className="bk-summary">
@@ -82,7 +84,7 @@ function BookRoomModal({ room, hour, date, onBook, onClose }) {
             Cancel
           </Button>
           <Button type="submit" variant="primary" disabled={saving}>
-            {saving ? <Spinner size="sm" animation="border" /> : 'Book'}
+            {saving ? <Spinner size="sm" animation="border" /> : reservation ? 'Save changes' : 'Book'}
           </Button>
         </Modal.Footer>
       </Form>

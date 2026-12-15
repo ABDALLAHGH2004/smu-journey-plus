@@ -473,6 +473,18 @@
 }
 
 /* Admin: "New exam" form */
+/* Edit exam dialog: 2 fields per row, whatever the width of the window */
+.pg-exam-fields > * {
+  flex: 0 0 50%;
+  max-width: 50%;
+}
+
+/* The room's name is long: full width */
+.pg-exam-fields > :last-child {
+  flex-basis: 100%;
+  max-width: 100%;
+}
+
 .pg-exam-form {
   padding: 1.25rem;
   margin-bottom: 1.5rem;
@@ -507,6 +519,21 @@
   left: 0;
   z-index: 1;
   background-color: var(--color-surface);
+}
+
+/* Phones: the name column stays narrow (a long email ends with "…"), so there is room for the
+   scores and the absence buttons next to it */
+@media (max-width: 575.98px) {
+  .pg-grades th:first-child,
+  .pg-grades td:first-child {
+    max-width: 8.5rem;
+  }
+
+  .pg-grades td:first-child .pg-small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* Phones: the big percentage is never bigger than the page title */

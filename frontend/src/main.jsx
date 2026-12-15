@@ -36,7 +36,10 @@ loadConfig()
     root.render(
       <div className="server-down">
         <h1 className="h4">SMU Journey+ can't reach the server</h1>
-        <p>Start the API with <code>npm run dev</code> (and MongoDB), then refresh this page.</p>
+        <p>Start the API with <code>npm run dev</code> (and MongoDB), then try again.</p>
+        <button type="button" className="btn btn-primary" onClick={() => window.location.reload()}>
+          Try again
+        </button>
       </div>
     );
   });

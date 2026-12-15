@@ -4,7 +4,7 @@
 //   history - [{ status, date, note, byName }]
 
 import StatusBadge from '../../../../components/StatusBadge';
-import { formatDateTime } from '../../constants';
+import { formatDateTime } from '../../../../utils/dates';
 
 function RequestTimeline({ history }) {
   const lastIndex = history.length - 1; // the last step is the current status

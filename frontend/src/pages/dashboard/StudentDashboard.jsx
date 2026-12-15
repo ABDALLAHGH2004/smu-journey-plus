@@ -5,9 +5,9 @@
 //   3. current average by course (bar chart)  | degree progress ring + attendance
 //   4. coming up                              | campus news
 // The numbers come from the server (GET /api/dashboard), the meetings and room bookings
-// from the agenda, the credits from the degree progress. Loaded once, with Promise.all.
+// from the agenda, the credits from the degree progress.
 
-import { useState, useEffect } from 'react';
+import { useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Row, Col } from 'react-bootstrap';
 import { CalendarCheck, FileEarmarkText, CalendarX, Mortarboard } from 'react-bootstrap-icons';
@@ -16,9 +16,11 @@ import { getDashboard } from '../../services/dashboardService';
 import { getAgenda, countNextDays } from '../../services/agendaService';
 import { getDocLabel } from '../../modules/requests/constants';
 import { getDegreeProgress, getFinalGoals, byRisk } from '../../modules/progress/services/progressService';
-import { formatDay } from '../../modules/progress/utils/dates';
+import { formatDay } from '../../utils/dates';
 import StatCard from '../../components/StatCard';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import ErrorState from '../../components/ErrorState';
+import { useLoad } from '../../hooks/useLoad';
 import DashboardIntro from './DashboardIntro';
 import NextExamHero from './NextExamHero';
 import AbsenceAlert from './AbsenceAlert';
@@ -62,15 +64,20 @@ function riskSentence(courses) {
 }
 
 function StudentDashboard({ user }) {
-  const [data, setData] = useState(null); // null = still loading
-
-  useEffect(() => {
-    Promise.all([getDashboard(), getAgenda(user), getDegreeProgress(user)]).then(([dashboard, agenda, progress]) => {
-      // dashboard.courses already have their current average (computed by the server)
-      setData({ ...dashboard, agenda, progress });
-    });
+  const load = useCallback(async () => {
+    // dashboard.courses already have their current average (computed by the server)
+    const dashboard = await getDashboard();
+    // The agenda and the degree progress use the exams and the courses we just received:
+    // nothing is loaded twice.
+    const [agenda, progress] = await Promise.all([
+      getAgenda(user, dashboard.exams),
+      getDegreeProgress(user, dashboard.courses),
+    ]);
+    return { ...dashboard, agenda, progress };
   }, [user]);
+  const { data, error, reload } = useLoad(load);
 
+  if (error) return <ErrorState error={error} onRetry={reload} />;
   if (!data) return <LoadingSpinner />;
 
   const { courses, agenda, requests, exams, progress, news } = data;

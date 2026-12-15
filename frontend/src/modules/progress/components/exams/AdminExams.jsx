@@ -2,7 +2,7 @@
 // The admin plans the exams:
 //   1. "New exam" form: course, type, date, start, end, room (a real room of the campus)
 //   2. the list of exams, each with: Auto-assign seats, Delete.
-//      The title of an exam opens its page, with the seat list
+//      The title of an exam opens its page, with the seat list and "Edit"
 // The server checks everything (room clash, room capacity) and notifies the students.
 
 import { useState, useCallback } from 'react';
@@ -16,12 +16,14 @@ import EmptyState from '../../../../components/EmptyState';
 import ErrorState from '../../../../components/ErrorState';
 import PageNav from '../../../../components/PageNav';
 import ConfirmModal from '../../../../components/ConfirmModal';
+import ActionButton from '../../../../components/ActionButton';
 import { getAllExams, createExam, deleteExam, assignSeats } from '../../services/progressService';
 import { getProgramCourses } from '../../../bookings/services/bookingService';
 import { getRooms } from '../../../bookings/services/roomService';
-import { EXAM_TYPES } from '../../constants';
-import { toDateString, addDays } from '../../utils/dates';
+import { validateExam } from '../../utils/examForm';
+import { toDateString, addDays } from '../../../../utils/dates';
 import ExamRow from './ExamRow';
+import ExamFields from './ExamFields';
 
 // The form starts with a final exam one week from today, 09:00–11:00.
 const emptyForm = () => ({
@@ -52,9 +54,9 @@ function AdminExams() {
   const past = filters.when === 'past';
 
   const [form, setForm] = useState(emptyForm);
-  const [formError, setFormError] = useState('');
+  const [errors, setErrors] = useState({}); // one message per invalid field
+  const [formError, setFormError] = useState(''); // message of the server (e.g. room clash)
   const [saving, setSaving] = useState(false);
-  const [busyId, setBusyId] = useState(null); // exam whose seats are being assigned
   const [toDelete, setToDelete] = useState(null);
 
   const handleChange = (name, value) => setForm((current) => ({ ...current, [name]: value }));
@@ -62,10 +64,10 @@ function AdminExams() {
   // 1. Create an exam. The server refuses a room that already has an exam at that time.
   const handleCreate = async (event) => {
     event.preventDefault();
-    if (!form.courseId || !form.roomId) {
-      setFormError('Choose a course and a room.');
-      return;
-    }
+    const newErrors = validateExam(form);
+    setErrors(newErrors);
+    if (Object.keys(newErrors).length > 0) return;
+
     setSaving(true);
     setFormError('');
     try {
@@ -80,21 +82,16 @@ function AdminExams() {
   };
 
   // 2. Auto-assign: every enrolled student gets a seat; each one is notified by the server.
+  //    Called by an ActionButton (spinner, and a toast if the server refuses: room too small...).
   const handleAutoSeats = async (exam) => {
-    setBusyId(exam.id);
-    try {
-      const assigned = await assignSeats(exam.id);
-      showToast(`${assigned} seat(s) assigned for ${exam.courseCode}. The students were notified.`, 'success');
-      reload();
-    } catch (err) {
-      showToast(err.message, 'danger');
-    }
-    setBusyId(null);
+    const assigned = await assignSeats(exam.id);
+    showToast(`${assigned} seat(s) assigned for ${exam.courseCode}. The students were notified.`, 'success');
+    reload();
   };
 
   const handleDelete = async () => {
     await deleteExam(toDelete.id); // if it fails, the dialog shows the server's message
-    showToast('Exam deleted. The seated students were notified.', 'success');
+    showToast(past ? 'Exam deleted.' : 'Exam deleted. The seated students were notified.', 'success');
     reload();
   };
 
@@ -104,10 +101,11 @@ function AdminExams() {
 
   const renderExam = (exam) => (
     <ExamRow key={exam.id} exam={exam}>
-      <Button size="sm" variant="primary" onClick={() => handleAutoSeats(exam)} disabled={busyId === exam.id}>
-        {busyId === exam.id ? <Spinner size="sm" animation="border" /> : <Magic className="me-1" />}
-        Auto-assign seats
-      </Button>
+      {!past && (
+        <ActionButton size="sm" variant="outline-primary" icon={<Magic />} onClick={() => handleAutoSeats(exam)}>
+          Auto-assign seats
+        </ActionButton>
+      )}
       <Button size="sm" variant="outline-danger" onClick={() => setToDelete(exam)} aria-label={`Delete ${exam.courseCode} exam`}>
         <Trash />
       </Button>
@@ -124,7 +122,7 @@ function AdminExams() {
           <Col xs={12} md={6} lg={4}>
             <Form.Group controlId="examCourse">
               <Form.Label>Course</Form.Label>
-              <Form.Select value={form.courseId} onChange={(e) => handleChange('courseId', e.target.value)}>
+              <Form.Select value={form.courseId} onChange={(e) => handleChange('courseId', e.target.value)} isInvalid={!!errors.courseId}>
                 <option value="">Choose…</option>
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -132,51 +130,10 @@ function AdminExams() {
                   </option>
                 ))}
               </Form.Select>
+              <Form.Control.Feedback type="invalid">{errors.courseId}</Form.Control.Feedback>
             </Form.Group>
           </Col>
-          <Col xs={6} md={6} lg={2}>
-            <Form.Group controlId="examType">
-              <Form.Label>Type</Form.Label>
-              <Form.Select value={form.type} onChange={(e) => handleChange('type', e.target.value)}>
-                {Object.entries(EXAM_TYPES).map(([value, type]) => (
-                  <option key={value} value={value}>
-                    {type.label}
-                  </option>
-                ))}
-              </Form.Select>
-            </Form.Group>
-          </Col>
-          <Col xs={6} md={4} lg={2}>
-            <Form.Group controlId="examDate">
-              <Form.Label>Date</Form.Label>
-              <Form.Control type="date" value={form.date} onChange={(e) => handleChange('date', e.target.value)} />
-            </Form.Group>
-          </Col>
-          <Col xs={6} md={4} lg={2}>
-            <Form.Group controlId="examStart">
-              <Form.Label>Start</Form.Label>
-              <Form.Control type="time" value={form.start} onChange={(e) => handleChange('start', e.target.value)} />
-            </Form.Group>
-          </Col>
-          <Col xs={6} md={4} lg={2}>
-            <Form.Group controlId="examEnd">
-              <Form.Label>End</Form.Label>
-              <Form.Control type="time" value={form.end} onChange={(e) => handleChange('end', e.target.value)} />
-            </Form.Group>
-          </Col>
-          <Col xs={12} md={6} lg={4}>
-            <Form.Group controlId="examRoom">
-              <Form.Label>Room</Form.Label>
-              <Form.Select value={form.roomId} onChange={(e) => handleChange('roomId', e.target.value)}>
-                <option value="">Choose…</option>
-                {rooms.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.name} ({r.capacity} seats)
-                  </option>
-                ))}
-              </Form.Select>
-            </Form.Group>
-          </Col>
+          <ExamFields form={form} errors={errors} rooms={rooms} onChange={handleChange} />
           <Col xs={12} md={6} lg={8} className="d-flex align-items-end">
             <Button type="submit" variant="primary" disabled={saving}>
               {saving ? <Spinner size="sm" animation="border" /> : <><PlusLg className="me-1" /> Create exam</>}
@@ -215,7 +172,7 @@ function AdminExams() {
       <ConfirmModal
         show={toDelete !== null}
         title="Delete exam"
-        message={toDelete && `Delete the ${toDelete.courseCode} exam? Its seats are deleted and the students notified.`}
+        message={toDelete && `Delete the ${toDelete.courseCode} exam? Its seats are deleted${past ? '' : ' and the students notified'}.`}
         confirmText="Delete"
         variant="danger"
         onConfirm={handleDelete}

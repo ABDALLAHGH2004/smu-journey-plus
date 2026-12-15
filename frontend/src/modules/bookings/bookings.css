@@ -220,6 +220,12 @@
   }
 }
 
+/* The message takes the whole line under its row (flex-wrap or grid) */
+.bk-hours-row__error {
+  flex-basis: 100%;
+  grid-column: 1 / -1;
+}
+
 .bk-exception {
   display: flex;
   justify-content: space-between;

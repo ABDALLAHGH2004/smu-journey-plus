@@ -4,17 +4,19 @@
 // Props:
 //   exceptions - [{ date, reason }]
 //   onAdd      - async onAdd(date, reason). If it throws, the error is shown.
-//   onRemove   - onRemove(date)
+//   onRemove   - async onRemove(date)
 
 import { useState } from 'react';
 import { Form, Button, Alert, Spinner } from 'react-bootstrap';
 import { Trash } from 'react-bootstrap-icons';
-import { formatDay, todayString } from '../../utils/dates';
+import ActionButton from '../../../../components/ActionButton';
+import { formatDay, todayString } from '../../../../utils/dates';
 
 function ExceptionsManager({ exceptions, onAdd, onRemove }) {
   const [date, setDate] = useState('');
   const [reason, setReason] = useState('');
-  const [error, setError] = useState('');
+  const [dateError, setDateError] = useState(''); // under the date field
+  const [error, setError] = useState(''); // message of the server
   const [saving, setSaving] = useState(false);
 
   // Only today and future days off, sorted by date.
@@ -24,10 +26,9 @@ function ExceptionsManager({ exceptions, onAdd, onRemove }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (!date) {
-      setError('Choose a date.');
-      return;
-    }
+    const problem = !date ? 'Choose a date.' : date < todayString() ? 'Choose today or a later day.' : '';
+    setDateError(problem);
+    if (problem) return;
     setSaving(true);
     setError('');
     try {
@@ -51,6 +52,8 @@ function ExceptionsManager({ exceptions, onAdd, onRemove }) {
             value={date}
             onChange={(e) => setDate(e.target.value)}
             aria-label="Day off date"
+            isInvalid={dateError !== ''}
+            aria-describedby="dayoff-error"
             className="bk-date"
           />
           <Form.Control
@@ -65,6 +68,11 @@ function ExceptionsManager({ exceptions, onAdd, onRemove }) {
             {saving ? <Spinner size="sm" animation="border" /> : 'Add day off'}
           </Button>
         </div>
+        {dateError && (
+          <div id="dayoff-error" className="small text-danger-custom">
+            {dateError}
+          </div>
+        )}
         <Form.Text className="text-muted-custom">
           Meetings already booked that day will be cancelled and the students notified.
         </Form.Text>
@@ -78,9 +86,13 @@ function ExceptionsManager({ exceptions, onAdd, onRemove }) {
             <strong>{formatDay(e.date)}</strong>
             {e.reason && <span className="text-muted-custom"> · {e.reason}</span>}
           </span>
-          <Button variant="outline-danger" size="sm" onClick={() => onRemove(e.date)} aria-label="Remove day off">
-            <Trash />
-          </Button>
+          <ActionButton
+            variant="outline-danger"
+            size="sm"
+            icon={<Trash />}
+            onClick={() => onRemove(e.date)}
+            aria-label={`Remove the day off of ${formatDay(e.date)}`}
+          />
         </div>
       ))}
     </div>

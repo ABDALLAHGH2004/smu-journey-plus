@@ -2,18 +2,20 @@
 // Student: their office-hours bookings, split into "Upcoming" and "Past".
 // Props:
 //   bookings   - the student's bookings
-//   onCancel   - onCancel(booking)
+//   onEdit     - onEdit(booking)    upcoming only
+//   onCancel   - onCancel(booking)  upcoming, up to 2 hours before
+//   onDelete   - onDelete(booking)  cancelled or done (a no-show belongs to the professor)
 
 import { Button } from 'react-bootstrap';
-import { CalendarCheck } from 'react-bootstrap-icons';
+import { CalendarCheck, PencilSquare, Trash } from 'react-bootstrap-icons';
 import StatusBadge from '../../../../components/StatusBadge';
 import EmptyState from '../../../../components/EmptyState';
 import { isUpcoming, REASONS, RULES } from '../../services/bookingService';
-import { formatDay, hoursUntil } from '../../utils/dates';
+import { formatDay, hoursUntil } from '../../../../utils/dates';
 
 const reasonLabel = (value) => REASONS.find((r) => r.value === value)?.label || value;
 
-function MyBookingsList({ bookings, onCancel }) {
+function MyBookingsList({ bookings, onEdit, onCancel, onDelete }) {
   const upcoming = bookings.filter(isUpcoming);
   const past = bookings.filter((b) => !isUpcoming(b)).reverse(); // most recent first
 
@@ -44,10 +46,22 @@ function MyBookingsList({ bookings, onCancel }) {
         </div>
         {isUpcoming(b) && (
           <div className="bk-row__actions">
+            {hoursUntil(b.date, b.start) > 0 && (
+              <Button variant="outline-primary" size="sm" onClick={() => onEdit(b)}>
+                <PencilSquare /> Edit
+              </Button>
+            )}
             <Button variant="outline-danger" size="sm" disabled={!canCancel} onClick={() => onCancel(b)}>
               Cancel
             </Button>
             {!canCancel && <div className="small text-muted-custom">Too late to cancel</div>}
+          </div>
+        )}
+        {['cancelled', 'done'].includes(b.status) && (
+          <div className="bk-row__actions">
+            <Button variant="outline-danger" size="sm" onClick={() => onDelete(b)} aria-label="Delete this meeting">
+              <Trash />
+            </Button>
           </div>
         )}
       </div>

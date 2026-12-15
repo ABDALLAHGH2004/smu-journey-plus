@@ -1,24 +1,27 @@
 // JustifyAbsenceModal.jsx
-// Student: send a proof for an absence (course, date, reason, image or PDF).
+// Student: send a proof for an absence (course, date, reason, image or PDF), or correct a
+// justification that is still pending (then the proof already sent is kept unless a new one is chosen).
 // The parent shows it with {show && <JustifyAbsenceModal ... />}, so useState starts fresh each time.
 // Props:
 //   courses         - the student's courses
 //   initialCourseId - course chosen in advance (when opened from a course card), or ''
+//   justification   - the justification to edit, or null for a new one
 //   onSave          - async onSave(data). If it throws, the error is shown in the form.
 //   onClose
 
 import { useState, useRef } from 'react';
 import { Modal, Form, Button, Alert, Spinner, Row, Col } from 'react-bootstrap';
 import { FileEarmarkPdf } from 'react-bootstrap-icons';
-import { ABSENCE_REASONS, todayString } from '../../constants';
+import { ABSENCE_REASONS } from '../../constants';
+import { todayString } from '../../../../utils/dates';
 import { MAX_UPLOAD_MB, MAX_UPLOAD_SIZE, PROOF_TYPES } from '../../../../services/config';
 
-function JustifyAbsenceModal({ courses, initialCourseId, onSave, onClose }) {
+function JustifyAbsenceModal({ courses, initialCourseId, justification = null, onSave, onClose }) {
   const [form, setForm] = useState({
     courseId: initialCourseId,
-    absenceDate: todayString(),
-    reason: '',
-    details: '',
+    absenceDate: justification ? justification.absenceDate : todayString(),
+    reason: justification ? justification.reason : '',
+    details: justification ? justification.details : '',
     proof: null, // { name, type, data (for the preview), file (sent to the server) }
   });
   const [errors, setErrors] = useState({});
@@ -68,7 +71,8 @@ function JustifyAbsenceModal({ courses, initialCourseId, onSave, onClose }) {
     // 'YYYY-MM-DD' texts can be compared directly
     else if (form.absenceDate > todayString()) newErrors.absenceDate = 'The date cannot be in the future.';
     if (!form.reason) newErrors.reason = 'Choose a reason.';
-    if (!form.proof) newErrors.proof = 'Add a proof (image or PDF).';
+    // When editing, the server already has a proof
+    if (!form.proof && !justification) newErrors.proof = 'Add a proof (image or PDF).';
     return newErrors;
   };
 
@@ -92,7 +96,7 @@ function JustifyAbsenceModal({ courses, initialCourseId, onSave, onClose }) {
     <Modal show onHide={onClose} centered size="lg">
       <Form noValidate onSubmit={handleSubmit}>
         <Modal.Header closeButton>
-          <Modal.Title>Justify an absence</Modal.Title>
+          <Modal.Title>{justification ? 'Edit justification' : 'Justify an absence'}</Modal.Title>
         </Modal.Header>
 
         <Modal.Body>
@@ -165,7 +169,10 @@ function JustifyAbsenceModal({ courses, initialCourseId, onSave, onClose }) {
           </Form.Group>
 
           <Form.Group controlId="justifyProof">
-            <Form.Label>Proof * (image or PDF, max {MAX_UPLOAD_MB} MB)</Form.Label>
+            <Form.Label>
+              {justification ? `New proof (optional, now: ${justification.proof.name})` : 'Proof *'} (image or PDF, max{' '}
+              {MAX_UPLOAD_MB} MB)
+            </Form.Label>
             <Form.Control
               type="file"
               accept={PROOF_TYPES.join(',')}
@@ -198,7 +205,7 @@ function JustifyAbsenceModal({ courses, initialCourseId, onSave, onClose }) {
             Cancel
           </Button>
           <Button type="submit" variant="primary" disabled={saving}>
-            {saving ? <Spinner size="sm" animation="border" /> : 'Send justification'}
+            {saving ? <Spinner size="sm" animation="border" /> : justification ? 'Save changes' : 'Send justification'}
           </Button>
         </Modal.Footer>
       </Form>

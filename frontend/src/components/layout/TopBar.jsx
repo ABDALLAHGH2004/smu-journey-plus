@@ -6,10 +6,11 @@
 // (The page title is not repeated here: each page already shows it with PageHeader.)
 
 import { Link, useNavigate } from 'react-router-dom';
-import { Dropdown, Button } from 'react-bootstrap';
-import { Bell, BoxArrowRight } from 'react-bootstrap-icons';
+import { Dropdown } from 'react-bootstrap';
+import { Bell, BoxArrowRight, Person } from 'react-bootstrap-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useNotifications } from '../../context/NotificationContext';
+import ActionButton from '../ActionButton';
 import TopBarSearch from './TopBarSearch';
 import { getRoleText, getInitials } from '../../services/userService';
 
@@ -25,12 +26,13 @@ function formatDate(isoDate) {
 
 function TopBar() {
   const { user, logout } = useAuth();
-  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
+  const { notifications, unreadCount, markAsRead, markAllAsRead, showToast } = useNotifications();
   const navigate = useNavigate();
 
   // Click on a notification: mark it as read, then open its page (if it has one).
+  // We don't wait for the server to open the page; if it fails, a toast says it.
   const handleNotificationClick = (n) => {
-    if (!n.read) markAsRead(n.id);
+    if (!n.read) markAsRead(n.id).catch((error) => showToast(error.message, 'danger'));
     if (n.link) navigate(n.link);
   };
 
@@ -72,9 +74,9 @@ function TopBar() {
             <div className="notif-menu__header">
               <strong>Notifications {unreadCount > 0 && <span className="text-muted-custom">({unreadCount} new)</span>}</strong>
               {unreadCount > 0 && (
-                <Button variant="link" size="sm" className="p-0" onClick={markAllAsRead}>
+                <ActionButton variant="link" size="sm" className="p-0" onClick={markAllAsRead}>
                   Mark all as read
-                </Button>
+                </ActionButton>
               )}
             </div>
 
@@ -116,6 +118,10 @@ function TopBar() {
               <div className="small text-muted-custom">{getRoleText(user)}</div>
             </Dropdown.Header>
             <Dropdown.Divider />
+            <Dropdown.Item as={Link} to="/profile">
+              <Person className="me-2" />
+              My profile
+            </Dropdown.Item>
             <Dropdown.Item onClick={handleLogout} className="text-danger-custom">
               <BoxArrowRight className="me-2" />
               Log out

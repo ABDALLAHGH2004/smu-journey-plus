@@ -6,7 +6,8 @@
 //   children      - buttons on the right (View proof / Review)
 
 import StatusBadge from '../../../../components/StatusBadge';
-import { ABSENCE_REASONS, labelOf, formatDate } from '../../constants';
+import { ABSENCE_REASONS, labelOf } from '../../constants';
+import { formatDate } from '../../../../utils/dates';
 
 function JustificationCard({ justification, studentName, children }) {
   const j = justification; // shorter name

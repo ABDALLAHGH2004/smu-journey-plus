@@ -11,7 +11,7 @@
 
 import { api, toQuery, mapPage } from '../../../services/api';
 import { fullName, idOf } from '../../../services/userService';
-import { hoursUntil, addMinutes, todayString, toDateString, addDays, weekdayOf, formatLongDay } from '../utils/dates';
+import { hoursUntil, addMinutes, todayString, toDateString, addDays, weekdayOf, formatLongDay } from '../../../utils/dates';
 
 export const OPENING = { start: '08:00', end: '18:00', slotMinutes: 60 };
 

@@ -10,7 +10,7 @@
 import { useState, useMemo } from 'react';
 import { Button } from 'react-bootstrap';
 import { ChevronLeft, ChevronRight } from 'react-bootstrap-icons';
-import { WEEK_DAYS, toDateString, toDateTime, todayString, formatMonth } from '../../utils/dates';
+import { WEEK_DAYS, toDateString, toDateTime, todayString, formatMonth } from '../../../../utils/dates';
 
 function ExamCalendar({ exams, initialDate, selectedDate, onSelectDate }) {
   // The month shown = a Date on the 1st of that month.

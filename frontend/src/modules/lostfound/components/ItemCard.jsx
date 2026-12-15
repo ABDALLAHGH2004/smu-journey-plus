@@ -6,7 +6,8 @@
 import { Link } from 'react-router-dom';
 import { Image, GeoAlt, Calendar3, PersonCheck } from 'react-bootstrap-icons';
 import StatusBadge from '../../../components/StatusBadge';
-import { getCategoryLabel, formatDate } from '../constants';
+import { getCategoryLabel } from '../constants';
+import { formatDate } from '../../../utils/dates';
 
 function ItemCard({ item }) {
   return (

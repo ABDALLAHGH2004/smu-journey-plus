@@ -7,8 +7,8 @@
 //   onClose
 
 import { useState } from 'react';
-import { Modal, Form, Button, Alert, Spinner } from 'react-bootstrap';
-import { formatDay } from '../../utils/dates';
+import { Modal, Form, Button, Spinner } from 'react-bootstrap';
+import { formatDay } from '../../../../utils/dates';
 
 function CancelReasonModal({ meeting, onConfirm, onClose }) {
   const [reason, setReason] = useState('');
@@ -40,7 +40,6 @@ function CancelReasonModal({ meeting, onConfirm, onClose }) {
           <p>
             {formatDay(meeting.date)}, {meeting.start} – {meeting.end}. The student will be notified with your reason.
           </p>
-          {error && <Alert variant="danger">{error}</Alert>}
           <Form.Group controlId="cancelReason">
             <Form.Label>Reason</Form.Label>
             <Form.Control
@@ -50,7 +49,9 @@ function CancelReasonModal({ meeting, onConfirm, onClose }) {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. Department meeting moved to this time"
+              isInvalid={error !== ''}
             />
+            <Form.Control.Feedback type="invalid">{error}</Form.Control.Feedback>
           </Form.Group>
         </Modal.Body>
         <Modal.Footer>

@@ -1,18 +1,20 @@
 // BookSlotModal.jsx
-// Student: form to book one office-hours slot.
+// Student: form to book one office-hours slot, or to edit what an upcoming meeting is about
+// (another time = cancel and book again).
 // Props:
 //   professor - the professor
 //   slot      - { date, start, end }
 //   courses   - the student's courses (from courseService)
+//   booking   - the booking to edit, or null for a new one
 //   onBook    - async onBook({ course, reason, message }). If it throws, the error is shown here.
 //   onClose
 
 import { useState } from 'react';
 import { Modal, Form, Button, Alert, Spinner } from 'react-bootstrap';
 import { REASONS } from '../../services/bookingService';
-import { formatDay } from '../../utils/dates';
+import { formatDay } from '../../../../utils/dates';
 
-function BookSlotModal({ professor, slot, courses, onBook, onClose }) {
+function BookSlotModal({ professor, slot, courses, booking = null, onBook, onClose }) {
   // The professor's own courses first, then the others.
   const sortedCourses = [
     ...courses.filter((c) => c.professorId === professor.id),
@@ -20,18 +22,16 @@ function BookSlotModal({ professor, slot, courses, onBook, onClose }) {
   ];
   const firstCourse = sortedCourses[0];
 
-  const [course, setCourse] = useState(firstCourse ? `${firstCourse.code} – ${firstCourse.name}` : '');
-  const [reason, setReason] = useState('course_question');
-  const [message, setMessage] = useState('');
+  // A new booking starts on the professor's course; an edit starts with the saved values.
+  const firstName = firstCourse ? `${firstCourse.code} – ${firstCourse.name}` : 'Other';
+  const [course, setCourse] = useState(booking ? booking.course : firstName);
+  const [reason, setReason] = useState(booking ? booking.reason : 'course_question');
+  const [message, setMessage] = useState(booking ? booking.message : '');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (!course) {
-      setError('Choose a course.');
-      return;
-    }
     setSaving(true);
     setError('');
     try {
@@ -47,7 +47,7 @@ function BookSlotModal({ professor, slot, courses, onBook, onClose }) {
     <Modal show onHide={onClose} centered>
       <Form onSubmit={handleSubmit}>
         <Modal.Header closeButton>
-          <Modal.Title>Book office hours</Modal.Title>
+          <Modal.Title>{booking ? 'Edit meeting' : 'Book office hours'}</Modal.Title>
         </Modal.Header>
         <Modal.Body>
           <div className="bk-summary">
@@ -102,7 +102,7 @@ function BookSlotModal({ professor, slot, courses, onBook, onClose }) {
             Cancel
           </Button>
           <Button type="submit" variant="primary" disabled={saving}>
-            {saving ? <Spinner size="sm" animation="border" /> : 'Book'}
+            {saving ? <Spinner size="sm" animation="border" /> : booking ? 'Save changes' : 'Book'}
           </Button>
         </Modal.Footer>
       </Form>

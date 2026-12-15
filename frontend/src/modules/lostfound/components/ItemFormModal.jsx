@@ -11,7 +11,8 @@
 
 import { useState, useRef } from 'react';
 import { Modal, Form, Button, Alert, Spinner, Row, Col } from 'react-bootstrap';
-import { CATEGORIES, PLACES, todayString } from '../constants';
+import { CATEGORIES, PLACES } from '../constants';
+import { todayString } from '../../../utils/dates';
 import { MAX_UPLOAD_MB, MAX_UPLOAD_SIZE, IMAGE_TYPES } from '../../../services/config';
 
 function ItemFormModal({ item, onSave, onClose }) {

@@ -15,7 +15,7 @@ import LoadingSpinner from '../../../components/LoadingSpinner';
 import ErrorState from '../../../components/ErrorState';
 import EmptyState from '../../../components/EmptyState';
 import { getProfessor, getFreeSlots, getProgramCourses, bookSlot, RULES } from '../services/bookingService';
-import { formatDay } from '../utils/dates';
+import { formatDay } from '../../../utils/dates';
 import BookSlotModal from '../components/student/BookSlotModal';
 import '../bookings.css';
 

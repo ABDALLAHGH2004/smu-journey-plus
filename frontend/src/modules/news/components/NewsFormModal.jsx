@@ -1,7 +1,8 @@
 // NewsFormModal.jsx  (News)
-// Admin: form to add a news item. Every student gets a notification when it is saved.
+// Admin: form to add a news item (every student gets a notification) or to edit one.
 // The parent shows it with {showForm && <NewsFormModal ... />}, so useState starts fresh each time.
 // Props:
+//   news    - the news item to edit, or null for a new one
 //   onSave  - async onSave(data). If it throws, the error is shown in the form.
 //   onClose - close without saving
 
@@ -11,8 +12,20 @@ import { NEWS_CATEGORIES } from '../constants';
 
 const EMPTY_FORM = { title: '', category: 'announcement', startDate: '', endDate: '', summary: '', body: '' };
 
-function NewsFormModal({ onSave, onClose }) {
-  const [form, setForm] = useState(EMPTY_FORM);
+function NewsFormModal({ news = null, onSave, onClose }) {
+  // When editing, the fields start with the values of the news item.
+  const [form, setForm] = useState(
+    news
+      ? {
+          title: news.title,
+          category: news.category,
+          startDate: news.startDate,
+          endDate: news.endDate,
+          summary: news.summary,
+          body: news.body,
+        }
+      : EMPTY_FORM
+  );
   const [errors, setErrors] = useState({}); // one message per invalid field
   const [saveError, setSaveError] = useState(''); // error from the service
   const [saving, setSaving] = useState(false);
@@ -54,7 +67,7 @@ function NewsFormModal({ onSave, onClose }) {
     <Modal show onHide={onClose} centered>
       <Form noValidate onSubmit={handleSubmit}>
         <Modal.Header closeButton>
-          <Modal.Title>Add news</Modal.Title>
+          <Modal.Title>{news ? 'Edit news' : 'Add news'}</Modal.Title>
         </Modal.Header>
 
         <Modal.Body>
@@ -66,7 +79,7 @@ function NewsFormModal({ onSave, onClose }) {
               value={form.title}
               onChange={(e) => handleChange('title', e.target.value)}
               placeholder="e.g. Career fair 2027"
-              maxLength={80}
+              maxLength={100}
               isInvalid={!!errors.title}
             />
             <Form.Control.Feedback type="invalid">{errors.title}</Form.Control.Feedback>
@@ -120,7 +133,7 @@ function NewsFormModal({ onSave, onClose }) {
               value={form.summary}
               onChange={(e) => handleChange('summary', e.target.value)}
               placeholder="One or two sentences"
-              maxLength={240}
+              maxLength={300}
               isInvalid={!!errors.summary}
             />
             <Form.Control.Feedback type="invalid">{errors.summary}</Form.Control.Feedback>
@@ -136,7 +149,7 @@ function NewsFormModal({ onSave, onClose }) {
               placeholder="Program, speakers, how to register…"
               maxLength={3000}
             />
-            <Form.Text>All students will get a notification.</Form.Text>
+            {!news && <Form.Text>All students will get a notification.</Form.Text>}
           </Form.Group>
         </Modal.Body>
 
@@ -145,7 +158,7 @@ function NewsFormModal({ onSave, onClose }) {
             Cancel
           </Button>
           <Button type="submit" variant="primary" disabled={saving}>
-            {saving ? <Spinner size="sm" animation="border" /> : 'Publish'}
+            {saving ? <Spinner size="sm" animation="border" /> : news ? 'Save changes' : 'Publish'}
           </Button>
         </Modal.Footer>
       </Form>

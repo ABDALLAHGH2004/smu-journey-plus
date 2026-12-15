@@ -1,7 +1,8 @@
 // RequestFormModal.jsx
-// Student: form to request an official document.
+// Student: form to request an official document, or to correct a request that is still pending.
 // The parent shows it with {showForm && <RequestFormModal ... />}, so useState starts fresh each time.
 // Props:
+//   request - the request to edit, or null for a new one
 //   onSave  - async onSave(data). If it throws, the error is shown in the form.
 //   onClose - close without saving
 
@@ -11,8 +12,19 @@ import { DOC_TYPES, LANGUAGES } from '../../constants';
 
 const EMPTY_FORM = { type: '', otherText: '', language: 'fr', copies: 1, comment: '' };
 
-function RequestFormModal({ onSave, onClose }) {
-  const [form, setForm] = useState(EMPTY_FORM);
+function RequestFormModal({ request = null, onSave, onClose }) {
+  // Same fields for both uses; when editing, they start with the values of the request.
+  const [form, setForm] = useState(
+    request
+      ? {
+          type: request.type,
+          otherText: request.otherText,
+          language: request.language,
+          copies: request.copies,
+          comment: request.comment,
+        }
+      : EMPTY_FORM
+  );
   const [errors, setErrors] = useState({}); // one message per invalid field
   const [saveError, setSaveError] = useState(''); // error from the service
   const [saving, setSaving] = useState(false);
@@ -55,7 +67,7 @@ function RequestFormModal({ onSave, onClose }) {
     <Modal show onHide={onClose} centered>
       <Form noValidate onSubmit={handleSubmit}>
         <Modal.Header closeButton>
-          <Modal.Title>New request</Modal.Title>
+          <Modal.Title>{request ? 'Edit request' : 'New request'}</Modal.Title>
         </Modal.Header>
 
         <Modal.Body>
@@ -145,7 +157,7 @@ function RequestFormModal({ onSave, onClose }) {
             Cancel
           </Button>
           <Button type="submit" variant="primary" disabled={saving}>
-            {saving ? <Spinner size="sm" animation="border" /> : 'Send request'}
+            {saving ? <Spinner size="sm" animation="border" /> : request ? 'Save changes' : 'Send request'}
           </Button>
         </Modal.Footer>
       </Form>

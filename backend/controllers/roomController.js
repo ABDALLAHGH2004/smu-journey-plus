@@ -155,7 +155,7 @@ async function bookRoom(req, res) {
     if (error.code === 11000) throw httpError(409, 'Sorry, this room was just booked for this hour.');
     throw error;
   }
-  res.status(201).json({ reservation: await reservation.populate('room', 'name building') });
+  res.status(201).json({ reservation: await reservation.populate('room', 'name building capacity') });
 }
 
 // One page of reservations with the room and who booked it.
@@ -168,7 +168,7 @@ function reservationsPage(req, filter) {
   return paginate(req, RoomReservation, fullFilter, (q) =>
     q
       .sort({ date: order, start: order, _id: order }) // _id: two rooms at the same hour keep their order
-      .populate('room', 'name building')
+      .populate('room', 'name building capacity')
       .populate('user', 'firstName lastName email')
   );
 }

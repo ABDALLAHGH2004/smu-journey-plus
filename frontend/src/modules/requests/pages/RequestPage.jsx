@@ -1,12 +1,14 @@
 // RequestPage.jsx  (Module 3 – Requests & Absences, /requests/:id)
 // One document request: its details, where it is now, and its history as a timeline.
-//   student (only their own): cancel while it is pending
+//   student (only their own): edit or cancel while it is pending
 //   admin: move it to the next status
+//   both: delete it once it is closed (collected, rejected or cancelled)
 // The bell links here, so a notification opens the exact request.
 
 import { useState, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { Row, Col, Button } from 'react-bootstrap';
+import { PencilSquare, Trash } from 'react-bootstrap-icons';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotifications } from '../../../context/NotificationContext';
 import { useLoad } from '../../../hooks/useLoad';
@@ -18,25 +20,31 @@ import ErrorState from '../../../components/ErrorState';
 import ConfirmModal from '../../../components/ConfirmModal';
 import {
   getRequest,
+  updateRequest,
   cancelRequest,
+  deleteRequest,
+  OPEN_STATUSES,
   changeRequestStatus,
   canMoveTo,
   getAdminActions,
   ACTION_LABELS,
 } from '../services/requestService';
-import { getDocLabel, labelOf, LANGUAGES, formatDate } from '../constants';
+import { getDocLabel, labelOf, LANGUAGES } from '../constants';
+import { formatDate } from '../../../utils/dates';
 import RequestProgress from '../components/requests/RequestProgress';
 import RequestTimeline from '../components/requests/RequestTimeline';
 import RequestActionModal from '../components/requests/RequestActionModal';
+import RequestFormModal from '../components/requests/RequestFormModal';
 import '../requests.css';
 
 function RequestPage() {
   const { id } = useParams(); // the ":id" of the address /requests/:id
+  const navigate = useNavigate();
   const { user } = useAuth();
   const { showToast } = useNotifications();
   const isAdmin = user.role === 'admin';
 
-  const [dialog, setDialog] = useState(''); // 'cancel' or '' (none)
+  const [dialog, setDialog] = useState(''); // 'edit', 'cancel', 'delete' or '' (none)
   const [nextStatus, setNextStatus] = useState(null); // the status the admin clicked
 
   const load = useCallback(() => getRequest(id), [id]);
@@ -46,6 +54,19 @@ function RequestPage() {
   if (!request) return <LoadingSpinner />;
 
   // ---------- Actions (if the server refuses, the dialog shows its message) ----------
+  const handleEdit = async (data) => {
+    await updateRequest(request.id, data);
+    showToast('Request updated.', 'success');
+    setDialog('');
+    reload();
+  };
+
+  const handleDelete = async () => {
+    await deleteRequest(request.id);
+    showToast('Request deleted.', 'success');
+    navigate('/requests', { replace: true }); // this page no longer exists
+  };
+
   const handleCancel = async () => {
     await cancelRequest(request.id);
     showToast('Request cancelled.', 'success');
@@ -58,6 +79,9 @@ function RequestPage() {
     setNextStatus(null);
     reload();
   };
+
+  const isPending = request.status === 'pending';
+  const isClosed = !OPEN_STATUSES.includes(request.status);
 
   return (
     <>
@@ -78,9 +102,19 @@ function RequestPage() {
                   {ACTION_LABELS[status]}
                 </Button>
               ))}
+            {!isAdmin && isPending && (
+              <Button variant="primary" onClick={() => setDialog('edit')}>
+                <PencilSquare /> Edit
+              </Button>
+            )}
             {!isAdmin && canMoveTo(request, 'cancelled') && (
               <Button variant="outline-danger" onClick={() => setDialog('cancel')}>
                 Cancel request
+              </Button>
+            )}
+            {isClosed && (
+              <Button variant="outline-danger" onClick={() => setDialog('delete')}>
+                <Trash /> Delete
               </Button>
             )}
           </>
@@ -146,6 +180,16 @@ function RequestPage() {
         onConfirm={handleCancel}
         onClose={() => setDialog('')}
       />
+      <ConfirmModal
+        show={dialog === 'delete'}
+        title="Delete request"
+        message={`Delete "${getDocLabel(request)}" and its history? This cannot be undone.`}
+        confirmText="Delete"
+        variant="danger"
+        onConfirm={handleDelete}
+        onClose={() => setDialog('')}
+      />
+      {dialog === 'edit' && <RequestFormModal request={request} onSave={handleEdit} onClose={() => setDialog('')} />}
       {nextStatus && (
         <RequestActionModal
           request={request}

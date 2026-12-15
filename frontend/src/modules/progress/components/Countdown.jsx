@@ -13,6 +13,7 @@ const DAY = 24 * HOUR;
 
 // 9 -> '09'
 const twoDigits = (n) => String(n).padStart(2, '0');
+import '../progress.css'; // also used by the dashboards, which don't load the other progress pages
 
 function Countdown({ target, compact = false }) {
   // The current time. Changing it every second re-renders the component.
