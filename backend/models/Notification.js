@@ -16,4 +16,7 @@ const notificationSchema = new mongoose.Schema(
   { timestamps: true, toJSON } // createdAt = when it was sent
 );
 
+// Index: the bell asks for "the 50 newest of this user" on every page.
+notificationSchema.index({ user: 1, createdAt: -1 });
+
 module.exports = mongoose.model('Notification', notificationSchema);

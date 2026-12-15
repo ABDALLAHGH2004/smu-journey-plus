@@ -17,4 +17,8 @@ const examSchema = new mongoose.Schema(
   { timestamps: true, toJSON }
 );
 
+// Indexes: the room clash check (same room, same day) and the exams of a professor's courses.
+examSchema.index({ room: 1, date: 1 });
+examSchema.index({ course: 1, date: 1 });
+
 module.exports = mongoose.model('Exam', examSchema);

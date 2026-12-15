@@ -30,4 +30,7 @@ const enrollmentSchema = new mongoose.Schema(
 // A student can be enrolled only once in the same course.
 enrollmentSchema.index({ student: 1, course: 1 }, { unique: true });
 
+// Index: the students of a course (professor pages, seat plan).
+enrollmentSchema.index({ course: 1 });
+
 module.exports = mongoose.model('Enrollment', enrollmentSchema);

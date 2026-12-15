@@ -38,4 +38,7 @@ const courseSchema = new mongoose.Schema(
   }
 );
 
+// Index: the courses a professor teaches.
+courseSchema.index({ professor: 1 });
+
 module.exports = mongoose.model('Course', courseSchema);

@@ -48,4 +48,7 @@ const userSchema = new mongoose.Schema(
 );
 
 // mongoose.model('User', ...) -> collection "users"
+// Index: the list of one role, in alphabetical order (the professors, the admin's user list).
+userSchema.index({ role: 1, lastName: 1, firstName: 1 });
+
 module.exports = mongoose.model('User', userSchema);

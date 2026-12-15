@@ -21,4 +21,7 @@ const newsSchema = new mongoose.Schema(
   { timestamps: true, toJSON }
 );
 
+// Index: the news list, newest event first.
+newsSchema.index({ date: -1, createdAt: -1 });
+
 module.exports = mongoose.model('News', newsSchema);

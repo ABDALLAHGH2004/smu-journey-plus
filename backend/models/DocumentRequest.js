@@ -35,5 +35,9 @@ const documentRequestSchema = new mongoose.Schema(
   { timestamps: true, toJSON }
 );
 
+// Indexes: "my requests" (newest first) and the admin queue (by status, newest first).
+documentRequestSchema.index({ student: 1, createdAt: -1 });
+documentRequestSchema.index({ status: 1, createdAt: -1 });
+
 module.exports = mongoose.model('DocumentRequest', documentRequestSchema);
 module.exports.DOC_TYPES = DOC_TYPES;

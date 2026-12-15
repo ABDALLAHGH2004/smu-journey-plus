@@ -39,4 +39,8 @@ officeHourBookingSchema.index(
   { unique: true, partialFilterExpression: { status: 'booked' } }
 );
 
+// Index: "my bookings" of a student, by date.
+// (A professor's meetings use the unique index above: it also starts with professor, date.)
+officeHourBookingSchema.index({ student: 1, date: 1 });
+
 module.exports = mongoose.model('OfficeHourBooking', officeHourBookingSchema);

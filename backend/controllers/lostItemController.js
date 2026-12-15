@@ -70,6 +70,23 @@ async function applyFinder(item, finderText, posterId) {
   item.foundByName = person.name;
 }
 
+// The search of the board, in the title and the description, ignoring case.
+// 1. The TEXT INDEX of the model ($text): fast, whole words. Each word is put between quotes,
+//    so "black bag" means black AND bag (without the quotes MongoDB finds black OR bag).
+// 2. Nothing found? The user may have typed the beginning of a word ("backp"), which a text
+//    index can't find: we look for that piece of text with a regular expression (slower).
+// Returns the filter to use: the other filters + the search.
+async function addSearch(filter, search) {
+  const words = search.replace(/["\\]/g, ' ').split(/\s+/).filter(Boolean);
+  if (words.length === 0) return filter;
+
+  const byWords = { ...filter, $text: { $search: words.map((word) => `"${word}"`).join(' ') } };
+  if (await LostItem.exists(byWords)) return byWords;
+
+  const contains = { $regex: escapeRegex(search), $options: 'i' }; // 'i' = ignore case
+  return { ...filter, $or: [{ title: contains }, { description: contains }] };
+}
+
 // GET /api/lost-items?type=lost&category=keys&place=Library&search=black&mine=true
 // Every filter is optional. Open items first, then returned; newest first inside each group.
 async function listItems(req, res) {
@@ -79,19 +96,11 @@ async function listItems(req, res) {
   if (req.query.place) filter.place = req.query.place;
   if (req.query.mine === 'true') filter.postedBy = req.user._id;
 
-  // Search in the title OR the description, ignoring case ($options: 'i').
-  // The special characters of the text are escaped so ".*" is searched as ".*".
   const search = (req.query.search || '').trim();
-  if (search) {
-    const safe = escapeRegex(search);
-    filter.$or = [
-      { title: { $regex: safe, $options: 'i' } },
-      { description: { $regex: safe, $options: 'i' } },
-    ];
-  }
+  const query = search ? await addSearch(filter, search) : filter;
 
   // status: 1 -> 'open' before 'returned' (alphabetical), createdAt: -1 -> newest first
-  const items = await withPeople(LostItem.find(filter).sort({ status: 1, createdAt: -1 }));
+  const items = await withPeople(LostItem.find(query).sort({ status: 1, createdAt: -1 }));
   res.json({ items });
 }
 

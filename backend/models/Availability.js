@@ -18,4 +18,7 @@ const availabilitySchema = new mongoose.Schema(
   { timestamps: true, toJSON }
 );
 
+// Index: the weekly hours of one professor (read for every slots list).
+availabilitySchema.index({ professor: 1, dayOfWeek: 1 });
+
 module.exports = mongoose.model('Availability', availabilitySchema);

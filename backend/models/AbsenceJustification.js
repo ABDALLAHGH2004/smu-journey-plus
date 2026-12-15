@@ -24,4 +24,8 @@ const absenceJustificationSchema = new mongoose.Schema(
   { timestamps: true, toJSON }
 );
 
+// Indexes: "my justifications" (newest first) and the admin list (by status, newest first).
+absenceJustificationSchema.index({ student: 1, createdAt: -1 });
+absenceJustificationSchema.index({ status: 1, createdAt: -1 });
+
 module.exports = mongoose.model('AbsenceJustification', absenceJustificationSchema);

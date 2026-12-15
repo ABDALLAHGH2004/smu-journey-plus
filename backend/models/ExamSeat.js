@@ -17,4 +17,7 @@ const examSeatSchema = new mongoose.Schema(
 examSeatSchema.index({ exam: 1, student: 1 }, { unique: true });
 examSeatSchema.index({ exam: 1, seat: 1 }, { unique: true });
 
+// Index: "my exams" of a student.
+examSeatSchema.index({ student: 1 });
+
 module.exports = mongoose.model('ExamSeat', examSeatSchema);

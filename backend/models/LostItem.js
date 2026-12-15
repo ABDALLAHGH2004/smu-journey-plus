@@ -43,5 +43,13 @@ const lostItemSchema = new mongoose.Schema(
   { timestamps: true, toJSON } // createdAt = posted on
 );
 
+// ---------- Indexes: MongoDB jumps to the right documents instead of reading the whole collection ----------
+// 1. Text index: the search box. The title counts 3 times more than the description.
+// 2. The order of the board: open items first, newest first.
+// 3. "My posts".
+lostItemSchema.index({ title: 'text', description: 'text' }, { weights: { title: 3, description: 1 } });
+lostItemSchema.index({ status: 1, createdAt: -1 });
+lostItemSchema.index({ postedBy: 1, createdAt: -1 });
+
 module.exports = mongoose.model('LostItem', lostItemSchema);
 module.exports.CATEGORIES = CATEGORIES;
