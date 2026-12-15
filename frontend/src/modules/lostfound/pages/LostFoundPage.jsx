@@ -14,6 +14,7 @@ import { useUrlFilters } from '../../../hooks/useUrlFilters';
 import PageHeader from '../../../components/PageHeader';
 import EmptyState from '../../../components/EmptyState';
 import ErrorState from '../../../components/ErrorState';
+import PageNav from '../../../components/PageNav';
 import LoadingSpinner from '../../../components/LoadingSpinner';
 import { getItems, createItem } from '../services/lostFoundService';
 import ItemFilters from '../components/ItemFilters';
@@ -21,8 +22,8 @@ import ItemCard from '../components/ItemCard';
 import ItemFormModal from '../components/ItemFormModal';
 import '../lostfound.css';
 
-// '' = this filter is off
-const DEFAULT_FILTERS = { type: '', search: '', category: '', place: '', mine: '' };
+// '' = this filter is off. All texts, because they live in the address (?search=bag&page=2).
+const DEFAULT_FILTERS = { type: '', search: '', category: '', place: '', mine: '', page: '1' };
 
 function LostFoundPage() {
   const { showToast } = useNotifications();
@@ -30,9 +31,9 @@ function LostFoundPage() {
   const { filters, setFilter, resetFilters } = useUrlFilters(DEFAULT_FILTERS);
   const [showForm, setShowForm] = useState(false);
 
-  // Load the items when the page opens AND every time a filter changes.
+  // Load one page of items when the page opens AND every time a filter or the page number changes.
   const load = useCallback(() => getItems(filters), [filters]);
-  const { data: items, error, reload } = useLoad(load);
+  const { data: result, error, reload } = useLoad(load);
 
   // Are any filters on? (to choose the empty-state message)
   const hasFilters = ['type', 'search', 'category', 'place', 'mine'].some((name) => filters[name] !== '');
@@ -59,9 +60,9 @@ function LostFoundPage() {
       <ItemFilters filters={filters} onChange={setFilter} />
 
       {error && <ErrorState error={error} onRetry={reload} />}
-      {!error && !items && <LoadingSpinner />}
+      {!error && !result && <LoadingSpinner />}
 
-      {!error && items && items.length === 0 && (
+      {!error && result && result.total === 0 && (
         <EmptyState
           icon={Search}
           title="No items found"
@@ -76,19 +77,20 @@ function LostFoundPage() {
         />
       )}
 
-      {!error && items && items.length > 0 && (
+      {!error && result && result.total > 0 && (
         <>
           <p className="text-muted-custom small mb-2">
-            {items.length} item{items.length > 1 ? 's' : ''}
+            {result.total} item{result.total > 1 ? 's' : ''}
           </p>
           {/* 1 card per row on phones, 2 on tablets, 3 on desktop */}
           <Row xs={1} sm={2} xl={3} className="g-3">
-            {items.map((item) => (
+            {result.items.map((item) => (
               <Col key={item.id}>
                 <ItemCard item={item} />
               </Col>
             ))}
           </Row>
+          <PageNav result={result} onChange={(page) => setFilter('page', String(page))} label="items" />
         </>
       )}
 

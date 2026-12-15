@@ -37,6 +37,25 @@ function hoursUntil(dateString, time) {
   return (new Date(`${dateString}T${time}`) - new Date()) / (1000 * 60 * 60);
 }
 
+// ---------- Filters for documents with a date and an end time (exams, reservations) ----------
+// Not finished yet: a later day, or today with an end time still to come.
+function upcomingFilter() {
+  const now = new Date();
+  const today = toDateString(now);
+  const time = toTime(now.getHours() * 60 + now.getMinutes());
+  return { $or: [{ date: { $gt: today } }, { date: today, end: { $gt: time } }] };
+}
+
+// Finished: the exact opposite.
+function pastFilter() {
+  return { $nor: [upcomingFilter()] };
+}
+
+// Sorts a list by date then start time, soonest first:  list.sort(byDateTime)
+function byDateTime(a, b) {
+  return `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`);
+}
+
 // '09:30' -> 570 (minutes since midnight) and back.
 function toMinutes(time) {
   const [h, m] = time.split(':').map(Number);
@@ -86,6 +105,9 @@ module.exports = {
   todayString,
   addDays,
   hoursUntil,
+  upcomingFilter,
+  pastFilter,
+  byDateTime,
   addMinutes,
   splitIntoSlots,
   weekdayOf,

@@ -5,14 +5,18 @@
 //      The title of an exam opens its page, with the seat list
 // The server checks everything (room clash, room capacity) and notifies the students.
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Row, Col, Form, Button, Alert, Spinner } from 'react-bootstrap';
 import { CalendarEvent, PlusLg, Trash, Magic } from 'react-bootstrap-icons';
 import { useNotifications } from '../../../../context/NotificationContext';
+import { useLoad } from '../../../../hooks/useLoad';
+import { useUrlFilters } from '../../../../hooks/useUrlFilters';
 import LoadingSpinner from '../../../../components/LoadingSpinner';
 import EmptyState from '../../../../components/EmptyState';
+import ErrorState from '../../../../components/ErrorState';
+import PageNav from '../../../../components/PageNav';
 import ConfirmModal from '../../../../components/ConfirmModal';
-import { getAllExams, createExam, deleteExam, autoAssignSeats, isUpcomingExam } from '../../services/progressService';
+import { getAllExams, createExam, deleteExam, autoAssignSeats } from '../../services/progressService';
 import { getProgramCourses } from '../../../bookings/services/bookingService';
 import { getRooms } from '../../../bookings/services/roomService';
 import { EXAM_TYPES } from '../../constants';
@@ -29,27 +33,29 @@ const emptyForm = () => ({
   roomId: '',
 });
 
+// The courses and the rooms of the two lists of the form.
+async function loadFormLists() {
+  const [courses, rooms] = await Promise.all([getProgramCourses(), getRooms()]);
+  return { courses, rooms };
+}
+
+// Upcoming exams first; the choice and the page number are in the address (/exams?when=past&page=2).
+const DEFAULT_FILTERS = { when: 'upcoming', page: '1' };
+
 function AdminExams() {
   const { showToast } = useNotifications();
 
-  const [exams, setExams] = useState(null); // null = still loading
-  const [courses, setCourses] = useState([]);
-  const [rooms, setRooms] = useState([]);
+  const lists = useLoad(loadFormLists);
+  const { filters, setFilter } = useUrlFilters(DEFAULT_FILTERS);
+  const load = useCallback(() => getAllExams(filters), [filters]);
+  const { data: result, error, reload } = useLoad(load);
+  const past = filters.when === 'past';
+
   const [form, setForm] = useState(emptyForm);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState(null); // exam whose seats are being assigned
   const [toDelete, setToDelete] = useState(null);
-
-  useEffect(() => {
-    Promise.all([getAllExams(), getProgramCourses(), getRooms()]).then(([examList, courseList, roomList]) => {
-      setExams(examList);
-      setCourses(courseList);
-      setRooms(roomList);
-    });
-  }, []);
-
-  const reload = useCallback(async () => setExams(await getAllExams()), []);
 
   const handleChange = (name, value) => setForm((current) => ({ ...current, [name]: value }));
 
@@ -67,8 +73,8 @@ function AdminExams() {
       showToast(`${exam.courseCode} exam created. Now assign the seats.`, 'success');
       setForm(emptyForm());
       reload();
-    } catch (error) {
-      setFormError(error.message);
+    } catch (err) {
+      setFormError(err.message);
     }
     setSaving(false);
   };
@@ -80,8 +86,8 @@ function AdminExams() {
       const assigned = await autoAssignSeats(exam.id);
       showToast(`${assigned} seat(s) assigned for ${exam.courseCode}. The students were notified.`, 'success');
       reload();
-    } catch (error) {
-      showToast(error.message, 'danger');
+    } catch (err) {
+      showToast(err.message, 'danger');
     }
     setBusyId(null);
   };
@@ -92,10 +98,9 @@ function AdminExams() {
     reload();
   };
 
-  if (!exams) return <LoadingSpinner />;
-
-  const upcoming = exams.filter(isUpcomingExam);
-  const past = exams.filter((e) => !isUpcomingExam(e)).reverse();
+  if (lists.error) return <ErrorState error={lists.error} onRetry={lists.reload} />;
+  if (!lists.data) return <LoadingSpinner />;
+  const { courses, rooms } = lists.data;
 
   const renderExam = (exam) => (
     <ExamRow key={exam.id} exam={exam}>
@@ -181,19 +186,31 @@ function AdminExams() {
       </Form>
 
       {/* ---------- 2. The exams ---------- */}
-      {exams.length === 0 && <EmptyState icon={CalendarEvent} title="No exams yet" message="Create the first exam above." />}
+      <section>
+        <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <h2 className="pg-section-title m-0">
+            {past ? 'Past exams' : 'Upcoming exams'}
+            {result && ` (${result.total})`}
+          </h2>
+          <Button variant="outline-secondary" onClick={() => setFilter('when', past ? 'upcoming' : 'past')}>
+            {past ? 'Show upcoming exams' : 'Show past exams'}
+          </Button>
+        </div>
 
-      {exams.length > 0 && (
-        <>
-          <h2 className="pg-section-title">Upcoming exams ({upcoming.length})</h2>
-          {upcoming.length === 0 && <p className="pg-small">No upcoming exams.</p>}
-          {upcoming.map(renderExam)}
-
-          <h2 className="pg-section-title">Past exams ({past.length})</h2>
-          {past.length === 0 && <p className="pg-small">No past exams.</p>}
-          {past.map(renderExam)}
-        </>
-      )}
+        {error && <ErrorState error={error} onRetry={reload} />}
+        {!error && !result && <LoadingSpinner />}
+        {!error && result && result.total === 0 && (
+          <EmptyState
+            icon={CalendarEvent}
+            title={past ? 'No past exams' : 'No upcoming exams'}
+            message={past ? '' : 'Create an exam with the form above.'}
+          />
+        )}
+        {!error && result && result.items.map(renderExam)}
+        {!error && result && (
+          <PageNav result={result} onChange={(page) => setFilter('page', String(page))} label="exams" />
+        )}
+      </section>
 
       <ConfirmModal
         show={toDelete !== null}

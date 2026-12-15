@@ -3,39 +3,33 @@
 // (steps or rejection reason), cancel while pending. "Details" opens /requests/:id.
 // Everything comes from MongoDB; the server notifies the admins of a new request.
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import { Button } from 'react-bootstrap';
 import { PlusLg, FileEarmarkText } from 'react-bootstrap-icons';
-import { useAuth } from '../../../../context/AuthContext';
 import { useNotifications } from '../../../../context/NotificationContext';
+import { useLoad } from '../../../../hooks/useLoad';
+import { useUrlFilters } from '../../../../hooks/useUrlFilters';
 import LoadingSpinner from '../../../../components/LoadingSpinner';
 import EmptyState from '../../../../components/EmptyState';
+import ErrorState from '../../../../components/ErrorState';
+import PageNav from '../../../../components/PageNav';
 import ConfirmModal from '../../../../components/ConfirmModal';
 import { getMyRequests, createRequest, cancelRequest, canMoveTo } from '../../services/requestService';
 import { getDocLabel } from '../../constants';
 import RequestCard from './RequestCard';
 import RequestFormModal from './RequestFormModal';
 
+const DEFAULT_FILTERS = { page: '1' }; // the page number is in the address: /requests?page=2
+
 function StudentRequests() {
-  const { user } = useAuth();
   const { showToast } = useNotifications();
 
-  const [requests, setRequests] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { filters, setFilter } = useUrlFilters(DEFAULT_FILTERS);
+  const load = useCallback(() => getMyRequests(filters.page), [filters.page]);
+  const { data: result, error, reload } = useLoad(load);
+
   const [showForm, setShowForm] = useState(false);
   const [toCancel, setToCancel] = useState(null); // request waiting for "Are you sure?"
-
-  // Load my requests when the page opens.
-  useEffect(() => {
-    getMyRequests().then((list) => {
-      setRequests(list);
-      setLoading(false);
-    });
-  }, [user.id]);
-
-  const reload = useCallback(async () => {
-    setRequests(await getMyRequests());
-  }, []);
 
   // Called by RequestFormModal. If the service throws, the form shows the error.
   const handleSave = async (data) => {
@@ -52,7 +46,8 @@ function StudentRequests() {
     reload();
   };
 
-  if (loading) return <LoadingSpinner />;
+  if (error) return <ErrorState error={error} onRetry={reload} />;
+  if (!result) return <LoadingSpinner />;
 
   return (
     <>
@@ -62,7 +57,7 @@ function StudentRequests() {
         </Button>
       </div>
 
-      {requests.length === 0 && (
+      {result.total === 0 && (
         <EmptyState
           icon={FileEarmarkText}
           title="No requests yet"
@@ -70,7 +65,7 @@ function StudentRequests() {
         />
       )}
 
-      {requests.map((request) => (
+      {result.items.map((request) => (
         <RequestCard key={request.id} request={request}>
           {/* Cancel only while pending: the server's status flow (REQUEST_TRANSITIONS) says so */}
           {canMoveTo(request, 'cancelled') && (
@@ -80,6 +75,7 @@ function StudentRequests() {
           )}
         </RequestCard>
       ))}
+      <PageNav result={result} onChange={(page) => setFilter('page', String(page))} label="requests" />
 
       {/* Modals: rendered only when open, so their state starts fresh each time */}
       {showForm && <RequestFormModal onSave={handleSave} onClose={() => setShowForm(false)} />}

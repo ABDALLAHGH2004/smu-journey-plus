@@ -9,12 +9,12 @@ import { Search } from 'react-bootstrap-icons';
 import { useAuth } from '../../context/AuthContext';
 import { ALL_LINKS, rolesFor } from '../../config/navigation';
 import { getMyCourses, getTeachingCourses } from '../../services/courseService';
-import { getUsersByRole } from '../../services/userService';
+import { getProfessors } from '../../services/userService';
 import { getRooms } from '../../modules/bookings/services/roomService';
 
 // Everything we can search: [{ text, kind, path }]
 async function loadSearchItems(user) {
-  const [rooms, professors] = await Promise.all([getRooms(), getUsersByRole('professor')]);
+  const [rooms, professors] = await Promise.all([getRooms(), getProfessors()]);
 
   let courses = [];
   if (user.role === 'student') {

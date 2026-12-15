@@ -7,7 +7,17 @@ const Room = require('../models/Room');
 const RoomReservation = require('../models/RoomReservation');
 const notify = require('../utils/notify');
 const httpError = require('../utils/httpError');
-const { OPENING, DATE_PATTERN, splitIntoSlots, addMinutes, hoursUntil, todayString, formatDay } = require('../utils/time');
+const paginate = require('../utils/paginate');
+const {
+  OPENING,
+  DATE_PATTERN,
+  splitIntoSlots,
+  addMinutes,
+  hoursUntil,
+  upcomingFilter,
+  todayString,
+  formatDay,
+} = require('../utils/time');
 
 // Every bookable hour of a day: ['08:00', '09:00', ..., '17:00']
 const HOURS = splitIntoSlots(OPENING.start, OPENING.end, OPENING.slotMinutes);
@@ -85,21 +95,35 @@ async function bookRoom(req, res) {
   res.status(201).json({ reservation: await reservation.populate('room', 'name building') });
 }
 
-// GET /api/room-reservations/mine   newest first
-async function myReservations(req, res) {
-  const reservations = await RoomReservation.find({ user: req.user._id })
-    .sort({ date: -1, start: -1 })
-    .populate('room', 'name building');
-  res.json({ reservations });
+// One page of reservations with the room and who booked it.
+//   normal:           every reservation, latest date first
+//   ?upcoming=true:   only the ones still to come, soonest first (the Schedule page)
+function reservationsPage(req, filter) {
+  const onlyUpcoming = req.query.upcoming === 'true';
+  const fullFilter = onlyUpcoming ? { ...filter, status: 'booked', ...upcomingFilter() } : filter;
+  const order = onlyUpcoming ? 1 : -1;
+  return paginate(req, RoomReservation, fullFilter, (q) =>
+    q
+      .sort({ date: order, start: order, _id: order }) // _id: two rooms at the same hour keep their order
+      .populate('room', 'name building')
+      .populate('user', 'firstName lastName email')
+  );
 }
 
-// GET /api/room-reservations   (admin) everyone's, with who booked
+// GET /api/room-reservations/mine?page=1
+// "upcoming" = how many are still to come, for the title of the tab.
+async function myReservations(req, res) {
+  const mine = { user: req.user._id };
+  const [result, upcoming] = await Promise.all([
+    reservationsPage(req, mine),
+    RoomReservation.countDocuments({ ...mine, status: 'booked', ...upcomingFilter() }),
+  ]);
+  res.json({ ...result, upcoming });
+}
+
+// GET /api/room-reservations?page=1   (admin) everyone's
 async function allReservations(req, res) {
-  const reservations = await RoomReservation.find()
-    .sort({ date: -1, start: -1 })
-    .populate('room', 'name building')
-    .populate('user', 'firstName lastName email');
-  res.json({ reservations });
+  res.json(await reservationsPage(req, {}));
 }
 
 // PATCH /api/room-reservations/:id/cancel   (the owner, or an admin)

@@ -1,25 +1,18 @@
 // userService.js
-// Users, through the API (backend/controllers/userController.js).
-// The SERVER decides who can see whom:
-//   admin -> everyone, professor -> students and staff, student -> staff only.
+// Users, through the API: the professors (everyone can read them) and the admin's user
+// management (backend/controllers/professorController.js and userController.js).
 
-import { api } from './api';
+import { api, toQuery } from './api';
 
-// Admin only: every user.
-export async function getUsers() {
-  const { users } = await api.get('/users');
-  return users;
+// Every professor, A to Z: { id, firstName, lastName, email, department, office }
+export async function getProfessors() {
+  const { professors } = await api.get('/professors');
+  return professors;
 }
 
-// role: 'student' | 'professor' | 'admin'
-// Professors have their own public list (/api/professors, with their office).
-export async function getUsersByRole(role) {
-  if (role === 'professor') {
-    const { professors } = await api.get('/professors');
-    return professors;
-  }
-  const { users } = await api.get(`/users?role=${role}`);
-  return users;
+// Admin only. filters: { search (name or email), page } -> { items, page, pages, total }
+export async function getUsers(filters) {
+  return api.get(`/users${toQuery(filters)}`);
 }
 
 // Admin: change someone's role (never your own: the server refuses it).

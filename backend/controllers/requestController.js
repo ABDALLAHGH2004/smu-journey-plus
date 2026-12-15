@@ -3,11 +3,12 @@
 // The flow (which status can follow which) is config/rules.js -> REQUEST_TRANSITIONS.
 
 const DocumentRequest = require('../models/DocumentRequest');
-const User = require('../models/User');
 const notify = require('../utils/notify');
 const notifyAdmins = require('../utils/notifyAdmins');
 const httpError = require('../utils/httpError');
-const { fullName, escapeRegex } = require('../utils/text');
+const paginate = require('../utils/paginate');
+const { findStudentIds } = require('../utils/findStudents');
+const { fullName, queryText } = require('../utils/text');
 const { REQUEST_TRANSITIONS, OPEN_STATUSES } = require('../config/rules');
 
 const DOC_LABELS = {
@@ -81,12 +82,10 @@ async function createRequest(req, res) {
   res.status(201).json({ request });
 }
 
-// GET /api/requests/mine   newest first
+// GET /api/requests/mine?page=1   newest first
 async function myRequests(req, res) {
-  const requests = await DocumentRequest.find({ student: req.user._id })
-    .sort({ createdAt: -1 })
-    .populate('history.by', 'firstName lastName role');
-  res.json({ requests });
+  const mine = { student: req.user._id };
+  res.json(await paginate(req, DocumentRequest, mine, (q) => withDetails(q.sort({ createdAt: -1 }))));
 }
 
 // PATCH /api/requests/:id/cancel   only the student who made it, only while pending
@@ -113,28 +112,20 @@ async function getRequest(req, res) {
 
 // ======================= ADMIN =======================
 
-// GET /api/requests?status=open|all|pending|...&type=transcript&search=amira
+// GET /api/requests?status=open|all|pending|...&type=transcript&search=amira&page=1
 //   status 'open' (default) = pending + in progress + ready
 async function listRequests(req, res) {
   const filter = {};
-  const status = req.query.status || 'open';
+  const status = queryText(req.query.status) || 'open';
   if (status === 'open') filter.status = { $in: OPEN_STATUSES };
   else if (status !== 'all') filter.status = status;
-  if (req.query.type) filter.type = req.query.type;
+  if (req.query.type) filter.type = queryText(req.query.type);
 
   // Search by the student's name or email: find those students first, then their requests.
-  const search = (req.query.search || '').trim();
-  if (search) {
-    const safe = escapeRegex(search);
-    const students = await User.find({
-      role: 'student',
-      $or: ['firstName', 'lastName', 'email'].map((field) => ({ [field]: { $regex: safe, $options: 'i' } })),
-    });
-    filter.student = { $in: students.map((s) => s._id) };
-  }
+  const search = queryText(req.query.search);
+  if (search) filter.student = { $in: await findStudentIds(search) };
 
-  const requests = await withDetails(DocumentRequest.find(filter).sort({ createdAt: -1 }));
-  res.json({ requests });
+  res.json(await paginate(req, DocumentRequest, filter, (q) => withDetails(q.sort({ createdAt: -1 }))));
 }
 
 // PATCH /api/requests/:id/status   body { status, note }

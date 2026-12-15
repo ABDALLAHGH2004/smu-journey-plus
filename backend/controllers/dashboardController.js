@@ -15,17 +15,17 @@ const ExamSeat = require('../models/ExamSeat');
 const { studentCourses } = require('../utils/courseView');
 const { currentAverage, needsAbsenceAlert, isBelowPass } = require('../utils/grades');
 const { OPEN_STATUSES } = require('../config/rules');
-const { todayString, hoursUntil } = require('../utils/time');
+const seatCounts = require('../utils/seatCounts');
+const { hoursUntil, byDateTime } = require('../utils/time');
 
 const latestNews = () => News.find().sort({ date: -1, createdAt: -1 }).limit(3);
 const isUpcoming = (exam) => hoursUntil(exam.date, exam.end) > 0;
-const byDateTime = (a, b) => `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`);
 
 // ---------- Student ----------
 async function studentDashboard(user) {
   const [courses, requests, seats, news] = await Promise.all([
     studentCourses(Enrollment, user._id),
-    DocumentRequest.find({ student: user._id, status: { $in: ['pending', 'in_progress', 'ready'] } }).sort({ createdAt: -1 }),
+    DocumentRequest.find({ student: user._id, status: { $in: OPEN_STATUSES } }).sort({ createdAt: -1 }),
     ExamSeat.find({ student: user._id }).populate({
       path: 'exam',
       populate: [{ path: 'course', select: 'code name' }, { path: 'room', select: 'name' }],
@@ -36,7 +36,7 @@ async function studentDashboard(user) {
   // Upcoming exams with my seat and the days left, soonest first.
   const now = new Date();
   const exams = seats
-    .filter((s) => s.exam && s.exam.date >= todayString() && isUpcoming(s.exam))
+    .filter((s) => s.exam && isUpcoming(s.exam))
     .map((s) => ({
       id: s.exam.id,
       courseCode: s.exam.course.code,
@@ -92,19 +92,18 @@ async function professorDashboard(user) {
 
   // Upcoming exams of my courses, with the number of seated students.
   const upcoming = exams.filter((exam) => isUpcoming(exam));
-  const examList = await Promise.all(
-    upcoming.map(async (exam) => ({
-      id: exam.id,
-      courseCode: exam.course.code,
-      courseName: exam.course.name,
-      type: exam.type,
-      date: exam.date,
-      start: exam.start,
-      end: exam.end,
-      room: exam.room.name,
-      studentCount: await ExamSeat.countDocuments({ exam: exam._id }),
-    }))
-  );
+  const counts = await seatCounts(upcoming); // one query for all the exams
+  const examList = upcoming.map((exam) => ({
+    id: exam.id,
+    courseCode: exam.course.code,
+    courseName: exam.course.name,
+    type: exam.type,
+    date: exam.date,
+    start: exam.start,
+    end: exam.end,
+    room: exam.room.name,
+    studentCount: counts[exam.id] || 0,
+  }));
 
   return {
     classAverages,

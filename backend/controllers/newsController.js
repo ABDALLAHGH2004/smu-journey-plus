@@ -5,13 +5,12 @@ const News = require('../models/News');
 const User = require('../models/User');
 const Notification = require('../models/Notification');
 const httpError = require('../utils/httpError');
+const paginate = require('../utils/paginate');
 const { DATE_PATTERN } = require('../utils/time');
 
-// GET /api/news?limit=3   newest event first
+// GET /api/news?page=1&limit=9   newest event first
 async function listNews(req, res) {
-  const limit = Math.min(Number(req.query.limit) || 100, 100);
-  const news = await News.find().sort({ date: -1, createdAt: -1 }).limit(limit);
-  res.json({ news });
+  res.json(await paginate(req, News, {}, (q) => q.sort({ date: -1, createdAt: -1 })));
 }
 
 // GET /api/news/:id

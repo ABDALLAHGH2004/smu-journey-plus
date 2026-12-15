@@ -1933,3 +1933,25 @@ b {
 .agenda__title a:hover {
   text-decoration: underline;
 }
+
+/* ========== "Previous · Page 2 of 5 · Next" under a list (PageNav.jsx) ========== */
+.page-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  color: var(--color-muted);
+}
+
+@media (max-width: 575.98px) {
+  .page-nav {
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+}
+
+/* scrollIntoView() stops under the sticky top bar, not behind it */
+html {
+  scroll-padding-top: calc(var(--topbar-height) + 1rem);
+}

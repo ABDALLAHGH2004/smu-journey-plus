@@ -3,10 +3,12 @@
 // (filtered by the SERVER), and a button for each next status allowed by the flow
 // (REQUEST_TRANSITIONS, sent by the server in /api/config).
 
-import { useState, useEffect, useCallback } from 'react';
-import { Button, Form, InputGroup } from 'react-bootstrap';
-import { Search, FileEarmarkText } from 'react-bootstrap-icons';
+import { useState, useCallback } from 'react';
+import { Button, Form } from 'react-bootstrap';
+import { FileEarmarkText } from 'react-bootstrap-icons';
 import { useNotifications } from '../../../../context/NotificationContext';
+import { useLoad } from '../../../../hooks/useLoad';
+import { useUrlFilters } from '../../../../hooks/useUrlFilters';
 import LoadingSpinner from '../../../../components/LoadingSpinner';
 import EmptyState from '../../../../components/EmptyState';
 import {
@@ -19,13 +21,16 @@ import {
 import { DOC_TYPES } from '../../constants';
 import RequestCard from './RequestCard';
 import RequestActionModal from './RequestActionModal';
+import ErrorState from '../../../../components/ErrorState';
+import PageNav from '../../../../components/PageNav';
+import SearchField from '../../../../components/SearchField';
 import FilterField from '../../../../components/FilterField';
 
 // Every status of the flow ('pending', 'in_progress', ...), for the status filter.
 // A function, because the flow arrives from the server when the app starts.
 const allStatuses = () => Object.keys(REQUEST_TRANSITIONS);
 // "To process" (= still open) is the default: what the admin has to do.
-const EMPTY_FILTERS = { status: 'open', type: '', search: '' };
+const DEFAULT_FILTERS = { status: 'open', type: '', search: '', page: '1' };
 
 // 'in_progress' -> 'In progress'
 const statusText = (status) => status.charAt(0).toUpperCase() + status.slice(1).replace('_', ' ');
@@ -33,30 +38,13 @@ const statusText = (status) => status.charAt(0).toUpperCase() + status.slice(1).
 function AdminRequestQueue() {
   const { showToast } = useNotifications();
 
-  const [requests, setRequests] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  // The filters are in the address; the server filters and sends one page.
+  const { filters, setFilter } = useUrlFilters(DEFAULT_FILTERS);
+  const load = useCallback(() => getAllRequests(filters), [filters]);
+  const { data: result, error, reload } = useLoad(load);
+  const handleSearch = useCallback((text) => setFilter('search', text), [setFilter]);
+
   const [action, setAction] = useState(null); // { request, newStatus } for the action modal
-
-  // Ask the server for the requests matching the filters, when the page opens and every time
-  // a filter changes. The search waits 300 ms after the last key (clearTimeout in the cleanup).
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      getAllRequests(filters).then((list) => {
-        setRequests(list);
-        setLoading(false);
-      });
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [filters]);
-
-  const reload = useCallback(async () => {
-    setRequests(await getAllRequests(filters));
-  }, [filters]);
-
-  const handleFilterChange = (name, value) => {
-    setFilters((current) => ({ ...current, [name]: value }));
-  };
 
   // Called by RequestActionModal. If the server refuses, the modal shows its message.
   // The SERVER checks the flow, writes the history and notifies the student.
@@ -67,28 +55,21 @@ function AdminRequestQueue() {
     reload();
   };
 
-  if (loading) return <LoadingSpinner />;
-
   return (
     <>
       <div className="rq-toolbar card-surface">
-        <FilterField label="Student" htmlFor="rq-search" className="rq-toolbar__search">
-          <InputGroup>
-            <InputGroup.Text>
-              <Search />
-            </InputGroup.Text>
-            <Form.Control
-              id="rq-search"
-              placeholder="Search student name…"
-              value={filters.search}
-              onChange={(e) => handleFilterChange('search', e.target.value)}
-            />
-          </InputGroup>
-        </FilterField>
+        <SearchField
+          id="rq-search"
+          label="Student"
+          className="rq-toolbar__search"
+          placeholder="Search name or email…"
+          value={filters.search}
+          onSearch={handleSearch}
+        />
         <FilterField label="Status" htmlFor="rq-status" className="rq-toolbar__select">
           <Form.Select
             value={filters.status}
-            onChange={(e) => handleFilterChange('status', e.target.value)}
+            onChange={(e) => setFilter('status', e.target.value)}
             id="rq-status"
           >
             <option value="open">To process</option>
@@ -103,7 +84,7 @@ function AdminRequestQueue() {
         <FilterField label="Document" htmlFor="rq-type" className="rq-toolbar__select">
           <Form.Select
             value={filters.type}
-            onChange={(e) => handleFilterChange('type', e.target.value)}
+            onChange={(e) => setFilter('type', e.target.value)}
             id="rq-type"
           >
             <option value="">All documents</option>
@@ -116,42 +97,45 @@ function AdminRequestQueue() {
         </FilterField>
       </div>
 
-      {requests.length === 0 ? (
+      {error && <ErrorState error={error} onRetry={reload} />}
+      {!error && !result && <LoadingSpinner />}
+
+      {!error && result && result.total === 0 && (
         <EmptyState
           icon={FileEarmarkText}
           title="No requests found"
           message={filters.status === 'open' ? 'Nothing left to process.' : 'Try changing the filters.'}
           action={
-            <Button variant="outline-primary" onClick={() => setFilters({ ...EMPTY_FILTERS, status: 'all' })}>
+            <Button variant="outline-primary" onClick={() => setFilter('status', 'all')}>
               Show all requests
             </Button>
           }
         />
-      ) : (
-        <p className="text-muted-custom small mb-2">
-          {requests.length} request{requests.length > 1 ? 's' : ''}
-        </p>
       )}
 
-      {requests.map((request) => (
-        <RequestCard
-          key={request.id}
-          request={request}
-          studentName={request.studentName}
-        >
-          {/* One button per next status allowed by the flow */}
-          {getAdminActions(request).map((newStatus) => (
-            <Button
-              key={newStatus}
-              size="sm"
-              variant={newStatus === 'rejected' ? 'outline-danger' : 'primary'}
-              onClick={() => setAction({ request, newStatus })}
-            >
-              {ACTION_LABELS[newStatus]}
-            </Button>
+      {!error && result && result.total > 0 && (
+        <div>
+          <p className="text-muted-custom small mb-2">
+            {result.total} request{result.total > 1 ? 's' : ''}
+          </p>
+          {result.items.map((request) => (
+            <RequestCard key={request.id} request={request} studentName={request.studentName}>
+              {/* One button per next status allowed by the flow */}
+              {getAdminActions(request).map((newStatus) => (
+                <Button
+                  key={newStatus}
+                  size="sm"
+                  variant={newStatus === 'rejected' ? 'outline-danger' : 'primary'}
+                  onClick={() => setAction({ request, newStatus })}
+                >
+                  {ACTION_LABELS[newStatus]}
+                </Button>
+              ))}
+            </RequestCard>
           ))}
-        </RequestCard>
-      ))}
+          <PageNav result={result} onChange={(page) => setFilter('page', String(page))} label="requests" />
+        </div>
+      )}
 
       {action && (
         <RequestActionModal

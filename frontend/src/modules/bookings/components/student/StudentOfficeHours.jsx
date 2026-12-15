@@ -9,7 +9,7 @@ import { useLoad } from '../../../../hooks/useLoad';
 import LoadingSpinner from '../../../../components/LoadingSpinner';
 import ErrorState from '../../../../components/ErrorState';
 import ConfirmModal from '../../../../components/ConfirmModal';
-import { getUsersByRole } from '../../../../services/userService';
+import { getProfessors } from '../../../../services/userService';
 import { getProgramCourses, getStudentBookings, cancelBooking, isUpcoming } from '../../services/bookingService';
 import { formatDay } from '../../utils/dates';
 import ProfessorList from './ProfessorList';
@@ -18,7 +18,7 @@ import MyBookingsList from './MyBookingsList';
 // The 3 lists of the page, loaded at the same time.
 async function loadOfficeHours() {
   const [professors, courses, bookings] = await Promise.all([
-    getUsersByRole('professor'),
+    getProfessors(),
     getProgramCourses(),
     getStudentBookings(),
   ]);

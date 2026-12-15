@@ -84,12 +84,6 @@ export async function getMyCourses() {
   return courses;
 }
 
-// Courses where I am 1 absence (or less) away from elimination.
-export async function getAbsenceAlerts() {
-  const courses = await getMyCourses();
-  return courses.filter(needsAbsenceAlert);
-}
-
 // ======================= Professor ("My courses" page) =======================
 
 // The courses I teach, each with its students:

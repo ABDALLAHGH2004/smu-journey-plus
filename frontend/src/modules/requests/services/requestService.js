@@ -8,7 +8,7 @@
 //   adminNote, rejectReason, createdAt,
 //   history: [{ status, date, note, byName }] }   oldest first
 
-import { api } from '../../../services/api';
+import { api, toQuery, mapPage } from '../../../services/api';
 import { REQUEST_TRANSITIONS, OPEN_STATUSES } from '../../../services/config';
 import { fullName, idOf } from '../../../services/userService';
 
@@ -48,9 +48,9 @@ function toRequest(r) {
 
 // ---------- Student ----------
 
-export async function getMyRequests() {
-  const { requests } = await api.get('/requests/mine');
-  return requests.map(toRequest);
+// Newest first, 10 per page. -> { items, page, pages, total }
+export async function getMyRequests(page = 1) {
+  return mapPage(await api.get(`/requests/mine${toQuery({ page })}`), toRequest);
 }
 
 // data: { type, otherText, language, copies, comment }
@@ -75,14 +75,10 @@ export async function getRequest(id) {
 
 // ---------- Admin ----------
 
-// filters: { status: 'open' | 'all' | 'pending' | ..., type, search } -> filtered by the SERVER
-export async function getAllRequests(filters = { status: 'all' }) {
-  const params = new URLSearchParams();
-  params.append('status', filters.status || 'all');
-  if (filters.type) params.append('type', filters.type);
-  if (filters.search && filters.search.trim()) params.append('search', filters.search.trim());
-  const { requests } = await api.get(`/requests?${params.toString()}`);
-  return requests.map(toRequest);
+// filters: { status: 'open' | 'all' | 'pending' | ..., type, search, page } -> applied by the SERVER
+// -> { items, page, pages, total }
+export async function getAllRequests(filters) {
+  return mapPage(await api.get(`/requests${toQuery(filters)}`), toRequest);
 }
 
 // Move a request to its next status. note: optional, except for a rejection (the reason).

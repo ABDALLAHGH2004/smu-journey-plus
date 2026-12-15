@@ -5,28 +5,23 @@
 // News shape: { id, title, category, date, endDate ('' = one day), summary, body, createdAt }
 // The cards call the first day "startDate", so we add it.
 
-import { api } from '../../../services/api';
+import { api, toQuery, mapPage } from '../../../services/api';
 
 function toNews(news) {
   return { ...news, startDate: news.date };
 }
 
-// Newest event first.
-export async function getNews() {
-  const { news } = await api.get('/news');
-  return news.map(toNews);
+const NEWS_PER_PAGE = 9; // 3 rows of 3 cards
+
+// Newest event first. -> { items, page, pages, total }
+export async function getNews(page = 1) {
+  return mapPage(await api.get(`/news${toQuery({ page, limit: NEWS_PER_PAGE })}`), toNews);
 }
 
 // One news item, for its own page (/news/:id).
 export async function getNewsItem(id) {
   const { news } = await api.get(`/news/${id}`);
   return toNews(news);
-}
-
-// The "count" most recent news (for the dashboard).
-export async function getLatestNews(count = 3) {
-  const { news } = await api.get(`/news?limit=${count}`);
-  return news.map(toNews);
 }
 
 // Admin: data: { title, category, startDate, endDate, summary, body }

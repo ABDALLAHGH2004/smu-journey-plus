@@ -1,11 +1,7 @@
 // controllers/userController.js
-// The user directory and the admin's user management.
-//
-// Who can list whom (GET /api/users?role=...):
-//   admin     -> everyone
-//   professor -> students and staff (e.g. the names of their students)
-//   student   -> staff only (professors and admins), never other students
-// Without ?role=, the full list is for admins only.
+// The admin's user management: list (with a search), change a role, delete an account.
+// The other roles never read this list: a student sees the professors through GET /api/professors,
+// a professor sees their own students through their courses.
 
 const User = require('../models/User');
 const LostItem = require('../models/LostItem');
@@ -20,32 +16,23 @@ const AbsenceJustification = require('../models/AbsenceJustification');
 const ExamSeat = require('../models/ExamSeat');
 const notify = require('../utils/notify');
 const httpError = require('../utils/httpError');
+const paginate = require('../utils/paginate');
+const { nameFilter } = require('../utils/findStudents');
+const { queryText } = require('../utils/text');
 const { removeUpload, removeProof } = require('../utils/files');
 const { todayString, formatDay } = require('../utils/time');
 
 const ROLES = ['student', 'professor', 'admin'];
 
-// Which roles each role is allowed to list.
-const CAN_LIST = {
-  admin: ['student', 'professor', 'admin'],
-  professor: ['student', 'professor', 'admin'],
-  student: ['professor', 'admin'],
-};
-
-// GET /api/users            (admin)  all users
-// GET /api/users?role=admin (see the rules above)
+// GET /api/users?search=amira&role=student&page=1   (admin)   by role, then by name
 async function listUsers(req, res) {
-  const role = req.query.role;
+  const filter = {};
+  if (ROLES.includes(req.query.role)) filter.role = req.query.role;
+  const search = queryText(req.query.search);
+  if (search) Object.assign(filter, nameFilter(search));
 
-  if (!role) {
-    if (req.user.role !== 'admin') throw httpError(403, 'You are not allowed to do this.');
-  } else if (!CAN_LIST[req.user.role].includes(role)) {
-    throw httpError(403, 'You are not allowed to see this list.');
-  }
-
-  const filter = role ? { role } : {};
-  const users = await User.find(filter).sort({ role: 1, lastName: 1, firstName: 1 });
-  res.json({ users });
+  // _id last: two people with the same name always stay in the same order from page to page.
+  res.json(await paginate(req, User, filter, (q) => q.sort({ role: 1, lastName: 1, firstName: 1, _id: 1 })));
 }
 
 // PATCH /api/users/:id/role   (admin)   body { role }

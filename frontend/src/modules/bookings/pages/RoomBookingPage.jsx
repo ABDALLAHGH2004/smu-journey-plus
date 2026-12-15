@@ -1,33 +1,33 @@
 // RoomBookingPage.jsx  (Module 2 – Bookings: rooms, all roles)
 // Tabs: "Book a room" (type filter + date + hours of each room), "My reservations",
-// and for the admin "All reservations" (can cancel any; the SERVER notifies the user).
+// and for the admin "All reservations" (can cancel any).
 // Note: Study Boxes are not here, they are already in the SMU Journey app.
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { Tabs, Tab, Form, Row, Col } from 'react-bootstrap';
 import { InfoCircle } from 'react-bootstrap-icons';
 import { useAuth } from '../../../context/AuthContext';
 import { useNotifications } from '../../../context/NotificationContext';
+import { useLoad } from '../../../hooks/useLoad';
 import PageHeader from '../../../components/PageHeader';
+import FilterField from '../../../components/FilterField';
 import LoadingSpinner from '../../../components/LoadingSpinner';
+import ErrorState from '../../../components/ErrorState';
 import EmptyState from '../../../components/EmptyState';
-import ConfirmModal from '../../../components/ConfirmModal';
 import {
   ROOM_TYPES,
   getRoomSchedule,
   bookRoom,
-  cancelReservation,
   getMyReservations,
   getAllReservations,
   firstBookableDay,
   defaultBookingDay,
 } from '../services/roomService';
-import { todayString, formatDay } from '../utils/dates';
+import { formatDay } from '../utils/dates';
 import RoomCard from '../components/rooms/RoomCard';
 import BookRoomModal from '../components/rooms/BookRoomModal';
-import ReservationsList from '../components/rooms/ReservationsList';
+import ReservationsTab from '../components/rooms/ReservationsTab';
 import '../bookings.css';
-import FilterField from '../../../components/FilterField';
 
 function RoomBookingPage() {
   const { user } = useAuth();
@@ -41,51 +41,36 @@ function RoomBookingPage() {
   const [tab, setTab] = useState('book');
   const [type, setType] = useState(''); // '' = all types
   const [date, setDate] = useState(startDay.date);
-  const [schedule, setSchedule] = useState([]); // rooms with their hours on "date"
-  const [loading, setLoading] = useState(true);
-
-  const [myReservations, setMyReservations] = useState([]);
-  const [allReservations, setAllReservations] = useState([]);
-
+  const [minePage, setMinePage] = useState(1);
+  const [allPage, setAllPage] = useState(1);
   const [toBook, setToBook] = useState(null); // { room, hour }
-  const [toCancel, setToCancel] = useState(null);
 
-  // Load the schedule every time the date changes.
-  useEffect(() => {
-    getRoomSchedule(date).then((list) => {
-      setSchedule(list);
-      setLoading(false);
-    });
-  }, [date]);
+  // 3 independent lists: each one has its own spinner and its own "Try again".
+  // The schedule: { date, rooms }. Its date tells us if it is the day asked for, or the previous one.
+  const loadSchedule = useCallback(async () => ({ date, rooms: await getRoomSchedule(date) }), [date]);
+  const schedule = useLoad(loadSchedule);
+  const loadMine = useCallback(() => getMyReservations(minePage), [minePage]);
+  const mine = useLoad(loadMine);
+  // Only the admin may read everyone's reservations: the others don't ask the server.
+  const loadAll = useCallback(async () => (isAdmin ? getAllReservations(allPage) : null), [isAdmin, allPage]);
+  const all = useLoad(loadAll);
 
-  // Load the lists once (again if another user logs in: user.id).
-  useEffect(() => {
-    getMyReservations().then(setMyReservations);
-    if (isAdmin) {
-      getAllReservations().then(setAllReservations);
-    }
-  }, [user.id, isAdmin]);
-
-  // Reload everything after a booking or a cancellation.
-  const reload = useCallback(async () => {
-    setSchedule(await getRoomSchedule(date));
-    setMyReservations(await getMyReservations());
-    if (isAdmin) setAllReservations(await getAllReservations());
-  }, [date, isAdmin]);
-
-  const handleDateChange = (value) => {
-    if (!value) return; // the user cleared the field
-    setLoading(true);
-    setDate(value);
+  // After a booking or a cancellation, everything may have changed.
+  const reloadAll = () => {
+    schedule.reload();
+    mine.reload();
+    all.reload();
   };
+
+  const loadingDay = !schedule.data || schedule.data.date !== date;
 
   // Rooms of the chosen type (useMemo: only recomputed when the schedule or the type changes).
   const visibleRooms = useMemo(
-    () => schedule.filter((room) => !type || room.type === type),
-    [schedule, type]
+    () => (schedule.data ? schedule.data.rooms.filter((room) => !type || room.type === type) : []),
+    [schedule.data, type]
   );
 
-  // Called by BookRoomModal. The service checks capacity and double booking.
+  // Called by BookRoomModal. The server checks capacity and double booking.
   const handleBook = async ({ purpose, people }) => {
     const { room, hour } = toBook;
     try {
@@ -93,23 +78,9 @@ function RoomBookingPage() {
       showToast(`${room.name} booked: ${formatDay(date)} at ${hour.start}.`, 'success');
       setToBook(null);
     } finally {
-      reload(); // success or error: show the latest state
+      reloadAll(); // success or error: show the latest state
     }
   };
-
-  const handleCancel = async () => {
-    const reservation = toCancel;
-    try {
-      // An admin cancelling someone else's reservation: the SERVER notifies that user.
-      await cancelReservation(reservation.id);
-      showToast('Reservation cancelled.', 'success');
-      reload();
-    } catch (error) {
-      showToast(error.message, 'danger');
-    }
-  };
-
-  const upcomingMine = myReservations.filter((r) => r.status === 'booked' && r.date >= todayString()).length;
 
   return (
     <>
@@ -119,11 +90,7 @@ function RoomBookingPage() {
         <Tab eventKey="book" title="Book a room">
           <div className="bk-toolbar card-surface">
             <FilterField label="Room type" htmlFor="bk-room-type" className="bk-toolbar__grow">
-              <Form.Select
-                value={type}
-                onChange={(e) => setType(e.target.value)}
-                id="bk-room-type"
-              >
+              <Form.Select value={type} onChange={(e) => setType(e.target.value)} id="bk-room-type">
                 <option value="">All rooms</option>
                 {ROOM_TYPES.map((t) => (
                   <option key={t.value} value={t.value}>
@@ -137,7 +104,8 @@ function RoomBookingPage() {
                 type="date"
                 min={firstBookableDay()}
                 value={date}
-                onChange={(e) => handleDateChange(e.target.value)}
+                // '' = the user cleared the field: keep the day
+                onChange={(e) => e.target.value && setDate(e.target.value)}
                 id="bk-date"
                 className="bk-date"
               />
@@ -152,9 +120,10 @@ function RoomBookingPage() {
             </p>
           )}
 
-          {loading && <LoadingSpinner />}
-          {!loading && visibleRooms.length === 0 && <EmptyState title="No rooms of this type" />}
-          {!loading && (
+          {schedule.error && <ErrorState error={schedule.error} onRetry={schedule.reload} />}
+          {!schedule.error && loadingDay && <LoadingSpinner />}
+          {!schedule.error && !loadingDay && visibleRooms.length === 0 && <EmptyState title="No rooms of this type" />}
+          {!schedule.error && !loadingDay && (
             <Row xs={1} xl={2} className="g-3">
               {visibleRooms.map((room) => (
                 <Col key={room.id}>
@@ -165,13 +134,13 @@ function RoomBookingPage() {
           )}
         </Tab>
 
-        <Tab eventKey="mine" title={`My reservations (${upcomingMine})`}>
-          <ReservationsList reservations={myReservations} onCancel={setToCancel} />
+        <Tab eventKey="mine" title={`My reservations${mine.data ? ` (${mine.data.upcoming})` : ''}`}>
+          <ReservationsTab list={mine} onPage={setMinePage} onChange={reloadAll} />
         </Tab>
 
         {isAdmin && (
           <Tab eventKey="all" title="All reservations">
-            <ReservationsList reservations={allReservations} showOwner onCancel={setToCancel} />
+            <ReservationsTab list={all} onPage={setAllPage} showOwner onChange={reloadAll} />
           </Tab>
         )}
       </Tabs>
@@ -185,22 +154,6 @@ function RoomBookingPage() {
           onClose={() => setToBook(null)}
         />
       )}
-
-      <ConfirmModal
-        show={toCancel !== null}
-        title="Cancel reservation"
-        message={
-          toCancel &&
-          `Cancel this reservation (${formatDay(toCancel.date)} at ${toCancel.start})?${
-            toCancel.userId !== user.id ? ' The user will be notified.' : ''
-          }`
-        }
-        confirmText="Yes, cancel"
-        cancelText="Keep it"
-        variant="danger"
-        onConfirm={handleCancel}
-        onClose={() => setToCancel(null)}
-      />
     </>
   );
 }

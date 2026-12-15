@@ -121,6 +121,12 @@ export function toQuery(filters) {
   return text ? `?${text}` : '';
 }
 
+// A list sent page by page: { items, page, pages, total }. Turns each item into the shape the
+// pages use and keeps the rest:  mapPage(await api.get('/news?page=2'), toNews)
+export function mapPage(result, toItem) {
+  return { ...result, items: result.items.map(toItem) };
+}
+
 // Short names, one per HTTP method.
 export const api = {
   get: (path) => request('GET', path),

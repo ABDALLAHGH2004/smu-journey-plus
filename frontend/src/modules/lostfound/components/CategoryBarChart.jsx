@@ -3,20 +3,20 @@
 // is a percentage of the biggest category.
 // Example: max = 4 items, "Keys" has 2 -> width 50%.
 // Props:
-//   items - all Lost & Found items
+//   counts - { keys: 3, bags: 1, ... } counted by MongoDB (a category with no item is missing)
 
 import { useMemo } from 'react';
 import { CATEGORIES } from '../constants';
 
-function CategoryBarChart({ items }) {
+function CategoryBarChart({ counts }) {
   // [{ value: 'keys', label: 'Keys', count: 2 }, ...]
   const rows = useMemo(
     () =>
       CATEGORIES.map((category) => ({
         ...category,
-        count: items.filter((item) => item.category === category.value).length,
+        count: counts[category.value] || 0,
       })),
-    [items]
+    [counts]
   );
 
   // Biggest count (at least 1, so we never divide by 0).

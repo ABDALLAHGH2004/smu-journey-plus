@@ -27,6 +27,6 @@ roomReservationSchema.index(
 
 // Indexes: "my reservations" (newest first), and the admin's list / one day of every room (by date).
 roomReservationSchema.index({ user: 1, date: -1 });
-roomReservationSchema.index({ date: -1, start: -1 });
+roomReservationSchema.index({ date: -1, start: -1, _id: -1 });
 
 module.exports = mongoose.model('RoomReservation', roomReservationSchema);

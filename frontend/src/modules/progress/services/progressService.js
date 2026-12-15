@@ -6,7 +6,7 @@
 // The calculator MATH stays in calculator.js (pure functions, tested by checkCalculator.js);
 // this file feeds it with the scores from the server.
 
-import { api } from '../../../services/api';
+import { api, toQuery } from '../../../services/api';
 import {
   getMyCourses,
   getCurrentAverage,
@@ -72,12 +72,6 @@ export async function getCalculatorData() {
   const graded = withGoals.filter((c) => c.graded).sort(byRisk);
   const notGraded = withGoals.filter((c) => !c.graded);
   return [...graded, ...notGraded];
-}
-
-// The course where the student is the most at risk (null if no course).
-export async function getMostAtRiskCourse() {
-  const courses = await getCalculatorData();
-  return courses[0] || null;
 }
 
 // "Aim higher": for every letter grade except F, the score needed on the final.
@@ -224,12 +218,6 @@ export async function getStudentExams() {
   return exams;
 }
 
-// My next exam that hasn't ended (null if none).
-export async function getNextExam() {
-  const exams = await getStudentExams();
-  return exams.find(isUpcomingExam) || null;
-}
-
 // My upcoming exams with the number of days left (soonest first).
 export async function getUpcomingExams() {
   const exams = await getStudentExams();
@@ -249,9 +237,9 @@ export async function getProfessorExams() {
 
 // ---------- Admin ----------
 
-export async function getAllExams() {
-  const { exams } = await api.get('/exams');
-  return exams;
+// filters: { when: 'upcoming' | 'past', page } -> { items, page, pages, total }
+export async function getAllExams(filters) {
+  return api.get(`/exams${toQuery(filters)}`);
 }
 
 // data: { courseId, type, date, start, end, roomId }. The server refuses a room clash.

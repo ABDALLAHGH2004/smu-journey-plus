@@ -8,7 +8,7 @@
 //   proof: { name, isImage }, status: 'pending' | 'approved' | 'rejected',
 //   decisionNote (the reject reason), reviewedAt, createdAt }
 
-import { api, getFile } from '../../../services/api';
+import { api, getFile, toQuery, mapPage } from '../../../services/api';
 import { fullName, idOf } from '../../../services/userService';
 
 // One API justification -> one page justification.
@@ -28,9 +28,9 @@ function toJustification(j) {
 
 // ---------- Student ----------
 
-export async function getMyJustifications() {
-  const { justifications } = await api.get('/justifications/mine');
-  return justifications.map(toJustification);
+// Newest first, 10 per page. -> { items, page, pages, total }
+export async function getMyJustifications(page = 1) {
+  return mapPage(await api.get(`/justifications/mine${toQuery({ page })}`), toJustification);
 }
 
 // data: { courseId, absenceDate, reason, details, proofFile (a File) }
@@ -48,9 +48,10 @@ export async function submitJustification(data) {
 
 // ---------- Admin ----------
 
-export async function getAllJustifications() {
-  const { justifications } = await api.get('/justifications');
-  return justifications.map(toJustification);
+// filters: { status: 'pending' | 'approved' | 'rejected' | 'all', course (its id), search, page }
+// -> { items, page, pages, total }, filtered by the SERVER
+export async function getAllJustifications(filters) {
+  return mapPage(await api.get(`/justifications${toQuery(filters)}`), toJustification);
 }
 
 // The server removes one absence (never below 0) and notifies the student.

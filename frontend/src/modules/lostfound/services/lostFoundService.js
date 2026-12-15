@@ -11,8 +11,10 @@
 //   finderName   - who found it: 'Amira Trabelsi' or a typed name ('' if unknown yet)
 //   returnedToName - who got it back ('' until it's returned) }
 
-import { api, toQuery } from '../../../services/api';
+import { api, toQuery, mapPage } from '../../../services/api';
 import { fullName } from '../../../services/userService';
+
+const ITEMS_PER_PAGE = 9; // 3 rows of 3 cards
 
 // One API item -> one page item.
 function toItem(item) {
@@ -39,11 +41,11 @@ function toFormData(fields) {
   return form;
 }
 
-// filters (all optional, '' = off): { type: 'lost' | 'found', category, place, search, mine: 'true' }
-// The SERVER filters and sorts (open first, newest first).
+// filters (all optional, '' = off): { type: 'lost' | 'found', category, place, search, mine: 'true', page }
+// The SERVER filters, sorts (open first, newest first) and cuts into pages.
+// -> { items, page, pages, total }
 export async function getItems(filters = {}) {
-  const { items } = await api.get(`/lost-items${toQuery(filters)}`);
-  return items.map(toItem);
+  return mapPage(await api.get(`/lost-items${toQuery({ limit: ITEMS_PER_PAGE, ...filters })}`), toItem);
 }
 
 // One item, for its own page (/lost-found/:id).

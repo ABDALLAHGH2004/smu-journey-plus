@@ -11,7 +11,7 @@
 // so this file doesn't need the list of users (a student is not allowed to read it).
 
 import { getStudentBookings, getProfessorBookings, isUpcoming } from '../modules/bookings/services/bookingService';
-import { getMyReservations, getAllReservations, isUpcomingReservation } from '../modules/bookings/services/roomService';
+import { getUpcomingReservations } from '../modules/bookings/services/roomService';
 import { getUpcomingExams, getProfessorExams, isUpcomingExam } from '../modules/progress/services/progressService';
 import { EXAM_TYPES } from '../modules/progress/constants';
 
@@ -76,12 +76,12 @@ export async function getAgenda(user) {
     const [exams, meetings, reservations] = await Promise.all([
       getUpcomingExams(user.id),
       getStudentBookings(),
-      getMyReservations(),
+      getUpcomingReservations(false),
     ]);
     return [
       ...exams.map((e) => examItem(e, `Seat ${e.seat}`)),
       ...meetings.filter(isUpcoming).map((m) => meetingItem(m, m.professorName)),
-      ...reservations.filter(isUpcomingReservation).map((r) => roomItem(r)),
+      ...reservations.map((r) => roomItem(r)),
     ].sort(byDateTime);
   }
 
@@ -89,21 +89,19 @@ export async function getAgenda(user) {
     const [exams, meetings, reservations] = await Promise.all([
       getProfessorExams(user.id),
       getProfessorBookings(),
-      getMyReservations(),
+      getUpcomingReservations(false),
     ]);
     return [
       ...exams.filter(isUpcomingExam).map((e) => examItem(e, `${e.studentCount} students`)),
       ...meetings.filter(isUpcoming).map((m) => meetingItem(m, m.studentName)),
-      ...reservations.filter(isUpcomingReservation).map((r) => roomItem(r)),
+      ...reservations.map((r) => roomItem(r)),
     ].sort(byDateTime);
   }
 
   // Admin: every upcoming room reservation on campus, with who booked it.
-  const reservations = await getAllReservations();
-  return reservations
-    .filter(isUpcomingReservation)
-    .map((r) => roomItem(r, r.userName))
-    .sort(byDateTime);
+  // (The server already sends them soonest first.)
+  const reservations = await getUpcomingReservations(true);
+  return reservations.map((r) => roomItem(r, r.userName));
 }
 
 // Pure helper: how many items of each kind in the next "days" days.

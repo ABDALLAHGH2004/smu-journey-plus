@@ -7,7 +7,8 @@ const LostItem = require('../models/LostItem');
 const User = require('../models/User');
 const notify = require('../utils/notify');
 const httpError = require('../utils/httpError');
-const { fullName, escapeRegex } = require('../utils/text');
+const paginate = require('../utils/paginate');
+const { fullName, escapeRegex, queryText } = require('../utils/text');
 const { removeUpload } = require('../utils/files');
 const { DATE_PATTERN, todayString } = require('../utils/time');
 
@@ -87,21 +88,20 @@ async function addSearch(filter, search) {
   return { ...filter, $or: [{ title: contains }, { description: contains }] };
 }
 
-// GET /api/lost-items?type=lost&category=keys&place=Library&search=black&mine=true
+// GET /api/lost-items?type=lost&category=keys&place=Library&search=black&mine=true&page=2
 // Every filter is optional. Open items first, then returned; newest first inside each group.
 async function listItems(req, res) {
   const filter = {};
   if (req.query.type === 'lost' || req.query.type === 'found') filter.type = req.query.type;
-  if (req.query.category) filter.category = req.query.category;
-  if (req.query.place) filter.place = req.query.place;
+  if (req.query.category) filter.category = queryText(req.query.category);
+  if (req.query.place) filter.place = queryText(req.query.place);
   if (req.query.mine === 'true') filter.postedBy = req.user._id;
 
-  const search = (req.query.search || '').trim();
+  const search = queryText(req.query.search);
   const query = search ? await addSearch(filter, search) : filter;
 
   // status: 1 -> 'open' before 'returned' (alphabetical), createdAt: -1 -> newest first
-  const items = await withPeople(LostItem.find(query).sort({ status: 1, createdAt: -1 }));
-  res.json({ items });
+  res.json(await paginate(req, LostItem, query, (q) => withPeople(q.sort({ status: 1, createdAt: -1 }))));
 }
 
 // GET /api/lost-items/:id   one item, with the people

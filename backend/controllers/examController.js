@@ -9,7 +9,9 @@ const Room = require('../models/Room');
 const Enrollment = require('../models/Enrollment');
 const notify = require('../utils/notify');
 const httpError = require('../utils/httpError');
-const { DATE_PATTERN, TIME_PATTERN, formatDay } = require('../utils/time');
+const paginate = require('../utils/paginate');
+const seatCounts = require('../utils/seatCounts');
+const { DATE_PATTERN, TIME_PATTERN, formatDay, byDateTime, upcomingFilter, pastFilter } = require('../utils/time');
 
 const TYPE_LABELS = { midterm: 'midterm', final: 'final', makeup: 'makeup' };
 
@@ -49,8 +51,11 @@ async function findExamOr404(id) {
 // true if the logged-in professor teaches the course of this exam.
 const teaches = (exam, user) => !!exam.course.professor && exam.course.professor.id === user.id;
 
-// Soonest first.
-const byDateTime = (a, b) => `${a.date} ${a.start}`.localeCompare(`${b.date} ${b.start}`);
+// A list of exams in the flat shape, each with its number of seated students.
+async function examViews(exams) {
+  const counts = await seatCounts(exams);
+  return exams.map((exam) => ({ ...examView(exam), studentCount: counts[exam.id] || 0 }));
+}
 
 // "CS210 final exam, Mon 30 Nov 09:00–11:00, Amphitheater A"
 const examText = (e) => `${e.courseCode} ${TYPE_LABELS[e.type]} exam, ${formatDay(e.date)} ${e.start}–${e.end}, ${e.room}`;
@@ -74,10 +79,7 @@ async function myExams(req, res) {
 async function teachingExams(req, res) {
   const courses = await Course.find({ professor: req.user._id });
   const exams = await withDetails(Exam.find({ course: { $in: courses.map((c) => c._id) } }));
-  const result = await Promise.all(
-    exams.map(async (exam) => ({ ...examView(exam), studentCount: await ExamSeat.countDocuments({ exam: exam._id }) }))
-  );
-  res.json({ exams: result.sort(byDateTime) });
+  res.json({ exams: (await examViews(exams)).sort(byDateTime) });
 }
 
 // GET /api/exams/:id   one exam:
@@ -100,13 +102,15 @@ async function getExam(req, res) {
 
 // ======================= ADMIN =======================
 
-// GET /api/exams   every exam, with its number of seats
+// GET /api/exams?when=upcoming|past&page=1   with the number of seats
+//   upcoming (default): soonest first      past: latest first
 async function listExams(req, res) {
-  const exams = await withDetails(Exam.find());
-  const result = await Promise.all(
-    exams.map(async (exam) => ({ ...examView(exam), studentCount: await ExamSeat.countDocuments({ exam: exam._id }) }))
+  const past = req.query.when === 'past';
+  const order = past ? -1 : 1;
+  const result = await paginate(req, Exam, past ? pastFilter() : upcomingFilter(), (q) =>
+    withDetails(q.sort({ date: order, start: order, _id: order }))
   );
-  res.json({ exams: result.sort(byDateTime) });
+  res.json({ ...result, items: await examViews(result.items) });
 }
 
 // POST /api/exams   body { courseId, type, date, start, end, roomId }

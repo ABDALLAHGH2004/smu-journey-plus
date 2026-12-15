@@ -1,59 +1,38 @@
 // AdminJustifications.jsx
 // Admin view of /absences: justifications to review, with filters (status, course)
-// and a search by student name. Approve -> the student loses one absence in that course.
+// and a search by student name, all applied by the SERVER. Approve -> the student loses one absence in that course.
 
-import { useState, useEffect, useMemo, useCallback } from 'react';
-import { Button, Form, InputGroup } from 'react-bootstrap';
-import { Search, FileEarmarkCheck } from 'react-bootstrap-icons';
+import { useState, useCallback } from 'react';
+import { Button, Form } from 'react-bootstrap';
+import { FileEarmarkCheck } from 'react-bootstrap-icons';
 import { useNotifications } from '../../../../context/NotificationContext';
+import { useLoad } from '../../../../hooks/useLoad';
+import { useUrlFilters } from '../../../../hooks/useUrlFilters';
 import LoadingSpinner from '../../../../components/LoadingSpinner';
 import EmptyState from '../../../../components/EmptyState';
 import { getAllJustifications, approveJustification, rejectJustification } from '../../services/absenceService';
+import { getProgramCourses } from '../../../bookings/services/bookingService';
 import JustificationCard from './JustificationCard';
 import ReviewJustificationModal from './ReviewJustificationModal';
+import ErrorState from '../../../../components/ErrorState';
+import PageNav from '../../../../components/PageNav';
+import SearchField from '../../../../components/SearchField';
 import FilterField from '../../../../components/FilterField';
 
 // "Pending" is the default: what the admin has to do.
-const EMPTY_FILTERS = { status: 'pending', course: '', search: '' };
+const DEFAULT_FILTERS = { status: 'pending', course: '', search: '', page: '1' };
 
 function AdminJustifications() {
   const { showToast } = useNotifications();
 
-  const [justifications, setJustifications] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  // The filters are in the address; the server filters and sends one page.
+  const { filters, setFilter } = useUrlFilters(DEFAULT_FILTERS);
+  const load = useCallback(() => getAllJustifications(filters), [filters]);
+  const { data: result, error, reload } = useLoad(load);
+  const { data: courses } = useLoad(getProgramCourses); // for the "Course" filter
+  const handleSearch = useCallback((text) => setFilter('search', text), [setFilter]);
+
   const [selected, setSelected] = useState(null); // justification open in the review modal
-
-  useEffect(() => {
-    getAllJustifications().then((list) => {
-      setJustifications(list);
-      setLoading(false);
-    });
-  }, []);
-
-  const reload = useCallback(async () => {
-    setJustifications(await getAllJustifications());
-  }, []);
-
-  const handleFilterChange = (name, value) => {
-    setFilters((current) => ({ ...current, [name]: value }));
-  };
-
-  // Course codes for the filter, without duplicates (a Set keeps each value once), A→Z.
-  const courseCodes = useMemo(
-    () => [...new Set(justifications.map((j) => j.course.code))].sort(),
-    [justifications]
-  );
-
-  const visible = useMemo(() => {
-    const search = filters.search.trim().toLowerCase();
-    return justifications.filter((j) => {
-      if (filters.status !== 'all' && j.status !== filters.status) return false;
-      if (filters.course && j.course.code !== filters.course) return false;
-      if (search && !j.studentName.toLowerCase().includes(search)) return false;
-      return true;
-    });
-  }, [justifications, filters]);
 
   // Called by the review modal. If the server refuses, the modal shows its message.
   // The SERVER removes the absence and notifies the student.
@@ -71,28 +50,21 @@ function AdminJustifications() {
     reload();
   };
 
-  if (loading) return <LoadingSpinner />;
-
   return (
     <>
       <div className="rq-toolbar card-surface">
-        <FilterField label="Student" htmlFor="ab-search" className="rq-toolbar__search">
-          <InputGroup>
-            <InputGroup.Text>
-              <Search />
-            </InputGroup.Text>
-            <Form.Control
-              id="ab-search"
-              placeholder="Search student name…"
-              value={filters.search}
-              onChange={(e) => handleFilterChange('search', e.target.value)}
-            />
-          </InputGroup>
-        </FilterField>
+        <SearchField
+          id="ab-search"
+          label="Student"
+          className="rq-toolbar__search"
+          placeholder="Search name or email…"
+          value={filters.search}
+          onSearch={handleSearch}
+        />
         <FilterField label="Status" htmlFor="ab-status" className="rq-toolbar__select">
           <Form.Select
             value={filters.status}
-            onChange={(e) => handleFilterChange('status', e.target.value)}
+            onChange={(e) => setFilter('status', e.target.value)}
             id="ab-status"
           >
             <option value="pending">To review</option>
@@ -104,47 +76,54 @@ function AdminJustifications() {
         <FilterField label="Course" htmlFor="ab-course" className="rq-toolbar__select">
           <Form.Select
             value={filters.course}
-            onChange={(e) => handleFilterChange('course', e.target.value)}
+            onChange={(e) => setFilter('course', e.target.value)}
             id="ab-course"
           >
             <option value="">All courses</option>
-            {courseCodes.map((code) => (
-              <option key={code} value={code}>
-                {code}
+            {(courses || []).map((course) => (
+              <option key={course.id} value={course.id}>
+                {course.code}
               </option>
             ))}
           </Form.Select>
         </FilterField>
       </div>
 
-      {visible.length === 0 ? (
+      {error && <ErrorState error={error} onRetry={reload} />}
+      {!error && !result && <LoadingSpinner />}
+
+      {!error && result && result.total === 0 && (
         <EmptyState
           icon={FileEarmarkCheck}
           title="No justifications found"
           message={filters.status === 'pending' ? 'Nothing left to review.' : 'Try changing the filters.'}
           action={
-            <Button variant="outline-primary" onClick={() => setFilters({ ...EMPTY_FILTERS, status: 'all' })}>
+            <Button variant="outline-primary" onClick={() => setFilter('status', 'all')}>
               Show all justifications
             </Button>
           }
         />
-      ) : (
-        <p className="text-muted-custom small mb-2">
-          {visible.length} justification{visible.length > 1 ? 's' : ''}
-        </p>
       )}
 
-      {visible.map((j) => (
-        <JustificationCard key={j.id} justification={j} studentName={j.studentName}>
-          <Button
-            variant={j.status === 'pending' ? 'primary' : 'outline-primary'}
-            size="sm"
-            onClick={() => setSelected(j)}
-          >
-            {j.status === 'pending' ? 'Review' : 'View'}
-          </Button>
-        </JustificationCard>
-      ))}
+      {!error && result && result.total > 0 && (
+        <div>
+          <p className="text-muted-custom small mb-2">
+            {result.total} justification{result.total > 1 ? 's' : ''}
+          </p>
+          {result.items.map((j) => (
+            <JustificationCard key={j.id} justification={j} studentName={j.studentName}>
+              <Button
+                variant={j.status === 'pending' ? 'primary' : 'outline-primary'}
+                size="sm"
+                onClick={() => setSelected(j)}
+              >
+                {j.status === 'pending' ? 'Review' : 'View'}
+              </Button>
+            </JustificationCard>
+          ))}
+          <PageNav result={result} onChange={(page) => setFilter('page', String(page))} label="justifications" />
+        </div>
+      )}
 
       {selected && (
         <ReviewJustificationModal

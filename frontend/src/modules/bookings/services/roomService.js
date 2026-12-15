@@ -9,7 +9,7 @@
 // Like office hours, the hours of a room are NOT stored: the server splits the opening
 // hours (08:00–18:00) into 1-hour slots and checks the reservations against them.
 
-import { api } from '../../../services/api';
+import { api, toQuery, mapPage } from '../../../services/api';
 import { fullName, idOf } from '../../../services/userService';
 import { hoursUntil, addMinutes, todayString, toDateString, addDays, weekdayOf, formatLongDay } from '../utils/dates';
 
@@ -98,19 +98,21 @@ export async function cancelReservation(reservationId) {
   return toReservation(reservation);
 }
 
-// A reservation that is still booked and hasn't ended (used by the dashboard).
-export function isUpcomingReservation(r) {
-  return r.status === 'booked' && hoursUntil(r.date, r.end) > 0;
+// The logged-in user's reservations, latest date first.
+// -> { items, page, pages, total, upcoming (how many are still to come) }
+export async function getMyReservations(page = 1) {
+  return mapPage(await api.get(`/room-reservations/mine${toQuery({ page })}`), toReservation);
 }
 
-// The logged-in user's reservations, newest first.
-export async function getMyReservations() {
-  const { reservations } = await api.get('/room-reservations/mine');
-  return reservations.map(toReservation);
+// Admin only: everyone's reservations, with who booked them. -> { items, page, pages, total }
+export async function getAllReservations(page = 1) {
+  return mapPage(await api.get(`/room-reservations${toQuery({ page })}`), toReservation);
 }
 
-// Admin only: everyone's reservations, with who booked them.
-export async function getAllReservations() {
-  const { reservations } = await api.get('/room-reservations');
-  return reservations.map(toReservation);
+// The reservations still to come, soonest first, for the Schedule page and the dashboards
+// (100 at most). everyone: true = the whole campus (admin only), false = only mine.
+export async function getUpcomingReservations(everyone) {
+  const path = everyone ? '/room-reservations' : '/room-reservations/mine';
+  const { items } = await api.get(`${path}?upcoming=true&limit=100`);
+  return items.map(toReservation);
 }

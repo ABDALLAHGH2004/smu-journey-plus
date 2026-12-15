@@ -12,4 +12,10 @@ function escapeRegex(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-module.exports = { fullName, escapeRegex };
+// A text of the address (?search=...): '' if it is missing, cut to 100 characters.
+// ?search[a]=b gives an object instead of a text: it is ignored.
+function queryText(value) {
+  return typeof value === 'string' ? value.trim().slice(0, 100) : '';
+}
+
+module.exports = { fullName, escapeRegex, queryText };

@@ -7,7 +7,9 @@ const Enrollment = require('../models/Enrollment');
 const notify = require('../utils/notify');
 const notifyAdmins = require('../utils/notifyAdmins');
 const httpError = require('../utils/httpError');
-const { fullName } = require('../utils/text');
+const paginate = require('../utils/paginate');
+const { findStudentIds } = require('../utils/findStudents');
+const { fullName, queryText } = require('../utils/text');
 const { removeProof, proofPath } = require('../utils/files');
 const { DATE_PATTERN, todayString, formatDay } = require('../utils/time');
 
@@ -70,10 +72,10 @@ async function createJustification(req, res) {
   }
 }
 
-// GET /api/justifications/mine   newest first
+// GET /api/justifications/mine?page=1   newest first
 async function myJustifications(req, res) {
-  const justifications = await withDetails(AbsenceJustification.find({ student: req.user._id }).sort({ createdAt: -1 }));
-  res.json({ justifications });
+  const mine = { student: req.user._id };
+  res.json(await paginate(req, AbsenceJustification, mine, (q) => withDetails(q.sort({ createdAt: -1 }))));
 }
 
 // ======================= STUDENT (owner) or ADMIN =======================
@@ -106,10 +108,17 @@ async function getProof(req, res) {
 
 // ======================= ADMIN =======================
 
-// GET /api/justifications   all, newest first
+// GET /api/justifications?status=pending|approved|rejected|all&course=<course id>&search=amira&page=1
+//   newest first; status 'pending' (default) = still to review
 async function listJustifications(req, res) {
-  const justifications = await withDetails(AbsenceJustification.find().sort({ createdAt: -1 }));
-  res.json({ justifications });
+  const filter = {};
+  const status = queryText(req.query.status) || 'pending';
+  if (status !== 'all') filter.status = status;
+  if (req.query.course) filter.course = queryText(req.query.course);
+  const search = queryText(req.query.search);
+  if (search) filter.student = { $in: await findStudentIds(search) };
+
+  res.json(await paginate(req, AbsenceJustification, filter, (q) => withDetails(q.sort({ createdAt: -1 }))));
 }
 
 // Only a pending justification can be reviewed.
