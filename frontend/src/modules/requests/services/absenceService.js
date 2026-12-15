@@ -1,14 +1,14 @@
 // absenceService.js  (Module 3 – Requests & Absences)
 // Absence justifications, through the API (backend/controllers/justificationController.js).
-// The student sends a proof (image or PDF, saved in backend/uploads/); the admin
+// The student sends a proof (image or PDF, kept in a PRIVATE folder of the server); the admin
 // approves it (the server removes one absence) or rejects it with a reason.
 //
 // Justification shape used by the pages:
 // { id, studentId, studentName, courseId, course: { code, name }, absenceDate, reason, details,
-//   proof: { name, url, data, type }, status: 'pending' | 'approved' | 'rejected',
+//   proof: { name, isImage }, status: 'pending' | 'approved' | 'rejected',
 //   decisionNote (the reject reason), reviewedAt, createdAt }
 
-import { api } from '../../../services/api';
+import { api, getFile } from '../../../services/api';
 import { fullName, idOf } from '../../../services/userService';
 
 // One API justification -> one page justification.
@@ -21,13 +21,8 @@ function toJustification(j) {
     course: j.course && typeof j.course === 'object' ? { code: j.course.code, name: j.course.name } : { code: '?', name: 'Unknown course' },
     absenceDate: j.date,
     decisionNote: j.rejectReason,
-    // data = the URL, type = what kind of file: the review modal shows an image, opens a PDF
-    proof: {
-      name: j.proofName,
-      url: j.proofUrl,
-      data: j.proofUrl,
-      type: j.proofUrl.toLowerCase().endsWith('.pdf') ? 'application/pdf' : 'image/*',
-    },
+    // the review modal shows an image, and opens a PDF in a new tab
+    proof: { name: j.proofName, isImage: !j.proofFile.endsWith('.pdf') },
   };
 }
 
@@ -71,7 +66,24 @@ export async function rejectJustification(id, reason) {
   return toJustification(justification);
 }
 
-// Open the proof in a new tab (it's a normal file served by the API: /uploads/...).
-export function openProof(proof) {
-  window.open(proof.url, '_blank', 'noopener');
+// ---------- The proof file (its student or an admin) ----------
+
+// A temporary address of the proof, for an <img>. The server checks who is asking.
+export async function getProofUrl(justificationId) {
+  return getFile(`/justifications/${justificationId}/proof`);
+}
+
+// Open the proof in a new tab. The empty tab is opened FIRST, during the click: browsers block
+// a tab opened later (after the download) as a pop-up.
+export async function openProof(justificationId) {
+  const tab = window.open('', '_blank');
+  try {
+    const url = await getProofUrl(justificationId);
+    if (tab) tab.location.href = url;
+    // The tab has the file after a minute at most: free the memory.
+    setTimeout(() => URL.revokeObjectURL(url), 60 * 1000);
+  } catch (error) {
+    if (tab) tab.close();
+    throw error; // the page shows the message
+  }
 }

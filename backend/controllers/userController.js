@@ -20,7 +20,7 @@ const AbsenceJustification = require('../models/AbsenceJustification');
 const ExamSeat = require('../models/ExamSeat');
 const notify = require('../utils/notify');
 const httpError = require('../utils/httpError');
-const { removeUpload } = require('../utils/files');
+const { removeUpload, removeProof } = require('../utils/files');
 const { todayString, formatDay } = require('../utils/time');
 
 const ROLES = ['student', 'professor', 'admin'];
@@ -86,7 +86,7 @@ async function deleteUser(req, res) {
 
   // 2b. Their courses, document requests, absence proofs (and the files) and exam seats.
   const proofs = await AbsenceJustification.find({ student: user._id });
-  proofs.forEach((proof) => removeUpload(proof.proofUrl));
+  proofs.forEach((proof) => removeProof(proof.proofFile));
   await Promise.all([
     Enrollment.deleteMany({ student: user._id }),
     DocumentRequest.deleteMany({ student: user._id }),

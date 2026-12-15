@@ -12,7 +12,7 @@
 import { useState, useRef } from 'react';
 import { Modal, Form, Button, Alert, Spinner, Row, Col } from 'react-bootstrap';
 import { CATEGORIES, PLACES, todayString } from '../constants';
-import { MAX_UPLOAD_MB, MAX_UPLOAD_SIZE } from '../../../services/config';
+import { MAX_UPLOAD_MB, MAX_UPLOAD_SIZE, IMAGE_TYPES } from '../../../services/config';
 
 function ItemFormModal({ item, onSave, onClose }) {
   const isEdit = item !== null;
@@ -49,8 +49,8 @@ function ItemFormModal({ item, onSave, onClose }) {
     const file = event.target.files[0];
     if (!file) return;
 
-    if (!file.type.startsWith('image/')) {
-      setErrors((current) => ({ ...current, photo: 'Please choose an image file.' }));
+    if (!IMAGE_TYPES.includes(file.type)) {
+      setErrors((current) => ({ ...current, photo: 'Please choose an image (JPG, PNG, WebP or GIF).' }));
       event.target.value = '';
       return;
     }
@@ -265,7 +265,7 @@ function ItemFormModal({ item, onSave, onClose }) {
             <Form.Label>Photo (optional, max {MAX_UPLOAD_MB} MB)</Form.Label>
             <Form.Control
               type="file"
-              accept="image/*"
+              accept={IMAGE_TYPES.join(',')}
               ref={fileInputRef}
               onChange={handlePhotoChange}
               isInvalid={!!errors.photo}

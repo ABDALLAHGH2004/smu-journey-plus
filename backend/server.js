@@ -30,6 +30,7 @@ const examRoutes = require('./routes/examRoutes');
 const newsRoutes = require('./routes/newsRoutes');
 const programCourseRoutes = require('./routes/programCourseRoutes');
 const dashboardRoutes = require('./routes/dashboardRoutes');
+const { UPLOADS_FOLDER } = require('./utils/files');
 const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
@@ -50,7 +51,7 @@ app.use(cors());
 app.use(express.json());
 
 // ---------- Routes ----------
-// Quick check that the API is up:  curl http://localhost:5000/api/health
+// Quick check that the API is up:  curl http://localhost:5001/api/health
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
@@ -75,8 +76,13 @@ app.use('/api/news', newsRoutes); //                         campus news
 app.use('/api/program-courses', programCourseRoutes); //     the curriculum
 app.use('/api/dashboard', dashboardRoutes); //               home page numbers
 
-// Uploaded files (photos, proofs...) are served as static files: /uploads/<file name>
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+// Lost & Found photos are public static files: /uploads/<file name>
+// (The absence proofs are NOT here: they are in proofs/, read through /api/justifications/:id/proof.)
+// nosniff: the browser must trust our file type and never guess "this looks like a web page".
+app.use(
+  '/uploads',
+  express.static(UPLOADS_FOLDER, { setHeaders: (res) => res.set('X-Content-Type-Options', 'nosniff') })
+);
 
 // ---------- Errors (always last) ----------
 app.use(notFound); // no route matched

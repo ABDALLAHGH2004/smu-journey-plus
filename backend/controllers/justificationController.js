@@ -7,7 +7,7 @@ const Enrollment = require('../models/Enrollment');
 const notify = require('../utils/notify');
 const notifyAdmins = require('../utils/notifyAdmins');
 const httpError = require('../utils/httpError');
-const { removeUpload } = require('../utils/files');
+const { removeProof, proofPath } = require('../utils/files');
 const { DATE_PATTERN, todayString, formatDay } = require('../utils/time');
 
 const REASONS = ['medical', 'family', 'university', 'other'];
@@ -25,7 +25,6 @@ function withDetails(query) {
 
 // POST /api/justifications   (multipart: courseId, date, reason, details, proof)
 async function createJustification(req, res) {
-  const uploadedUrl = req.file ? `/uploads/${req.file.filename}` : '';
   try {
     const { courseId, date, reason } = req.body;
     const details = (req.body.details || '').trim();
@@ -56,7 +55,7 @@ async function createJustification(req, res) {
       date,
       reason,
       details,
-      proofUrl: uploadedUrl,
+      proofFile: req.file.filename, // saved in backend/proofs/ (private)
       proofName: req.file.originalname,
     });
 
@@ -67,7 +66,7 @@ async function createJustification(req, res) {
     );
     res.status(201).json({ justification: await withDetails(AbsenceJustification.findById(justification._id)) });
   } catch (error) {
-    removeUpload(uploadedUrl); // refused: don't keep the file
+    if (req.file) removeProof(req.file.filename); // refused: don't keep the file
     throw error;
   }
 }
@@ -76,6 +75,34 @@ async function createJustification(req, res) {
 async function myJustifications(req, res) {
   const justifications = await withDetails(AbsenceJustification.find({ student: req.user._id }).sort({ createdAt: -1 }));
   res.json({ justifications });
+}
+
+// ======================= STUDENT (owner) or ADMIN =======================
+
+// A justification is private: only the student who sent it, or an admin, may read it.
+async function findReadable(id, user) {
+  const justification = await withDetails(AbsenceJustification.findById(id));
+  if (!justification) throw httpError(404, 'This justification no longer exists.');
+  const isOwner = justification.student && justification.student.id === user.id;
+  if (!isOwner && user.role !== 'admin') throw httpError(403, 'You can only see your own justifications.');
+  return justification;
+}
+
+// GET /api/justifications/:id
+async function getJustification(req, res) {
+  res.json({ justification: await findReadable(req.params.id, req.user) });
+}
+
+// GET /api/justifications/:id/proof   the file itself (image or PDF)
+// The proof is a medical certificate most of the time: never served as a public file.
+async function getProof(req, res) {
+  const justification = await findReadable(req.params.id, req.user);
+  // private, no-store: the browser must not keep a copy for the next person on this computer.
+  res.set('Cache-Control', 'private, no-store');
+  res.sendFile(proofPath(justification.proofFile), (error) => {
+    // The file was removed from the disk by hand: a clear 404 instead of a server error.
+    if (error && !res.headersSent) res.status(404).json({ message: 'The proof file was not found.' });
+  });
 }
 
 // ======================= ADMIN =======================
@@ -142,4 +169,4 @@ async function reject(req, res) {
   res.json({ justification: await withDetails(AbsenceJustification.findById(justification._id)) });
 }
 
-module.exports = { createJustification, myJustifications, listJustifications, approve, reject };
+module.exports = { createJustification, myJustifications, getJustification, getProof, listJustifications, approve, reject };

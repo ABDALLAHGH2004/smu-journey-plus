@@ -31,6 +31,9 @@ dist-ssr
 # Files uploaded through the API (the folder itself is kept with .gitkeep)
 backend/uploads/*
 !backend/uploads/.gitkeep
+# Absence proofs (medical certificates...): private, never committed
+backend/proofs/*
+!backend/proofs/.gitkeep
 
 # Output of the taste-skill design checker (screens, reports)
 .taste-skill/

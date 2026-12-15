@@ -11,7 +11,7 @@ import { useState, useRef } from 'react';
 import { Modal, Form, Button, Alert, Spinner, Row, Col } from 'react-bootstrap';
 import { FileEarmarkPdf } from 'react-bootstrap-icons';
 import { ABSENCE_REASONS, todayString } from '../../constants';
-import { MAX_UPLOAD_MB, MAX_UPLOAD_SIZE } from '../../../../services/config';
+import { MAX_UPLOAD_MB, MAX_UPLOAD_SIZE, PROOF_TYPES } from '../../../../services/config';
 
 function JustifyAbsenceModal({ courses, initialCourseId, onSave, onClose }) {
   const [form, setForm] = useState({
@@ -30,16 +30,14 @@ function JustifyAbsenceModal({ courses, initialCourseId, onSave, onClose }) {
     setForm((current) => ({ ...current, [name]: value }));
   };
 
-  // Proof: check type and size, then read it as base64 text ("data:image/png;base64,...")
-  // so it can be saved like any other text. Same approach as the Lost & Found photos.
+  // Proof: check type and size, then read it only to show a preview.
+  // (The File itself is what we send; the server checks the type and the size again.)
   const handleProofChange = (event) => {
     const file = event.target.files[0];
     if (!file) return;
 
-    const isImage = file.type.startsWith('image/');
-    const isPdf = file.type === 'application/pdf';
-    if (!isImage && !isPdf) {
-      setErrors((current) => ({ ...current, proof: 'Please choose an image or a PDF file.' }));
+    if (!PROOF_TYPES.includes(file.type)) {
+      setErrors((current) => ({ ...current, proof: 'Please choose an image (JPG, PNG, WebP, GIF) or a PDF file.' }));
       event.target.value = '';
       return;
     }
@@ -170,7 +168,7 @@ function JustifyAbsenceModal({ courses, initialCourseId, onSave, onClose }) {
             <Form.Label>Proof * (image or PDF, max {MAX_UPLOAD_MB} MB)</Form.Label>
             <Form.Control
               type="file"
-              accept="image/*,application/pdf"
+              accept={PROOF_TYPES.join(',')}
               ref={fileInputRef}
               onChange={handleProofChange}
               isInvalid={!!errors.proof}

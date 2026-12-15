@@ -60,6 +60,17 @@ const BOOKING_RULES = {
 const MAX_UPLOAD_MB = 5;
 const MAX_UPLOAD_SIZE = MAX_UPLOAD_MB * 1024 * 1024; // the same limit in bytes (file sizes are in bytes)
 
+// The ONLY file types accepted, and the extension WE give to each one when we save it.
+// The user's own extension is never kept: "page.html" announced as an image is saved as ".jpg",
+// so a browser can only show it as a (broken) picture, never run it as a web page.
+const IMAGE_TYPES = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
+const PROOF_TYPES = { ...IMAGE_TYPES, 'application/pdf': '.pdf' };
+
 module.exports = {
   PASS_GRADE,
   FULL_CREDIT_GRADE,
@@ -69,4 +80,6 @@ module.exports = {
   BOOKING_RULES,
   MAX_UPLOAD_MB,
   MAX_UPLOAD_SIZE,
+  IMAGE_TYPES,
+  PROOF_TYPES,
 };

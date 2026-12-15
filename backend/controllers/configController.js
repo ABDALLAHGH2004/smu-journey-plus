@@ -15,6 +15,8 @@ function getConfig(req, res) {
     bookingRules: rules.BOOKING_RULES,
     maxUploadMb: rules.MAX_UPLOAD_MB,
     maxUploadSize: rules.MAX_UPLOAD_SIZE,
+    imageTypes: Object.keys(rules.IMAGE_TYPES), // ['image/jpeg', 'image/png', ...]
+    proofTypes: Object.keys(rules.PROOF_TYPES),
   });
 }
 

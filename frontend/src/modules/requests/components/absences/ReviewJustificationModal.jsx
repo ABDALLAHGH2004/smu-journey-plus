@@ -10,9 +10,10 @@
 
 import { useState } from 'react';
 import { Modal, Form, Button, Alert, Spinner } from 'react-bootstrap';
-import { FileEarmarkPdf, BoxArrowUpRight } from 'react-bootstrap-icons';
+import { FileEarmarkPdf } from 'react-bootstrap-icons';
 import StatusBadge from '../../../../components/StatusBadge';
-import { openProof } from '../../services/absenceService';
+import ProofImage from './ProofImage';
+import ProofButton from './ProofButton';
 import { ABSENCE_REASONS, labelOf, formatDate } from '../../constants';
 
 function ReviewJustificationModal({ justification, studentName, onApprove, onReject, onClose }) {
@@ -21,7 +22,6 @@ function ReviewJustificationModal({ justification, studentName, onApprove, onRej
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const isPending = j.status === 'pending';
-  const isImage = j.proof.type.startsWith('image/');
 
   // decide(onApprove) or decide(onReject): same saving / error handling for both buttons.
   const decide = async (action) => {
@@ -82,13 +82,13 @@ function ReviewJustificationModal({ justification, studentName, onApprove, onRej
 
         {/* The proof: an image is shown here; a PDF opens in a new tab */}
         <h2 className="h6 mb-2">Proof</h2>
-        {isImage && <img src={j.proof.data} alt={`Proof sent by ${studentName}`} className="rq-proof-preview" />}
+        {j.proof.isImage && <ProofImage justificationId={j.id} alt={`Proof sent by ${studentName}`} />}
         <div className="rq-proof-file">
-          {!isImage && <FileEarmarkPdf size={20} />}
+          {!j.proof.isImage && <FileEarmarkPdf size={20} />}
           <span>{j.proof.name}</span>
-          <Button variant="outline-primary" size="sm" className="ms-auto" onClick={() => openProof(j.proof)}>
-            <BoxArrowUpRight className="me-1" /> {isImage ? 'Open full size' : 'Open PDF'}
-          </Button>
+          <span className="ms-auto">
+            <ProofButton justificationId={j.id}>{j.proof.isImage ? 'Open full size' : 'Open PDF'}</ProofButton>
+          </span>
         </div>
 
         {isPending && (

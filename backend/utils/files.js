@@ -1,19 +1,31 @@
 // utils/files.js
-// Deletes an uploaded file from backend/uploads/ (when a photo is replaced or its post deleted),
-// so the folder doesn't fill up with photos nobody uses any more.
+// The two folders where uploaded files are kept, and how to delete a file from them.
+//   uploads/  PUBLIC:  Lost & Found photos, served at /uploads/... (see server.js)
+//   proofs/   PRIVATE: absence proofs (medical certificates...). No URL leads to this folder:
+//             the only way to read a proof is GET /api/justifications/:id/proof, which checks
+//             WHO is asking (see justificationController.js).
 
 const fs = require('fs');
 const path = require('path');
 
 const UPLOADS_FOLDER = path.join(__dirname, '..', 'uploads');
+const PROOFS_FOLDER = path.join(__dirname, '..', 'proofs');
 
-// photoUrl: '/uploads/1764...jpg'. path.basename keeps only the file name, so a strange
-// value like '/uploads/../server.js' can never delete a file outside the uploads folder.
-function removeUpload(photoUrl) {
-  if (!photoUrl) return;
-  const filePath = path.join(UPLOADS_FOLDER, path.basename(photoUrl));
+// path.basename keeps only the file name, so a strange value like '../server.js' can never
+// point to a file outside the folder.
+function removeFile(folder, name) {
+  if (!name) return;
   // fs.unlink deletes the file. If it's already gone, we just ignore the error.
-  fs.unlink(filePath, () => {});
+  fs.unlink(path.join(folder, path.basename(name)), () => {});
 }
 
-module.exports = { removeUpload };
+// photoUrl: '/uploads/1764...jpg'  (a photo is replaced, or its post is deleted)
+const removeUpload = (photoUrl) => removeFile(UPLOADS_FOLDER, photoUrl);
+
+// proofFile: '1764...pdf'
+const removeProof = (proofFile) => removeFile(PROOFS_FOLDER, proofFile);
+
+// The full path of a proof on the disk, to send it with res.sendFile().
+const proofPath = (proofFile) => path.join(PROOFS_FOLDER, path.basename(proofFile));
+
+module.exports = { UPLOADS_FOLDER, PROOFS_FOLDER, removeUpload, removeProof, proofPath };

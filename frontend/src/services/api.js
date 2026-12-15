@@ -29,10 +29,12 @@ export function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
-// ---------- The request helper ----------
+// ---------- The request helpers ----------
+// send(): does the request and checks the status. Used by request() (JSON answers) and
+// getFile() (a file).
 // method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'.
 // body: a JS object (sent as JSON), a FormData (sent as a form, for files), or undefined.
-async function request(method, path, body) {
+async function send(method, path, body) {
   const headers = {};
 
   // FormData = a form with a file. The browser sets the Content-Type itself
@@ -62,18 +64,30 @@ async function request(method, path, body) {
     throw new Error('Cannot reach the server. Is the API running (npm run dev)?');
   }
 
-  // Our API always answers JSON. If it doesn't (e.g. the proxy's own error page),
-  // we keep an empty object instead of crashing.
-  const data = await response.json().catch(() => ({}));
-
   // response.ok is true for status 200-299.
   if (!response.ok) {
+    // Our API always answers JSON. If it doesn't (e.g. the proxy's own error page),
+    // we keep an empty object instead of crashing.
+    const data = await response.json().catch(() => ({}));
     const error = new Error(data.message || `Request failed (${response.status}).`);
     error.status = response.status; // e.g. 401 -> the caller knows the token is bad
     throw error;
   }
 
-  return data;
+  return response;
+}
+
+async function request(method, path, body) {
+  const response = await send(method, path, body);
+  return response.json();
+}
+
+// A private file (absence proof). An <img src> or a link can't send our token, so we download
+// the file with fetch() and make a temporary address for it ("blob:...") that only this tab knows.
+// Call URL.revokeObjectURL(url) when it's no longer shown, to free the memory.
+export async function getFile(path) {
+  const response = await send('GET', path);
+  return URL.createObjectURL(await response.blob());
 }
 
 // Short names, one per HTTP method.
