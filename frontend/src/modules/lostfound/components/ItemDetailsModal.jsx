@@ -24,8 +24,8 @@ function ItemDetailsModal({ item, isOwner, onEdit, onMarkReturned, onDelete, onC
       <Modal.Header closeButton>
         <Modal.Title className="d-flex align-items-center gap-2 flex-wrap">
           {item.title}
-          <StatusBadge status={item.type} />
-          <StatusBadge status={item.status} />
+          <StatusBadge status={item.type} boxed />
+          <StatusBadge status={item.status} boxed />
         </Modal.Title>
       </Modal.Header>
 

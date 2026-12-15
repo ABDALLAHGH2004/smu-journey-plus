@@ -1573,6 +1573,23 @@ a.stat-card:hover .stat-card__label {
   color: var(--color-muted);
 }
 
+/* Boxed: a solid box behind the dot and the word, for a status on top of a photo.
+   The background is never transparent, so the word is readable on any photo. */
+.status-pill--boxed {
+  padding: 0.2rem 0.6rem;
+  font-family: var(--font-family); /* stays sans, even inside a serif title */
+  line-height: 1.4;
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+/* Neutral (returned) = grey box */
+.status-pill--boxed.status-pill--neutral {
+  background-color: var(--color-surface-sunk);
+}
+
 /* ---------- Filter field (FilterField.jsx): a small visible label above a filter ---------- */
 .filter-field {
   display: flex;

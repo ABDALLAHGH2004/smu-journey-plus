@@ -23,10 +23,10 @@ function ItemCard({ item, onClick }) {
         ) : (
           <Image size={36} className="text-muted-custom" />
         )}
-        {/* type badge (lost / found) on top of the photo */}
+        {/* solid pills (lost / found, returned) on top of the photo */}
         <div className="lf-card__badges">
-          <StatusBadge status={item.type} />
-          {item.status === 'returned' && <StatusBadge status="returned" />}
+          <StatusBadge status={item.type} boxed />
+          {item.status === 'returned' && <StatusBadge status="returned" boxed />}
         </div>
       </div>
 
